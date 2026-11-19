@@ -176,6 +176,18 @@ def test_ph_adjust_hcl_adds_chloride(tc_water_a_balanced):
     assert math.isclose(r["acidDose"]["mgL"], r["acidDose"]["meqPerL"] * 36.46)
 
 
+def test_ph_adjust_naoh_raises_ph_and_removes_chloride(tc_water_a_balanced):
+    # Vontron's NaOH changes the ions like HCl does (fitted, see sc_26 to sc_28): HCO3 up, Cl down.
+    r = calculate(tc_water_a_balanced, scaling(75, option="ph_adjust",
+                                                phAdjust={"chemical": "NaOH", "targetPH": 8.5}))
+    feed, adj = r["columns"]["feed"], r["columns"]["adjusted"]
+    assert adj["pH"] == 8.5
+    assert adj["HCO3"] > feed["HCO3"]
+    assert adj["ions"]["Cl"] < feed["ions"]["Cl"]
+    assert adj["ions"]["Na"] == feed["ions"]["Na"]
+    assert r["acidDose"]["chemical"] == "NaOH" and r["acidDose"]["mgL"] > 0
+
+
 def test_softening(tc_water_a_balanced):
     r = calculate(tc_water_a_balanced, scaling(75, option="softening",
                                                 softening={"caLeakage": 0.1, "mgLeakage": 0.1}))

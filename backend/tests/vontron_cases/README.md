@@ -64,7 +64,8 @@ These were inferred from captures. Each has a `PROVISIONAL / TODO-CONFIRM` note 
 | Zero Ba | Shows a tiny BaSO4 (0.04%), equal to an effective Ba of 1e-5 mg/L that concentrates with recovery | sc_08, Ba = 0.001 / 0.01 checks |
 | Boron | Counted as a monovalent ion in the ionic strength (used for Ksp) | sc_09 only (one water containing boron) |
 | Seawater (ionic strength above 0.13) | Ksp and S&DSI `K` do not follow the brackish formulas. We interpolate through points read from Vontron, and S&DSI `K` is not monotonic above I = 1.3 | sc_08, sc_16 to sc_19 (one seawater water, 20 to 70% recovery; the Ksp interpolation predicted held-out points, the S&DSI points are fitted) |
-| pH adjust: acid dose | Treats HCO3 mg/L as mg/L as CaCO3: dose (meq/L) = HCO3 lost / ~50. The same mmol/L of CO2 appears. TDS is not the ion sum: it changes by +5.0 (H2SO4) or -13.512 (HCl) mg/L per meq | H2SO4 at pH 6.0, 6.5, 7.0; HCl at 6.0 and 6.5 |
+| pH adjust: acid dose | Treats HCO3 mg/L as mg/L as CaCO3: dose (meq/L) = HCO3 lost / ~50. The same mmol/L of CO2 appears. TDS is not the ion sum: it changes by +5.0 (H2SO4) or -13.512 (HCl) mg/L per meq | H2SO4 at pH 6.0, 6.5, 7.0; HCl at 6.0 and 6.5; NaOH uses the same rule with its own constants |
+| pH adjust: NaOH | Behaves like HCl for the ions (Cl goes up when the pH is lowered, down when raised; Na is untouched). TDS = feed TDS minus the NaOH dose (mg/L). Concentrate pH is shown as 10.00 where the formula gives 10.02 (looks capped at 10) | NaOH to 7.0, 8.5, 9.5 (sc_26 to sc_28) |
 | pH adjust: target above the feed pH | Allowed. The dose is negative: HCO3 rises, the acid ion falls, TDS rises. No message | HCl to 8.5 only (H2SO4 assumed symmetrical) |
 | CaF2 warning | Warns above a limit between 81.64% and 87.79% (we use 85) | sc_09 at 72, 74, 75, 80%, sc_08 |
 | CaSO4, SrSO4 warnings | Consistent with a limit of 100% | sc_08 family |

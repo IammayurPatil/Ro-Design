@@ -28,7 +28,7 @@ class Water(_Base):
 
 
 class PhAdjust(_Base):
-    chemical: Literal["H2SO4", "HCl"] = "H2SO4"
+    chemical: Literal["H2SO4", "HCl", "NaOH"] = "H2SO4"
     targetPH: float = 7.5
 
 

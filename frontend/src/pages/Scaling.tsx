@@ -51,14 +51,14 @@ export default function Scaling() {
           </div>
           {sc.option === 'ph_adjust' && (
             <div className="mt-4 grid gap-3 rounded-md border border-border p-3 sm:grid-cols-3">
-              <Field label="Acid">
+              <Field label="Dosing chemical">
                 <Select value={sc.phAdjust.chemical} onChange={(chemical) => setScaling({ phAdjust: { ...sc.phAdjust, chemical } })}
-                  options={[{ value: 'H2SO4', label: 'H₂SO₄ (sulfuric acid)' }, { value: 'HCl', label: 'HCl (hydrochloric acid)' }]} />
+                  options={[{ value: 'H2SO4', label: 'H₂SO₄ (sulfuric acid)' }, { value: 'HCl', label: 'HCl (hydrochloric acid)' }, { value: 'NaOH', label: 'NaOH (sodium hydroxide)' }]} />
               </Field>
               <Field label="Target pH">
                 <NumberInput value={sc.phAdjust.targetPH} min={1} max={13} onCommit={(targetPH) => setScaling({ phAdjust: { ...sc.phAdjust, targetPH } })} ariaLabel="Target pH" />
               </Field>
-              <Field label="Acid dose">
+              <Field label="Chemical dose">
                 <span className="py-1 text-sm tabular">{result?.acidDose ? `${fmt(result.acidDose.mgL, 2)} mg/L` : '—'}</span>
               </Field>
             </div>

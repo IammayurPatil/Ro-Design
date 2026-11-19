@@ -72,7 +72,8 @@
     "co2MolWt": 44.01,
     "acids": {
       "H2SO4": { "doseMgPerMeq": 49.04, "addsIon": "SO4", "ionMgPerMeq": 48.03, "hco3MgPerMeq": 49.99, "tdsMgPerMeq": 5.0 },
-      "HCl":   { "doseMgPerMeq": 36.46, "addsIon": "Cl",  "ionMgPerMeq": 35.45, "hco3MgPerMeq": 50.04, "tdsMgPerMeq": -13.512 }
+      "HCl":   { "doseMgPerMeq": 36.46, "addsIon": "Cl",  "ionMgPerMeq": 35.45, "hco3MgPerMeq": 50.04, "tdsMgPerMeq": -13.512 },
+      "NaOH":  { "type": "base", "doseMgPerMeq": 40.0, "addsIon": "Cl", "ionMgPerMeq": 35.45, "hco3MgPerMeq": 50.0, "tdsMgPerMeq": 40.0, "_note": "Fitted to Vontron NaOH at pH 7.0, 8.5, 9.5 (sc_01 water, 70%). Vontron changes the ionic strength exactly as for HCl (Cl goes up when the pH is lowered and down when it is raised, Na is untouched). Adjusted TDS = feed TDS - NaOH dose (mg/L), i.e. +40.0 per acid-equivalent meq." }
     }
   },
   "softening": {

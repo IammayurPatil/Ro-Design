@@ -19,7 +19,7 @@ export interface ScalingInput {
   recoveryPct: number
   temperatureC: number
   option: ScalingOption
-  phAdjust: { chemical: 'H2SO4' | 'HCl'; targetPH: number }
+  phAdjust: { chemical: 'H2SO4' | 'HCl' | 'NaOH'; targetPH: number }
   softening: { caLeakage: number; mgLeakage: number }
 }
 

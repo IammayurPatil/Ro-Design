@@ -180,7 +180,7 @@ def _ph_adjust(ions: dict, ph: float, opts: dict, messages: list):
     p = CFG["phAdjust"]
     acid = p["acids"].get(chem)
     if acid is None:
-        messages.append({"level": "error", "text": f"Unknown acid {chem!r}. Use H2SO4 or HCl."})
+        messages.append({"level": "error", "text": f"Unknown chemical {chem!r}. Use H2SO4, HCl or NaOH."})
         return dict(ions), ph, None, 0.0
     hco3 = ions.get("HCO3", 0)
     co2 = co2_mgl(hco3, ph)
@@ -193,7 +193,9 @@ def _ph_adjust(ions: dict, ph: float, opts: dict, messages: list):
     out = dict(ions)
     out["HCO3"] = hco3 - lost
     out[acid["addsIon"]] = max(out.get(acid["addsIon"], 0) + meq * acid["ionMgPerMeq"], 0.0)
-    dose = {"chemical": chem, "meqPerL": meq, "mgL": meq * acid["doseMgPerMeq"]}
+    # The reported dose of a base (NaOH) is positive when it raises the pH. The ions follow the same sign as for HCl.
+    sign = -1.0 if acid.get("type") == "base" else 1.0
+    dose = {"chemical": chem, "meqPerL": sign * meq, "mgL": sign * meq * acid["doseMgPerMeq"]}
     return out, target, dose, meq * acid["tdsMgPerMeq"]
 
 
