@@ -1,10 +1,10 @@
 {
   "case": "sc_ph_target_above",
   "tier": 3,
-  "title": "pH adjust: target above feed pH",
+  "title": "pH adjust: HCl to 8.5, above the feed pH 7.6 (70%)",
   "purpose": "What does Vontron do or say? (project: warns, no change)",
   "vontronVersion": "6.1",
-  "capturedOn": null,
+  "capturedOn": "2026-11-19",
   "howTo": "Open projects/scaling_<case>.json in our app (or type the same water into Vontron's Water Analysis tab, then set Recovery / Temp / option on the Scaling tab) and press Scale Calculation. Replace every null under 'vontron' with the value Vontron shows; write \"N/A\" where Vontron shows N/A. 'warnings' = list of names in Vontron's red messages, e.g. [\"CaCO3\",\"BaSO4\"], or [] if none.",
   "input": {
     "water": {
@@ -33,11 +33,11 @@
       }
     },
     "scaling": {
-      "recoveryPct": 75,
+      "recoveryPct": 70,
       "temperatureC": 25,
       "option": "ph_adjust",
       "phAdjust": {
-        "chemical": "H2SO4",
+        "chemical": "HCl",
         "targetPH": 8.5
       },
       "softening": {
@@ -48,48 +48,52 @@
   },
   "vontron": {
     "feed": {
-      "pH": null,
-      "TDS": null,
-      "HCO3": null,
-      "CO3": null,
-      "CO2": null,
-      "LSI": null,
-      "SDSI": null,
-      "CaSO4": null,
-      "BaSO4": null,
-      "SrSO4": null,
-      "CaF2": null,
-      "SiO2": null
+      "pH": 7.6,
+      "TDS": 813.05,
+      "HCO3": 260,
+      "CO3": 0,
+      "CO2": 13.03,
+      "LSI": 0.31,
+      "SDSI": 0.39,
+      "CaSO4": 1.98,
+      "BaSO4": 172.56,
+      "SrSO4": 2.13,
+      "CaF2": 5.57,
+      "SiO2": 14.14
     },
     "adjusted": {
-      "pH": null,
-      "TDS": null,
-      "HCO3": null,
-      "CO3": null,
-      "CO2": null,
-      "LSI": null,
-      "SDSI": null,
-      "CaSO4": null,
-      "BaSO4": null,
-      "SrSO4": null,
-      "CaF2": null,
-      "SiO2": null
+      "pH": 8.5,
+      "TDS": 816.52,
+      "HCO3": 272.86,
+      "CO3": 0,
+      "CO2": 1.72,
+      "LSI": 1.11,
+      "SDSI": 1.31,
+      "CaSO4": 1.98,
+      "BaSO4": 172.77,
+      "SrSO4": 2.13,
+      "CaF2": 5.57,
+      "SiO2": 9.76
     },
     "concentrate": {
-      "pH": null,
-      "TDS": null,
-      "HCO3": null,
-      "CO3": null,
-      "CO2": null,
-      "LSI": null,
-      "SDSI": null,
-      "CaSO4": null,
-      "BaSO4": null,
-      "SrSO4": null,
-      "CaF2": null,
-      "SiO2": null
+      "pH": 9.02,
+      "TDS": 2721.74,
+      "HCO3": 909.53,
+      "CO3": 0,
+      "CO2": 1.72,
+      "LSI": 2.47,
+      "SDSI": 2.69,
+      "CaSO4": 12.73,
+      "BaSO4": 703.38,
+      "SrSO4": 11.9,
+      "CaF2": 115.98,
+      "SiO2": 22.91
     },
-    "warnings": null,
+    "warnings": [
+      "CaCO3",
+      "BaSO4",
+      "CaF2"
+    ],
     "acidDose": null
   },
   "projectExpectsForReference": {
@@ -144,5 +148,6 @@
     ],
     "cf": 4.0,
     "acidDose": null
-  }
+  },
+  "knownIssue": "Vontron accepts a target above the feed pH (HCO3 rises, Cl falls, no message). Captured after the Adjusted pH button: LSI is 0.9x standard. Feed SiO2 = state-dependent."
 }

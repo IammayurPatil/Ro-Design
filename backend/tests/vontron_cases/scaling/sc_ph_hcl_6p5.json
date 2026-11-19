@@ -1,10 +1,10 @@
 {
   "case": "sc_ph_hcl_6p5",
   "tier": 3,
-  "title": "pH adjust: HCl to 6.5",
+  "title": "pH adjust: HCl to 6.5 (70%)",
   "purpose": "Cl added instead of SO4 (PROVISIONAL)",
   "vontronVersion": "6.1",
-  "capturedOn": null,
+  "capturedOn": "2026-11-19",
   "howTo": "Open projects/scaling_<case>.json in our app (or type the same water into Vontron's Water Analysis tab, then set Recovery / Temp / option on the Scaling tab) and press Scale Calculation. Replace every null under 'vontron' with the value Vontron shows; write \"N/A\" where Vontron shows N/A. 'warnings' = list of names in Vontron's red messages, e.g. [\"CaCO3\",\"BaSO4\"], or [] if none.",
   "input": {
     "water": {
@@ -33,7 +33,7 @@
       }
     },
     "scaling": {
-      "recoveryPct": 75,
+      "recoveryPct": 70,
       "temperatureC": 25,
       "option": "ph_adjust",
       "phAdjust": {
@@ -48,48 +48,52 @@
   },
   "vontron": {
     "feed": {
-      "pH": null,
-      "TDS": null,
-      "HCO3": null,
-      "CO3": null,
-      "CO2": null,
-      "LSI": null,
-      "SDSI": null,
-      "CaSO4": null,
-      "BaSO4": null,
-      "SrSO4": null,
-      "CaF2": null,
-      "SiO2": null
+      "pH": 7.6,
+      "TDS": 813.05,
+      "HCO3": 260,
+      "CO3": 0,
+      "CO2": 13.03,
+      "LSI": 0.31,
+      "SDSI": 0.39,
+      "CaSO4": 1.98,
+      "BaSO4": 172.56,
+      "SrSO4": 2.13,
+      "CaF2": 5.57,
+      "SiO2": 14.14
     },
     "adjusted": {
-      "pH": null,
-      "TDS": null,
-      "HCO3": null,
-      "CO3": null,
-      "CO2": null,
-      "LSI": null,
-      "SDSI": null,
-      "CaSO4": null,
-      "BaSO4": null,
-      "SrSO4": null,
-      "CaF2": null,
-      "SiO2": null
+      "pH": 6.5,
+      "TDS": 786.05,
+      "HCO3": 160.02,
+      "CO3": 0,
+      "CO2": 100.97,
+      "LSI": -0.9,
+      "SDSI": -0.92,
+      "CaSO4": 1.97,
+      "BaSO4": 170.96,
+      "SrSO4": 2.11,
+      "CaF2": 5.54,
+      "SiO2": 13.29
     },
     "concentrate": {
-      "pH": null,
-      "TDS": null,
-      "HCO3": null,
-      "CO3": null,
-      "CO2": null,
-      "LSI": null,
-      "SDSI": null,
-      "CaSO4": null,
-      "BaSO4": null,
-      "SrSO4": null,
-      "CaF2": null,
-      "SiO2": null
+      "pH": 7.02,
+      "TDS": 2620.16,
+      "HCO3": 533.41,
+      "CO3": 0,
+      "CO2": 100.97,
+      "LSI": 0.47,
+      "SDSI": 0.46,
+      "CaSO4": 12.66,
+      "BaSO4": 696.0,
+      "SrSO4": 11.81,
+      "CaF2": 115.28,
+      "SiO2": 47.13
     },
-    "warnings": null,
+    "warnings": [
+      "CaCO3",
+      "BaSO4",
+      "CaF2"
+    ],
     "acidDose": null
   },
   "projectExpectsForReference": {
@@ -148,5 +152,6 @@
       "meqPerL": 1.5175233417779603,
       "mgL": 55.328901041224434
     }
-  }
+  },
+  "knownIssue": "Captured after pressing the Adjusted pH button: LSI in the Adjusted/Concentrate columns is 0.9x standard. Feed SiO2 = state-dependent silica limit. HCl constants fitted to this single case."
 }

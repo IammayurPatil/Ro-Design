@@ -32,11 +32,11 @@
     }
   },
   "scaling": {
-    "recoveryPct": 75,
+    "recoveryPct": 70,
     "temperatureC": 25,
     "option": "ph_adjust",
     "phAdjust": {
-      "chemical": "H2SO4",
+      "chemical": "HCl",
       "targetPH": 8.5
     },
     "softening": {

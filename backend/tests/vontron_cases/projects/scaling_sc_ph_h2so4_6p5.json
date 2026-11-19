@@ -32,7 +32,7 @@
     }
   },
   "scaling": {
-    "recoveryPct": 75,
+    "recoveryPct": 70,
     "temperatureC": 25,
     "option": "ph_adjust",
     "phAdjust": {
