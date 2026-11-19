@@ -68,7 +68,7 @@ These were inferred from captures. Each has a `PROVISIONAL / TODO-CONFIRM` note 
 | pH adjust: NaOH | Behaves like HCl for the ions (Cl goes up when the pH is lowered, down when raised; Na is untouched). TDS = feed TDS minus the NaOH dose (mg/L). Concentrate pH is shown as 10.00 where the formula gives 10.02 (looks capped at 10) | NaOH to 7.0, 8.5, 9.5 (sc_26 to sc_28) |
 | pH adjust: target above the feed pH | Allowed. The dose is negative: HCO3 rises, the acid ion falls, TDS rises. No message | HCl to 8.5 only (H2SO4 assumed symmetrical) |
 | Softening: what is removed | Ca and Mg drop to the leakage values; **Ba and Sr go to 0**; TDS is unchanged (813.00 stays 813.00 in Adjusted and Concentrate). Mg leakage has no visible effect | sc_soft_default, sc_soft_leak1, sc_29 to sc_31 |
-| Softening: CaF2 | Behaves as if Ca were **1000 times larger** (CaF2 rises from 5.57% to 8.22% although Ca falls to 0.1 mg/L). We copy this in the Adjusted column and the warning | same cases (five leakage combinations, within 0.3%) |
+| Softening: CaF2 (button-press state only) | After pressing the softening button Vontron behaves as if Ca were **1000 times larger** (CaF2 rises from 5.57% to 8.22% although Ca falls to 0.1 mg/L). In the standard state it shows plain values (sc_soft_leak1: 0.08 / 2.70). We copy the quirk only with `lsi.lsiMode = buttonPress` | five leakage combinations, within 0.3% (button-press captures) |
 | CaF2 warning | Warns above a limit between 81.64% and 87.79% (we use 85) | sc_09 at 72, 74, 75, 80%, sc_08 |
 | CaSO4, SrSO4 warnings | Consistent with a limit of 100% | sc_08 family |
 

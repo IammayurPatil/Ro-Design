@@ -80,7 +80,7 @@
     "_notes": "PROVISIONAL / TODO-CONFIRM (one Vontron capture, sc_soft_default): Ca and Mg drop to the leakage, Ba and Sr go to 0, Na rises by the equivalents removed, adjusted TDS is unchanged. Vontron's CaF2 and S&DSI after softening are NOT reproduced yet.",
     "caEqWt": 20.04, "mgEqWt": 12.15, "baEqWt": 68.66, "srEqWt": 43.81, "naEqWt": 23.00,
     "caf2CaScale": 1000,
-    "_caf2CaScale": "Vontron's CaF2 after softening equals ours with Ca x1000 (adjusted column, five leakage cases, within 0.3%) - looks like a units bug. The concentrate is still about 8% off and S&DSI about 0.14 high; sc_soft_leak1 conflicts with the other four captures."
+    "_caf2CaScale": "In Vontron's button-press state its CaF2 after softening equals ours with Ca x1000 (adjusted column, five leakage cases, within 0.3%) - a units bug. Applied only when lsi.lsiMode = buttonPress; the standard state shows plain values (sc_soft_leak1: 0.08 / 2.70). The concentrate is still about 8% off and S&DSI about 0.14 high; sc_soft_leak1 conflicts with the other four captures."
   },
   "trafficLight": {
     "_notes": "Dashboard: green < amberFraction x limit, amber up to the limit, red above.",

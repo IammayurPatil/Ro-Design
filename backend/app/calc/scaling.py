@@ -167,6 +167,12 @@ def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None
     return col
 
 
+def _softening_caf2_scale() -> float:
+    """Vontron's Ca x1000 CaF2 quirk after softening appears only in its button-press state (like the 0.9x LSI),
+    so it is applied only in lsiMode "buttonPress". The standard state shows the plain values."""
+    return CFG["softening"]["caf2CaScale"] if CFG["lsi"]["lsiMode"] == "buttonPress" else 1.0
+
+
 # ---- chemical options -------------------------------------------------------------------------
 def _ph_adjust(ions: dict, ph: float, opts: dict, messages: list):
     """Acid dosing, fitted to Vontron (H2SO4 to pH 6.0 / 6.5 / 7.0 on the sc_01 water).
@@ -285,7 +291,7 @@ def calculate(water: dict, scaling: dict) -> dict:
         messages.append({"level": "info", "text": "pH adjustment logic is provisional (no Vontron data yet)."})
     elif option == "softening":
         # TODO-CONFIRM: provisional softening logic
-        caf2_scale = CFG["softening"]["caf2CaScale"]
+        caf2_scale = _softening_caf2_scale()
         adjusted = column(_soften(feed_ions, scaling.get("softening") or {}), feed_ph, T, tds=feed["TDS"],  # TDS unchanged
                           caf2_ca_scale=caf2_scale)
         messages.append({"level": "info", "text": "Softening logic is provisional (no Vontron data yet)."})
@@ -298,7 +304,7 @@ def calculate(water: dict, scaling: dict) -> dict:
     feed_tds = round_half_up(adjusted["TDS"], ct["decimals"]) if ct["useRoundedFeedTds"] else adjusted["TDS"]
     # CO2 passes through the membrane: concentrate CO2 = adjusted CO2
     concentrate = column(conc_ions, adjusted["pH"] + math.log10(cf), T, co2=adjusted["CO2"], tds=feed_tds * cf, cf=cf,
-                           caf2_ca_scale=CFG["softening"]["caf2CaScale"] if option == "softening" else 1.0)
+                           caf2_ca_scale=_softening_caf2_scale() if option == "softening" else 1.0)
 
     if concentrate["ionicStrength"] > CFG["sdsi"]["confirmedMaxIonicStrength"]:
         messages.append({"level": "info",
