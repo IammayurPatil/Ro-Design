@@ -1,0 +1,99 @@
+# Scaling module vs Vontron: where our numbers differ, and why
+
+Our scaling engine (`backend/app/calc/scaling.py`, constants in `backend/app/config/scaling.json`) is compared with
+Vontron RO Design Software 6.1 using the capture files in `scaling/`. Each file holds the inputs and the values
+Vontron displayed. Run the comparison with:
+
+    cd backend
+    python tests/vontron_compare_scaling.py        # table of every case and each mismatch
+    python -m pytest tests -q                       # mismatching cases with a `knownIssue` note show as xfail
+
+Almost every number matches within tolerance. The differences below are deliberate (we keep the "standard" behaviour)
+or are Vontron quirks we cannot reproduce from the data we have. Cases that still differ carry a `knownIssue` note in
+their JSON file.
+
+## 1. Differences we deliberately keep
+
+### 1.1 LSI: Vontron shows two different values for the same water
+
+Vontron's LSI depends on **how the table was produced**:
+
+| State | How you get it | LSI |
+|---|---|---|
+| Standard | Retype the pH in the Water tab, open the Scaling tab, **do not press** Scale Calculation (the table fills itself) | the textbook formula |
+| Button press | Press **Scale Calculation** (and for the pH option, the button in the "Adjusted pH values" box) | **0.9 x** the standard LSI |
+
+The 0.9 factor fits every captured value to within 0.01 (feed, adjusted and concentrate). In the button-press state
+the Feed column is not recalculated by the Adjusted pH button, so it keeps the standard value.
+
+- **Our default is the standard formula** (`lsi.lsiMode = "standard"`).
+- `lsi.lsiMode = "buttonPress"` (factor `lsi.buttonPressScale = 0.9`) reproduces the button-press values. It is not used.
+- Effect: cases captured in the button-press state show an LSI mismatch of about 10%. Affected: sc_02 to sc_05,
+  sc_17 to sc_19 and every pH-adjust case (the option needs the button). S&DSI and all saturation percentages are
+  the same in both states.
+
+### 1.2 Feed SiO2 saturation at pH 7.5 to 7.6 (silica limit)
+
+The silica limit also depends on the state. At pH 7.6 Vontron shows a limit of 126.1 (SiO2 14.29%) in one state and
+127.3 (14.14%) in the other. Our table (`silica_table.json`) uses 126.1, which is what the original golden data
+(`golden_cases.json`) records. The difference is 0.1 to 0.5 percentage points on the SiO2 row only
+(sc_01 to sc_03, sc_05, sc_09, recovery_0 and the pH-adjust cases).
+
+If the client decides to follow the other state, change the silica table points and the golden test.
+
+## 2. Vontron quirks we cannot reproduce exactly
+
+### 2.1 Stale TDS (813.00 instead of 813.05)
+
+In many sc_01-water captures Vontron shows TDS 813.00 while the ions add up to 813.05 (it leaves out Ba 0.05).
+Retyping a field refreshes it to 813.05. Our value is the sum of the ions. Affects the TDS rows of sc_01 to sc_07 and
+sc_recovery_0.
+
+### 2.2 Display rounding on the concentrate
+
+Vontron multiplies an already-rounded 2-decimal adjusted value by the concentration factor. Our engine keeps more
+digits. This leaves concentrate TDS and HCO3 up to about 0.03 away from Vontron in the HCl pH-adjust cases.
+
+## 3. Behaviours we copied from Vontron that look odd
+
+These were inferred from captures. Each has a `PROVISIONAL / TODO-CONFIRM` note in `scaling.json` where the data is thin.
+
+| Behaviour | What Vontron does | Evidence |
+|---|---|---|
+| Zero Ca or HCO3 | Shows a very negative LSI/S&DSI (about -13) instead of N/A, as if each ion had a tiny floor value. LSI and S&DSI use slightly different floors | sc_10, sc_20, sc_21 (one TDS-only water; the Ca/HCO3 split is unverified) |
+| Zero Ba | Shows a tiny BaSO4 (0.04%), equal to an effective Ba of 1e-5 mg/L that concentrates with recovery | sc_08, Ba = 0.001 / 0.01 checks |
+| Boron | Counted as a monovalent ion in the ionic strength (used for Ksp) | sc_09 only (one water containing boron) |
+| Seawater (ionic strength above 0.13) | Ksp and S&DSI `K` do not follow the brackish formulas. We interpolate through points read from Vontron, and S&DSI `K` is not monotonic above I = 1.3 | sc_08, sc_16 to sc_19 (one seawater water, 20 to 70% recovery; the Ksp interpolation predicted held-out points, the S&DSI points are fitted) |
+| pH adjust: acid dose | Treats HCO3 mg/L as mg/L as CaCO3: dose (meq/L) = HCO3 lost / ~50. The same mmol/L of CO2 appears. TDS is not the ion sum: it changes by +5.0 (H2SO4) or -13.512 (HCl) mg/L per meq | H2SO4 at pH 6.0, 6.5, 7.0; HCl at 6.0 and 6.5 |
+| pH adjust: target above the feed pH | Allowed. The dose is negative: HCO3 rises, the acid ion falls, TDS rises. No message | HCl to 8.5 only (H2SO4 assumed symmetrical) |
+| CaF2 warning | Warns above a limit between 81.64% and 87.79% (we use 85) | sc_09 at 72, 74, 75, 80%, sc_08 |
+| CaSO4, SrSO4 warnings | Consistent with a limit of 100% | sc_08 family |
+
+The Ksp constants (`ksp.salts`) were also nudged by about 0.1% so the saturation percentages match to the second
+decimal. The BaSO4, CaSO4, SrSO4 and CaF2 formulas agree with Vontron within about 0.1% over I = 0.014 to 2.3 and
+10 to 40 C.
+
+## 4. Not tested yet (no Vontron captures)
+
+| Area | Cases (empty) |
+|---|---|
+| Ion exchange softening | sc_soft_default, sc_soft_leak1 |
+| Dosing antiscalants (which warning limits apply) | sc_antiscalant_85 |
+| CaCO3 warning threshold | sc_lsi_m03, sc_lsi_m10, sc_lsi_p03, sc_lsi_p10 |
+| SrSO4 constants switch at TDS 4000 | sc_sr_below, sc_sr_above |
+
+Our softening and antiscalant logic is still the original guess (marked `PROVISIONAL` in the config and in the
+results as an info message). Do not rely on it until it has been compared with Vontron.
+
+## 5. How to capture a case in a repeatable way
+
+1. Open `projects/scaling_<case>.json` in our app, or type the same water into Vontron's Water Analysis tab.
+2. Retype the pH (and refresh TDS) so Vontron is not showing stale values.
+3. For "No chemicals": read the Scaling tab **without** pressing the button to get the standard state. If you press
+   it, note that in the case, because LSI and the silica limit change.
+4. For the other options: pick the option, fill its box, press the button in that box, and screenshot the Scaling tab
+   including the Messages box.
+5. Paste the values with `python tests/vontron_paste_scaling.py <case>` or edit the JSON, then run the comparison.
+
+Remember to restart the backend (`uvicorn app.main:app --reload --port 8010`) after changing code or config. The
+frontend sends requests to port 8010 (`frontend/vite.config.ts`), and an old process on that port keeps serving old numbers.
