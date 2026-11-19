@@ -143,7 +143,8 @@ def silica_pct(sio2: float, ph: float, T: float) -> float:
 
 
 # ---- one column of the result table ---------------------------------------------------------
-def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None, cf: float = 1.0) -> dict:
+def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None, cf: float = 1.0,
+           caf2_ca_scale: float = 1.0) -> dict:
     tds = compute_tds(ions) if tds is None else tds
     I = ionic_strength(ions)
     ca, hco3 = ions.get("Ca", 0), ions.get("HCO3", 0)
@@ -160,7 +161,9 @@ def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None
         "ions": dict(ions),
     }
     for s in SALTS:
-        col[s] = saturation_pct(s, ions, I, T, tds)
+        # After softening Vontron's CaF2 behaves as if Ca were 1000x larger (see CFG["softening"]["caf2CaScale"]).
+        src = {**ions, "Ca": ions.get("Ca", 0) * caf2_ca_scale} if s == "CaF2" else ions
+        col[s] = saturation_pct(s, src, I, T, tds)
     return col
 
 
@@ -208,7 +211,10 @@ def _soften(ions: dict, opts: dict):
     ca, mg = ions.get("Ca", 0), ions.get("Mg", 0)
     ca_new, mg_new = min(ca, ca_leak), min(mg, mg_leak)
     out["Ca"], out["Mg"] = ca_new, mg_new
-    out["Na"] = ions.get("Na", 0) + ((ca - ca_new) / s["caEqWt"] + (mg - mg_new) / s["mgEqWt"]) * s["naEqWt"]
+    ba, sr = ions.get("Ba", 0), ions.get("Sr", 0)
+    out["Ba"], out["Sr"] = 0.0, 0.0   # Vontron shows BaSO4 / SrSO4 = 0.00 after softening: Ba and Sr are removed too
+    out["Na"] = ions.get("Na", 0) + ((ca - ca_new) / s["caEqWt"] + (mg - mg_new) / s["mgEqWt"]
+                                     + ba / s["baEqWt"] + sr / s["srEqWt"]) * s["naEqWt"]
     return out
 
 
@@ -279,7 +285,9 @@ def calculate(water: dict, scaling: dict) -> dict:
         messages.append({"level": "info", "text": "pH adjustment logic is provisional (no Vontron data yet)."})
     elif option == "softening":
         # TODO-CONFIRM: provisional softening logic
-        adjusted = column(_soften(feed_ions, scaling.get("softening") or {}), feed_ph, T)
+        caf2_scale = CFG["softening"]["caf2CaScale"]
+        adjusted = column(_soften(feed_ions, scaling.get("softening") or {}), feed_ph, T, tds=feed["TDS"],  # TDS unchanged
+                          caf2_ca_scale=caf2_scale)
         messages.append({"level": "info", "text": "Softening logic is provisional (no Vontron data yet)."})
     else:
         adjusted = column(feed_ions, feed_ph, T)
@@ -289,7 +297,8 @@ def calculate(water: dict, scaling: dict) -> dict:
     ct = CFG["concentrateTds"]
     feed_tds = round_half_up(adjusted["TDS"], ct["decimals"]) if ct["useRoundedFeedTds"] else adjusted["TDS"]
     # CO2 passes through the membrane: concentrate CO2 = adjusted CO2
-    concentrate = column(conc_ions, adjusted["pH"] + math.log10(cf), T, co2=adjusted["CO2"], tds=feed_tds * cf, cf=cf)
+    concentrate = column(conc_ions, adjusted["pH"] + math.log10(cf), T, co2=adjusted["CO2"], tds=feed_tds * cf, cf=cf,
+                           caf2_ca_scale=CFG["softening"]["caf2CaScale"] if option == "softening" else 1.0)
 
     if concentrate["ionicStrength"] > CFG["sdsi"]["confirmedMaxIonicStrength"]:
         messages.append({"level": "info",

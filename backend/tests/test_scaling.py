@@ -192,7 +192,11 @@ def test_softening(tc_water_a_balanced):
     r = calculate(tc_water_a_balanced, scaling(75, option="softening",
                                                 softening={"caLeakage": 0.1, "mgLeakage": 0.1}))
     adj = r["columns"]["adjusted"]["ions"]
+    feed_ions = r["columns"]["feed"]["ions"]
     assert adj["Ca"] == 0.1 and adj["Mg"] == 0.1
-    expected_na = 184.5 + ((80 - 0.1) / 20.04 + (25 - 0.1) / 12.15) * 23.00
+    assert adj["Ba"] == 0 and adj["Sr"] == 0            # Vontron: Ba and Sr are removed too
+    assert math.isclose(r["columns"]["adjusted"]["TDS"], r["columns"]["feed"]["TDS"])   # TDS unchanged
+    expected_na = feed_ions["Na"] + ((feed_ions["Ca"] - 0.1) / 20.04 + (feed_ions["Mg"] - 0.1) / 12.15
+                                     + feed_ions["Ba"] / 68.66 + feed_ions["Sr"] / 43.81) * 23.00
     assert math.isclose(adj["Na"], expected_na, rel_tol=1e-9)
     assert "CaSO4" not in [m["text"].split(" ")[0] for m in r["messages"]]
