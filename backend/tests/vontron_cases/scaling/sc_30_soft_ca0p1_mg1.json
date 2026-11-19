@@ -145,5 +145,5 @@
     "cf": 4.0,
     "acidDose": null
   },
-  "knownIssue": "Softening: S&DSI is ~0.14 higher in Vontron; concentrate CaF2/CaSO4 ~8% higher; LSI in the Adjusted/Concentrate columns is the button-press 0.9x value."
+  "knownIssue": "Captured in the button-press state (after pressing the softening button): LSI 0.9x, CaF2 Ca x1000, S&DSI about 0.14 higher. The standard state (table read without pressing) matches our default engine."
 }

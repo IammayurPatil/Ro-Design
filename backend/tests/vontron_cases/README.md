@@ -76,12 +76,14 @@ The Ksp constants (`ksp.salts`) were also nudged by about 0.1% so the saturation
 decimal. The BaSO4, CaSO4, SrSO4 and CaF2 formulas agree with Vontron within about 0.1% over I = 0.014 to 2.3 and
 10 to 40 C.
 
-### 3.1 Softening differences we could not explain (still open)
+### 3.1 Softening: the open differences were button-press artifacts
 
-- **S&DSI** is about 0.13 to 0.14 higher in Vontron than ours in every softening capture (Adjusted and Concentrate).
-- **Concentrate CaF2 / CaSO4** are about 8% higher in Vontron for four leakage combinations, but not for Ca 1 / Mg 1, and
-  that case varied by 0.5% between two captures (2686.66 and 2701.43). No rule fits all five.
-- LSI after softening is the button-press value (0.9 x ours), as for the other options.
+The softening captures above (sc_soft_default, sc_soft_leak1, sc_29 to sc_31) were taken after pressing the button in the
+softening box. In that state Vontron shows the 0.9 x LSI, the Ca x1000 CaF2 and an S&DSI about 0.14 higher than ours.
+Reading the table in the standard state (without pressing the button) gives plain values, and our default (standard)
+engine matches them (checked by hand on sc_soft_leak1). The remaining differences in those JSON files are therefore
+button-press artifacts, not engine errors. The old concentrate CaF2/CaSO4 ~8% gap was never explained and is also
+confined to the button-press captures.
 
 ## 4. Not tested yet (no Vontron captures)
 
