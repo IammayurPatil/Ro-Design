@@ -70,8 +70,8 @@ These were inferred from captures. Each has a `PROVISIONAL / TODO-CONFIRM` note 
 | Softening: what is removed | Ca and Mg drop to the leakage values; **Ba and Sr go to 0**; TDS is unchanged (813.00 stays 813.00 in Adjusted and Concentrate). Mg leakage has no visible effect | sc_soft_default, sc_soft_leak1, sc_29 to sc_31 |
 | Softening: CaF2 (button-press state only) | After pressing the softening button Vontron behaves as if Ca were **1000 times larger** (CaF2 rises from 5.57% to 8.22% although Ca falls to 0.1 mg/L). In the standard state it shows plain values (sc_soft_leak1: 0.08 / 2.70). We copy the quirk only with `lsi.lsiMode = buttonPress` | five leakage combinations, within 0.3% (button-press captures) |
 | Dosing antiscalants | No input box and no change to the ions. The Adjusted column equals the Feed and the Concentrate and warnings are exactly those of "No chemicals" (same limits, nothing relaxed). We already did the same | sc_antiscalant_85 (warnings CaCO3, BaSO4, SrSO4, CaF2 at 85% recovery; matches) |
-| CaF2 warning | Warns above a limit between 81.64% and 87.79% (we use 85) | sc_09 at 72, 74, 75, 80%, sc_08 |
-| CaSO4, SrSO4 warnings | Consistent with a limit of 100% | sc_08 family |
+| Saturation warning limit | One limit of **85%** fits every warning seen: CaF2 warns at 87.79 and 90.12, not at 81.64; SrSO4 warns at 97.05, not at 65.46; CaSO4 warns at 101.37, not at 70.83; SiO2 warns at 115.84, not at 71.86. Only CaF2 and SrSO4 are tightly bracketed; CaSO4, BaSO4 and SiO2 are assumed to share it (config: `warnings.saturationLimitPct`; the antiscalant limits are the same) | sc_09 at 72, 74, 75, 80%, sc_08, sc_sr_above |
+| SrSO4 constants switch at concentrate TDS 4000 | Confirmed: SrSO4 on the concentrate is 13.60% at TDS 3980 and 97.05% at TDS 4020 (and then warns). Ours gives 13.60 / 97.02 | sc_sr_below, sc_sr_above |
 
 The Ksp constants (`ksp.salts`) were also nudged by about 0.1% so the saturation percentages match to the second
 decimal. The BaSO4, CaSO4, SrSO4 and CaF2 formulas agree with Vontron within about 0.1% over I = 0.014 to 2.3 and
@@ -91,7 +91,6 @@ confined to the button-press captures.
 | Area | Cases (empty) |
 |---|---|
 | CaCO3 warning threshold | sc_lsi_m03, sc_lsi_m10, sc_lsi_p03, sc_lsi_p10 |
-| SrSO4 constants switch at TDS 4000 | sc_sr_below, sc_sr_above |
 
 Our softening and antiscalant logic is still the original guess (marked `PROVISIONAL` in the config and in the
 results as an info message). Do not rely on it until it has been compared with Vontron.

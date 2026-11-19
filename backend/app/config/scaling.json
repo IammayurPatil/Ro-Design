@@ -59,12 +59,12 @@
     "textTemplate": "{X} Saturation limits  exceeded ,Antiscalants may be required or change your system design.",
     "lsiThreshold": 0,
     "_lsiThreshold": "PROVISIONAL / TODO-CONFIRM: the CaCO3 warning is shown when concentrate LSI > this value.",
-    "_caf2Limit": "PROVISIONAL / TODO-CONFIRM: Vontron warns CaF2 at 87.79% and 90.12% but not at 81.64% or 67.73%, so the limit is in (81.64, 87.79]; 85 is a round value inside that range.",
-    "saturationLimitPct": { "CaSO4": 100, "BaSO4": 100, "SrSO4": 100, "CaF2": 85, "SiO2": 100 },
+    "_limits": "PROVISIONAL / TODO-CONFIRM: one limit of 85 fits every Vontron warning seen. CaF2 warns at 87.79 / 90.12, not at 81.64; SrSO4 warns at 97.05 (so 100 was wrong), not at 65.46; CaSO4 warns at 101.37, not at 70.83; SiO2 warns at 115.84, not at 71.86. Only CaF2 and SrSO4 are tightly bracketed (CaSO4, BaSO4, SiO2 are assumed to share it).",
+    "saturationLimitPct": { "CaSO4": 85, "BaSO4": 85, "SrSO4": 85, "CaF2": 85, "SiO2": 85 },
     "antiscalantLimits": {
-      "_notes": "PROVISIONAL / TODO-CONFIRM: limits used when 'Dosing Antiscalants' is selected. Default = the same as without antiscalant.",
+      "_notes": "PROVISIONAL / TODO-CONFIRM: limits used when 'Dosing Antiscalants' is selected. Vontron applies exactly the same limits as without antiscalant (sc_antiscalant_85), so keep these equal to saturationLimitPct.",
       "lsiThreshold": 0,
-      "saturationLimitPct": { "CaSO4": 100, "BaSO4": 100, "SrSO4": 100, "CaF2": 100, "SiO2": 100 }
+      "saturationLimitPct": { "CaSO4": 85, "BaSO4": 85, "SrSO4": 85, "CaF2": 85, "SiO2": 85 }
     }
   },
   "phAdjust": {
