@@ -69,6 +69,7 @@ These were inferred from captures. Each has a `PROVISIONAL / TODO-CONFIRM` note 
 | pH adjust: target above the feed pH | Allowed. The dose is negative: HCO3 rises, the acid ion falls, TDS rises. No message | HCl to 8.5 only (H2SO4 assumed symmetrical) |
 | Softening: what is removed | Ca and Mg drop to the leakage values; **Ba and Sr go to 0**; TDS is unchanged (813.00 stays 813.00 in Adjusted and Concentrate). Mg leakage has no visible effect | sc_soft_default, sc_soft_leak1, sc_29 to sc_31 |
 | Softening: CaF2 (button-press state only) | After pressing the softening button Vontron behaves as if Ca were **1000 times larger** (CaF2 rises from 5.57% to 8.22% although Ca falls to 0.1 mg/L). In the standard state it shows plain values (sc_soft_leak1: 0.08 / 2.70). We copy the quirk only with `lsi.lsiMode = buttonPress` | five leakage combinations, within 0.3% (button-press captures) |
+| Dosing antiscalants | No input box and no change to the ions. The Adjusted column equals the Feed and the Concentrate and warnings are exactly those of "No chemicals" (same limits, nothing relaxed). We already did the same | sc_antiscalant_85 (warnings CaCO3, BaSO4, SrSO4, CaF2 at 85% recovery; matches) |
 | CaF2 warning | Warns above a limit between 81.64% and 87.79% (we use 85) | sc_09 at 72, 74, 75, 80%, sc_08 |
 | CaSO4, SrSO4 warnings | Consistent with a limit of 100% | sc_08 family |
 
@@ -89,7 +90,6 @@ confined to the button-press captures.
 
 | Area | Cases (empty) |
 |---|---|
-| Dosing antiscalants (which warning limits apply) | sc_antiscalant_85 |
 | CaCO3 warning threshold | sc_lsi_m03, sc_lsi_m10, sc_lsi_p03, sc_lsi_p10 |
 | SrSO4 constants switch at TDS 4000 | sc_sr_below, sc_sr_above |
 
