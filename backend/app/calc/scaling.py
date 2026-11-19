@@ -23,45 +23,83 @@ def molarity(ion: str, mgl: float) -> float:
 
 
 def ionic_strength(ions: dict) -> float:
-    """I = 1/2 sum(c z^2) over charged ions (B, SiO2 and CO2 excluded)."""
-    return 0.5 * sum(molarity(k, ions.get(k, 0)) * IONS[k]["charge"] ** 2 for k in CHARGED)
+    """I = 1/2 sum(c z^2) over charged ions, plus B counted as a monovalent ion (SiO2 and CO2 excluded).
+
+    Counting B (borate, z = 1) reproduces sc_09's BaSO4/SrSO4/CaF2 saturation within ~0.1%."""
+    i = sum(molarity(k, ions.get(k, 0)) * IONS[k]["charge"] ** 2 for k in CHARGED)
+    i += molarity("B", ions.get("B", 0)) * CFG["ksp"].get("boronChargeInI", 0) ** 2
+    return 0.5 * i
 
 
 def co2_mgl(hco3: float, ph: float) -> float:
     return hco3 * 10 ** (CFG["co2"]["pK"] - ph)
 
 
-def sdsi(ph: float, ca: float, hco3: float, I: float, T: float):
-    if ca <= 0 or hco3 <= 0:
-        return None
+def _sdsi_k(I: float, c: dict) -> float:
+    """K(I): the quadratic fit up to confirmedMaxIonicStrength, then straight lines through the seawater anchors."""
+    quad = lambda x: c["c0"] + c["c1"] * x + c["c2"] * x * x
+    top = c["confirmedMaxIonicStrength"]
+    if I <= top:
+        return quad(I)
+    pts = [(top, quad(top))] + [tuple(p) for p in c["highIAnchors"]]
+    if I >= pts[-1][0]:
+        return pts[-1][1]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= I <= x1:
+            return y0 + (y1 - y0) * (I - x0) / (x1 - x0)
+
+
+def sdsi(ph: float, ca: float, hco3: float, I: float, T: float, floor_scale: float = 1.0):
     c = CFG["sdsi"]
+    # Vontron shows a (hugely negative) value, not N/A, when Ca or HCO3 is 0: it behaves as if each were a tiny floor.
+    ca = ca if ca > 0 else c["zeroFloorMgL"] * floor_scale  # the floor concentrates with the water
+    hco3 = hco3 if hco3 > 0 else c["zeroFloorMgL"] * floor_scale
     # TODO-CONFIRM: coefficients confirmed for I = 0.02-0.13 only (seawater provisional)
-    K = c["c0"] + c["c1"] * I + c["c2"] * I * I + c["cT"] * (T - 25)
+    K = _sdsi_k(I, c) + c["cT"] * (T - 25)
     p_ca = -math.log10(ca / c["caDivisor"])
     p_alk = -math.log10(hco3 / c["alkDivisor"])
     return ph - p_ca - p_alk - K
 
 
-def lsi(ph: float, ca: float, hco3: float, tds: float, T: float):
-    if ca <= 0 or hco3 <= 0 or tds <= 0:
+def lsi(ph: float, ca: float, hco3: float, tds: float, T: float, floor_scale: float = 1.0):
+    if tds <= 0:
         return None
     c = CFG["lsi"]
-    if c["lsiMode"] != "standard":
-        # TODO-CONFIRM: "behaviour A" is not known yet; only the standard formula exists.
+    ca = ca if ca > 0 else c["zeroFloorMgL"] * floor_scale  # see sdsi(): Vontron floors a zero Ca / HCO3 instead of N/A
+    hco3 = hco3 if hco3 > 0 else c["zeroFloorMgL"] * floor_scale
+    if c["lsiMode"] not in ("standard", "buttonPress"):
         raise ValueError(f"Unsupported lsiMode {c['lsiMode']!r}")
     A = (math.log10(tds) - c["aOffset"]) / c["aDivisor"]
     B = c["bSlope"] * math.log10(T + 273.15) + c["bIntercept"]
     C = math.log10(ca * c["caToCaCO3"]) - c["cOffset"]
     D = math.log10(hco3)  # Vontron uses HCO3 mg/L directly, not as CaCO3
     phs = c["base"] + A + B - C - D
-    return ph - phs
+    value = ph - phs
+    # "buttonPress" = Vontron after pressing its Scale Calculation button: 0.9 x the standard LSI
+    # (fits all 17 captured feed/concentrate values within 0.01).
+    return value * c["buttonPressScale"] if c["lsiMode"] == "buttonPress" else value
+
+
+def _ksp_form(s: dict, I: float, T: float) -> float:
+    ref = CFG["ksp"]["refTempK"]
+    return s["K"] * I ** s["n"] * math.exp(s["E"] * (1 / ref - 1 / (T + 273.15)))
 
 
 def ksp(salt_key: str, I: float, T: float) -> float:
     # TODO-CONFIRM: general Ksp(I, T) form is provisional
-    s = CFG["ksp"]["salts"][salt_key]
-    ref = CFG["ksp"]["refTempK"]
-    return s["K"] * I ** s["n"] * math.exp(s["E"] * (1 / ref - 1 / (T + 273.15)))
+    k = CFG["ksp"]
+    s = k["salts"][salt_key]
+    top = k["confirmedMaxIonicStrength"]
+    anchors = k["highIAnchors"].get(salt_key.split("_")[0])
+    if I <= top or not anchors:
+        return _ksp_form(s, I, T)
+    # Above the confirmed range: log-log interpolation from the formula at `top` through the Vontron 25 C
+    # seawater anchors, extrapolated along the last segment. Temperature keeps the formula's exp term.
+    pts = [(top, _ksp_form(s, top, 25.0))] + [tuple(a) for a in anchors]
+    i = next((j for j in range(len(pts) - 1) if I <= pts[j + 1][0]), len(pts) - 2)
+    (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+    ksp25 = math.exp(math.log(y0) + (math.log(I) - math.log(x0)) * (math.log(y1) - math.log(y0)) / (math.log(x1) - math.log(x0)))
+    return ksp25 * math.exp(s["E"] * (1 / k["refTempK"] - 1 / (T + 273.15)))
 
 
 def _sr_key(tds: float) -> str:
@@ -105,7 +143,7 @@ def silica_pct(sio2: float, ph: float, T: float) -> float:
 
 
 # ---- one column of the result table ---------------------------------------------------------
-def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None) -> dict:
+def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None, cf: float = 1.0) -> dict:
     tds = compute_tds(ions) if tds is None else tds
     I = ionic_strength(ions)
     ca, hco3 = ions.get("Ca", 0), ions.get("HCO3", 0)
@@ -115,8 +153,8 @@ def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None
         "HCO3": hco3,
         "CO3": ions.get("CO3", 0),
         "CO2": co2_mgl(hco3, ph) if co2 is None else co2,
-        "LSI": lsi(ph, ca, hco3, tds, T),
-        "SDSI": sdsi(ph, ca, hco3, I, T),
+        "LSI": lsi(ph, ca, hco3, tds, T, cf),
+        "SDSI": sdsi(ph, ca, hco3, I, T, cf),
         "ionicStrength": I,
         "SiO2": silica_pct(ions.get("SiO2", 0), ph, T),
         "ions": dict(ions),
@@ -128,29 +166,35 @@ def column(ions: dict, ph: float, T: float, co2: float = None, tds: float = None
 
 # ---- chemical options -------------------------------------------------------------------------
 def _ph_adjust(ions: dict, ph: float, opts: dict, messages: list):
-    """Acid dosing: convert HCO3 -> CO2 to reach the target pH. TODO-CONFIRM (no Vontron data)."""
+    """Acid dosing, fitted to Vontron (H2SO4 to pH 6.0 / 6.5 / 7.0 on the sc_01 water).
+
+    Vontron treats the HCO3 lost (mg/L) as if it were mg/L as CaCO3: dose (meq/L) = HCO3 lost / 50. The same number
+    of mmol/L of CO2 appears, and the target pH fixes how much HCO3 is lost:
+        CO2_old + dose * CO2 mol wt = (HCO3_old - lost) * 10^(pK - target)
+    Returns (ions, pH, dose, tds_delta). TDS is not the sum of the ions: it rises by the acid's tdsMgPerMeq per meq of dose
+    (H2SO4 +5.0, HCl -13.512, from two HCl captures).
+    """
     pk = CFG["co2"]["pK"]
     target = float(opts.get("targetPH", ph))
     chem = opts.get("chemical", "H2SO4")
-    acid = CFG["phAdjust"]["acids"].get(chem)
+    p = CFG["phAdjust"]
+    acid = p["acids"].get(chem)
     if acid is None:
         messages.append({"level": "error", "text": f"Unknown acid {chem!r}. Use H2SO4 or HCl."})
-        return dict(ions), ph, None
-    if target > ph:
-        messages.append({"level": "warning",
-                         "text": "The target pH is higher than the feed pH. Only acid dosing is "
-                                 "supported, so the feed was not changed."})
-        return dict(ions), ph, None
-    mw = IONS["HCO3"]["molWt"]
-    h = ions.get("HCO3", 0) / mw                      # mmol/L
-    total_c = h * (1 + 10 ** (pk - ph))               # HCO3 + CO2 (mmol/L), conserved
-    h_new = total_c / (1 + 10 ** (pk - target))
-    acid_meq = h - h_new
+        return dict(ions), ph, None, 0.0
+    hco3 = ions.get("HCO3", 0)
+    co2 = co2_mgl(hco3, ph)
+    q = 10 ** (pk - target)
+    eq = acid["hco3MgPerMeq"]
+    k = p["co2MolWt"] / eq                                  # CO2 mg/L gained per mg/L HCO3 lost
+    # A target above the feed pH is allowed (Vontron raises HCO3 and removes acid ions): the dose is then negative.
+    lost = min((hco3 * q - co2) / (k + q), hco3)
+    meq = lost / eq
     out = dict(ions)
-    out["HCO3"] = h_new * mw
-    out[acid["addsIon"]] = out.get(acid["addsIon"], 0) + acid_meq * acid["ionMgPerMeq"]
-    dose = {"chemical": chem, "meqPerL": acid_meq, "mgL": acid_meq * acid["doseMgPerMeq"]}
-    return out, target, dose
+    out["HCO3"] = hco3 - lost
+    out[acid["addsIon"]] = max(out.get(acid["addsIon"], 0) + meq * acid["ionMgPerMeq"], 0.0)
+    dose = {"chemical": chem, "meqPerL": meq, "mgL": meq * acid["doseMgPerMeq"]}
+    return out, target, dose, meq * acid["tdsMgPerMeq"]
 
 
 def _soften(ions: dict, opts: dict):
@@ -219,14 +263,17 @@ def calculate(water: dict, scaling: dict) -> dict:
         messages.append({"level": "error", "text": "Temperature must be between 1 and 45 °C."})
 
     feed_ions = effective_ions(water)
+    if feed_ions.get("Ba", 0) <= 0:
+        # Vontron shows a tiny BaSO4 value even at Ba = 0 (it scales with recovery like a real Ba), so use a floor
+        feed_ions["Ba"] = CFG["ksp"]["zeroBaMgL"]
     feed_ph = float(water.get("pH", 7))
     feed = column(feed_ions, feed_ph, T)
 
     acid_dose = None
     if option == "ph_adjust":
         # TODO-CONFIRM: provisional pH adjust logic
-        adj_ions, adj_ph, acid_dose = _ph_adjust(feed_ions, feed_ph, scaling.get("phAdjust") or {}, messages)
-        adjusted = column(adj_ions, adj_ph, T)
+        adj_ions, adj_ph, acid_dose, tds_delta = _ph_adjust(feed_ions, feed_ph, scaling.get("phAdjust") or {}, messages)
+        adjusted = column(adj_ions, adj_ph, T, tds=feed["TDS"] + tds_delta)
         messages.append({"level": "info", "text": "pH adjustment logic is provisional (no Vontron data yet)."})
     elif option == "softening":
         # TODO-CONFIRM: provisional softening logic
@@ -240,11 +287,11 @@ def calculate(water: dict, scaling: dict) -> dict:
     ct = CFG["concentrateTds"]
     feed_tds = round_half_up(adjusted["TDS"], ct["decimals"]) if ct["useRoundedFeedTds"] else adjusted["TDS"]
     # CO2 passes through the membrane: concentrate CO2 = adjusted CO2
-    concentrate = column(conc_ions, adjusted["pH"] + math.log10(cf), T, co2=adjusted["CO2"], tds=feed_tds * cf)
+    concentrate = column(conc_ions, adjusted["pH"] + math.log10(cf), T, co2=adjusted["CO2"], tds=feed_tds * cf, cf=cf)
 
     if concentrate["ionicStrength"] > CFG["sdsi"]["confirmedMaxIonicStrength"]:
         messages.append({"level": "info",
-                         "text": "Ionic strength is above 0.13 (seawater range): S&DSI is provisional."})
+                         "text": f"Ionic strength is above {CFG['sdsi']['confirmedMaxIonicStrength']} (seawater range): S&DSI is provisional."})
 
     lsi_thr, sat = _limits(option)
     exceeded = []

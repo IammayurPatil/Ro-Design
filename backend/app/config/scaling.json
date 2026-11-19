@@ -13,11 +13,19 @@
     "_notes": "K = c0 + c1*I + c2*I^2 + cT*(T - 25). CONFIRMED for I = 0.02-0.13. PROVISIONAL / TODO-CONFIRM for I > 0.13 (seawater).",
     "c0": 2.031, "c1": 5.497, "c2": -9.12, "cT": -0.024,
     "caDivisor": 40078, "alkDivisor": 61017,
-    "confirmedMaxIonicStrength": 0.13
+    "confirmedMaxIonicStrength": 0.14,
+    "zeroFloorMgL": 3.3759e-5,
+    "_zeroFloorMgL": "PROVISIONAL / TODO-CONFIRM: fitted to one TDS-only water (sc_20/sc_21): S&DSI -13.04 at Ca = HCO3 = 0. The split between Ca and HCO3 is unknown (same floor assumed).",
+    "highIAnchors": [[0.6973, 3.169], [0.8716, 3.200], [0.9962, 3.234], [1.2678, 3.298], [1.7433, 3.253], [2.3244, 3.747]],
+    "_highIAnchors": "PROVISIONAL / TODO-CONFIRM: [I, K] read from the sc_08 seawater water at 20-70% recovery (sc_08, sc_16 to sc_19). K is not monotonic above I = 1.3; one water only."
   },
   "lsi": {
     "_notes": "pHs = base + A + B - C - D. lsiMode 'standard' = behaviour B. PROVISIONAL / TODO-CONFIRM: behaviour A and the temperature effect.",
     "lsiMode": "standard",
+    "zeroFloorMgL": 3.0115e-5,
+    "_zeroFloorMgL": "PROVISIONAL / TODO-CONFIRM: fitted to one TDS-only water (sc_20/sc_21): LSI -13.16 at Ca = HCO3 = 0. Differs from the S&DSI floor, so Vontron does not use one shared floor.",
+    "_lsiModes": "standard = Vontron shown after retyping pH / opening the Scaling tab (before pressing the button). buttonPress = Vontron after pressing Scale Calculation: LSI = buttonPressScale x standard. Default to be chosen by the client.",
+    "buttonPressScale": 0.9,
     "base": 9.3,
     "aOffset": 1, "aDivisor": 10,
     "bSlope": -13.12, "bIntercept": 34.55,
@@ -26,12 +34,22 @@
   "ksp": {
     "_notes": "Ksp(I,T) = K * I^n * exp(E*(1/refTempK - 1/(T+273.15))). PROVISIONAL / TODO-CONFIRM general form (confirmed for TC-Water A only).",
     "refTempK": 298.15,
+    "boronChargeInI": 1,
+    "zeroBaMgL": 1e-5,
+    "_zeroBaMgL": "Vontron BaSO4 is linear in Ba and shows 0.04% / 0.07% at Ba = 0: an effective Ba of about 1e-5 mg/L.",
+    "confirmedMaxIonicStrength": 0.13,
+    "highIAnchors": {
+      "_notes": "PROVISIONAL / TODO-CONFIRM: [I, Ksp at 25 C] backed out of ONE seawater capture (sc_08, 45% recovery). Above confirmedMaxIonicStrength, Ksp is log-log interpolated from the formula through these points. BaSO4 has none (Vontron shows 0.04% at Ba = 0).",
+      "CaSO4": [[0.6973, 1.283e-3], [1.2678, 2.013e-3]],
+      "SrSO4": [[0.6973, 1.699e-5], [1.2678, 2.163e-5]],
+      "CaF2":  [[0.6973, 3.047e-10], [1.2678, 3.296e-10]]
+    },
     "salts": {
-      "CaSO4":         { "K": 7.09e-4,  "n": 0.4544, "E": 2150, "cation": "Ca", "anion": "SO4", "anionPower": 1 },
-      "BaSO4":         { "K": 7.60e-9,  "n": 0.8339, "E": 3146, "cation": "Ba", "anion": "SO4", "anionPower": 1 },
-      "SrSO4":         { "K": 6.52e-6,  "n": 0.5715, "E": 634,  "cation": "Sr", "anion": "SO4", "anionPower": 1 },
-      "SrSO4_highTDS": { "K": 6.55e-7,  "n": 0.4416, "E": 634,  "cation": "Sr", "anion": "SO4", "anionPower": 1 },
-      "CaF2":          { "K": 4.31e-10, "n": 0.4785, "E": 1312, "cation": "Ca", "anion": "F",   "anionPower": 2 }
+      "CaSO4":         { "K": 0.0007092,  "n": 0.4544, "E": 2150, "cation": "Ca", "anion": "SO4", "anionPower": 1 },
+      "BaSO4":         { "K": 7.607e-09,  "n": 0.8339, "E": 3146, "cation": "Ba", "anion": "SO4", "anionPower": 1 },
+      "SrSO4":         { "K": 6.525e-06,  "n": 0.5715, "E": 634,  "cation": "Sr", "anion": "SO4", "anionPower": 1 },
+      "SrSO4_highTDS": { "K": 6.553e-07,  "n": 0.4416, "E": 634,  "cation": "Sr", "anion": "SO4", "anionPower": 1 },
+      "CaF2":          { "K": 4.313e-10, "n": 0.4785, "E": 1312, "cation": "Ca", "anion": "F",   "anionPower": 2 }
     },
     "replicateVontronSrSO4Jump": true,
     "_replicateVontronSrSO4Jump": "PROVISIONAL / TODO-CONFIRM: awaiting client decision. When false, the low-TDS SrSO4 constants are always used.",
@@ -41,7 +59,8 @@
     "textTemplate": "{X} Saturation limits  exceeded ,Antiscalants may be required or change your system design.",
     "lsiThreshold": 0,
     "_lsiThreshold": "PROVISIONAL / TODO-CONFIRM: the CaCO3 warning is shown when concentrate LSI > this value.",
-    "saturationLimitPct": { "CaSO4": 100, "BaSO4": 100, "SrSO4": 100, "CaF2": 100, "SiO2": 100 },
+    "_caf2Limit": "PROVISIONAL / TODO-CONFIRM: Vontron warns CaF2 at 87.79% and 90.12% but not at 81.64% or 67.73%, so the limit is in (81.64, 87.79]; 85 is a round value inside that range.",
+    "saturationLimitPct": { "CaSO4": 100, "BaSO4": 100, "SrSO4": 100, "CaF2": 85, "SiO2": 100 },
     "antiscalantLimits": {
       "_notes": "PROVISIONAL / TODO-CONFIRM: limits used when 'Dosing Antiscalants' is selected. Default = the same as without antiscalant.",
       "lsiThreshold": 0,
@@ -49,11 +68,11 @@
     }
   },
   "phAdjust": {
-    "_notes": "PROVISIONAL / TODO-CONFIRM: no Vontron data yet. Total carbonate is conserved; HCO3/CO2 = 10^(pH - pK) on a molar basis.",
+    "_notes": "Fitted to Vontron H2SO4 at pH 6.0 / 6.5 / 7.0 (sc_01 water): dose meq/L = HCO3 lost (mg/L) / hco3MgPerMeq (Vontron treats HCO3 mg/L like mg/L as CaCO3); CO2 gained = dose mmol/L; adjusted TDS = feed TDS + the acid's tdsMgPerMeq x dose. Per-acid constants fitted to H2SO4 (3 pH targets) and HCl (two captures, pH 6.5 and 6.0).",
     "co2MolWt": 44.01,
     "acids": {
-      "H2SO4": { "doseMgPerMeq": 49.04, "addsIon": "SO4", "ionMgPerMeq": 48.03 },
-      "HCl":   { "doseMgPerMeq": 36.46, "addsIon": "Cl",  "ionMgPerMeq": 35.45 }
+      "H2SO4": { "doseMgPerMeq": 49.04, "addsIon": "SO4", "ionMgPerMeq": 48.03, "hco3MgPerMeq": 49.99, "tdsMgPerMeq": 5.0 },
+      "HCl":   { "doseMgPerMeq": 36.46, "addsIon": "Cl",  "ionMgPerMeq": 35.45, "hco3MgPerMeq": 50.04, "tdsMgPerMeq": -13.512 }
     }
   },
   "softening": {

@@ -43,9 +43,9 @@ def test_nacl_scaling_15pct(golden):
     assert_close(r["columns"]["concentrate"]["TDS"], e["tdsConc"], label="TDS conc")
     assert_close(r["columns"]["feed"]["pH"], e["pHFeed"], label="pH feed")
     assert_close(r["columns"]["concentrate"]["pH"], e["pHConc"], label="pH conc")
-    # No Ca / HCO3 -> no CaCO3 risk
-    assert r["columns"]["feed"]["LSI"] is None
-    assert r["columns"]["feed"]["SDSI"] is None
+    # No Ca / HCO3: Vontron shows hugely negative LSI / S&DSI (about -13) instead of N/A (sc_20, sc_21)
+    assert r["columns"]["feed"]["LSI"] < -10
+    assert r["columns"]["feed"]["SDSI"] < -10
 
 
 # ---- 10.5 Feed column + recovery sweep ----------------------------------------------------
@@ -159,13 +159,13 @@ def test_ph_adjust_with_acid(tc_water_a_balanced):
     assert adj["pH"] == 6.5
     assert adj["HCO3"] < feed["HCO3"]
     assert adj["ions"]["SO4"] > feed["ions"]["SO4"]
-    meq = (feed["HCO3"] - adj["HCO3"]) / 61.017
+    # Vontron (fitted): dose meq/L = HCO3 lost (mg/L) / 49.99, TDS rises by 5 mg/L per meq, CO2 = HCO3 x 10^(6.3 - pH)
+    lost = feed["HCO3"] - adj["HCO3"]
+    meq = lost / 49.99
     assert math.isclose(r["acidDose"]["meqPerL"], meq, rel_tol=1e-9)
     assert math.isclose(r["acidDose"]["mgL"], meq * 49.04, rel_tol=1e-9)
-    # total carbonate conserved (molar basis)
-    ct_feed = feed["HCO3"] / 61.017 * (1 + 10 ** (6.3 - feed["pH"]))
-    ct_adj = adj["HCO3"] / 61.017 * (1 + 10 ** (6.3 - adj["pH"]))
-    assert math.isclose(ct_feed, ct_adj, rel_tol=1e-9)
+    assert math.isclose(adj["TDS"], feed["TDS"] + 5.0 * meq, rel_tol=1e-9)
+    assert math.isclose(adj["CO2"], adj["HCO3"] * 10 ** (6.3 - 6.5), rel_tol=1e-9)
     assert adj["LSI"] < feed["LSI"]
 
 
