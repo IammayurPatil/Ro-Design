@@ -3,7 +3,7 @@
   "title": "Cation excess",
   "purpose": "Auto balance when cations exceed anions (Cl rule is PROVISIONAL)",
   "vontronVersion": "6.1",
-  "capturedOn": null,
+  "capturedOn": "2026-11-20",
   "howTo": "In Vontron enter the 'input' below (or open projects/<case>.json in our app and copy the same values). Then replace every null under 'vontron' with the number Vontron shows. Leave B and SiO2 ppmCaCO3 / meq as null.",
   "input": {
     "inputUnit": "mg/L",
@@ -33,92 +33,108 @@
   "vontron": {
     "rows": {
       "Na": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 300,
+        "ppmCaCO3": 654.0,
+        "meq": 13.04
       },
       "Ca": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 80,
+        "ppmCaCO3": 200.0,
+        "meq": 3.99
       },
       "Mg": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 25,
+        "ppmCaCO3": 103.0,
+        "meq": 2.06
       },
       "K": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 10,
+        "ppmCaCO3": 12.8,
+        "meq": 0.26
       },
       "Ba": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 0,
+        "ppmCaCO3": 0.0,
+        "meq": 0.0
       },
       "Sr": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 0,
+        "ppmCaCO3": 0.0,
+        "meq": 0.0
       },
       "NH4": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 0,
+        "ppmCaCO3": 0.0,
+        "meq": 0.0
       },
       "B": {
-        "mgL": null,
+        "mgL": 0,
         "ppmCaCO3": null,
         "meq": null
       },
       "Cl": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 100,
+        "ppmCaCO3": 141.0,
+        "meq": 2.82
       },
       "CO3": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 0,
+        "ppmCaCO3": 0.0,
+        "meq": 0.0
       },
       "HCO3": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 150,
+        "ppmCaCO3": 123.0,
+        "meq": 2.46
       },
       "F": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 0,
+        "ppmCaCO3": 0.0,
+        "meq": 0.0
       },
       "NO3": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 0,
+        "ppmCaCO3": 0.0,
+        "meq": 0.0
       },
       "SO4": {
-        "mgL": null,
-        "ppmCaCO3": null,
-        "meq": null
+        "mgL": 60,
+        "ppmCaCO3": 62.4,
+        "meq": 1.25
       },
       "SiO2": {
-        "mgL": null,
+        "mgL": 0,
         "ppmCaCO3": null,
         "meq": null
       }
     },
     "totals": {
-      "cations": null,
-      "anions": null,
-      "balance": null,
-      "tds": null
+      "cations": 19.4,
+      "anions": 6.5,
+      "balance": 12.9,
+      "tds": 725.0
     },
-    "imbalanceWarning": null,
-    "warningText": null,
+    "imbalanceWarning": true,
+    "warningText": "Warning:Ions out of Balance.",
     "autoBalance": {
-      "ionChanged": null,
-      "newMgL": null
+      "ionChanged": "Cl",
+      "newMgL": 557.95
+    },
+    "afterAutoBalance": {
+      "rows": {
+        "Cl": {
+          "mgL": 557.95,
+          "ppmCaCO3": 786.71,
+          "meq": 15.74
+        }
+      },
+      "totals": {
+        "cations": 19.4,
+        "anions": 19.4,
+        "balance": 0.0,
+        "tds": 1182.9
+      },
+      "imbalanceWarning": false
     }
   },
   "projectExpectsForReference": {
@@ -127,5 +143,6 @@
     "anions": 6.528,
     "imbalancePct": 66.26,
     "imbalanceWarning": true
-  }
+  },
+  "knownIssue": "Vontron's Water-tab TDS shows 1182.9 where the ions sum to 1182.95 (it shows one decimal, truncated; same effect as the stale 813.0 TDS in the scaling captures)."
 }

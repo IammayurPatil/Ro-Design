@@ -1,5 +1,6 @@
 """Water Analysis: unit conversions, TDS, charge balance, auto balance (prompt section 4)."""
 import copy
+from decimal import ROUND_HALF_EVEN, Decimal
 
 from app.calc.units import round_half_up
 from app.config import load
@@ -62,8 +63,12 @@ def charge_totals(ions: dict):
     if CFG["balance"].get("balanceFromRoundedTotals"):
         # Vontron adds the per-ion meq as displayed (2 decimals), rounds each total to 1 decimal,
         # then subtracts. Confirmed: 8.55 -> 8.6 vs 8.56 -> 8.6 (balance 0.0); 10.0 - 7.6 = 2.4.
-        cations = round_half_up(sum(round_half_up(meq(k, ions.get(k, 0)), 2) for k in CATIONS), 1)
-        anions = round_half_up(sum(round_half_up(meq(k, ions.get(k, 0)), 2) for k in ANIONS), 1)
+        # Summed as exact decimals, then rounded half-to-even like Vontron (VB): 19.35 -> 19.4 but 19.45 -> 19.4.
+        # In floats 13.04 + 3.99 + 2.06 + 0.26 = 19.349999... would wrongly round to 19.3.
+        def total(group):
+            t = sum(Decimal(repr(round_half_up(meq(k, ions.get(k, 0)), 2))) for k in group)
+            return float(t.quantize(Decimal("0.1"), rounding=ROUND_HALF_EVEN))
+        cations, anions = total(CATIONS), total(ANIONS)
         return cations, anions, round_half_up(cations - anions, 1)
     return cations, anions, cations - anions
 
