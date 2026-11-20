@@ -17,22 +17,22 @@
     "_notes": "PROVISIONAL / TODO-CONFIRM: exponent fitted to the stage pressure drop at 3, 5 and 8 gpm (1 element LP22-8040): 1.2, 2.6, 5.0 psi (design_02, design_01b, design_03). Fit 1.42; the spec's 1.75 was too high."
   },
   "ionPassageRatio": {
-    "_notes": "PROVISIONAL / TODO-CONFIRM: per-ion salt passage relative to NaCl (1.0). Fitted by least squares to the 1-decimal back-end permeate ion table of design_02, design_01b and design_03 (3, 5, 8 gpm, 1 element LP22-8040, sc_01 water): Na 1.22, Ca 0.67, Mg 0.81, K 2.0, Cl 0.88, HCO3 1.39, NO3 4.5, SO4 0.21, SiO2 0.42. Trace ions (Ba, Sr, F, B, NH4, CO3) stay at 1.0: Vontron shows 0.0 for them and our values also round to 0.0. K, NO3 and SiO2 are only bracketed by the rounding (K 1.6-2.5, NO3 3.4-5.7, SiO2 0.32-0.53).",
-    "Na": 1.22,
-    "Ca": 0.67,
-    "Mg": 0.81,
-    "K": 2.0,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: per-ion salt passage relative to NaCl (1.0). Fitted by least squares to the 1-decimal back-end permeate ion tables of eight Vontron reports (1 to 4 elements, 1 and 2 vessels, 3 / 5 / 8 gpm, fouling 0.7 to 1.0; LP22-8040, sc_01 water): Na 1.225, Ca 0.65, Mg 0.74, K 1.9, Cl 0.83, HCO3 1.44, NO3 5.5, SO4 0.19, SiO2 0.36. Trace ions (Ba, Sr, F, B, NH4, CO3) stay at 1.0: Vontron shows 0.0 for them and our values also round to 0.0. K, NO3 and SiO2 are only roughly known (values of 0.0 to 0.5 ppm).",
+    "Na": 1.225,
+    "Ca": 0.65,
+    "Mg": 0.74,
+    "K": 1.9,
     "Ba": 1.0,
     "Sr": 1.0,
     "NH4": 1.0,
     "B": 1.0,
-    "Cl": 0.88,
+    "Cl": 0.83,
     "CO3": 1.0,
-    "HCO3": 1.39,
+    "HCO3": 1.44,
     "F": 1.0,
-    "NO3": 4.5,
-    "SO4": 0.21,
-    "SiO2": 0.42
+    "NO3": 5.5,
+    "SO4": 0.19,
+    "SiO2": 0.36
   },
   "solver": {
     "permeateTolerance": 0.001,

@@ -137,7 +137,7 @@ table, the warnings and the Scaling table. One PDF per case is therefore enough;
    `--permeate`, `--recovery`, `--temp` or `--fouling` with the exact numbers you typed when they have more decimals.
 4. Compare with the engine: `PYTHONPATH=. python tests/vontron_compare_design.py` (pytest runs the same check).
 
-What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, all 1 element LP22-8040) showed:
+What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, all LP22-8040, 1 to 4 elements, 1 or 2 vessels) showed:
 
 - The average system flux is permeate / area (18.0 gfd for 5 gpm on 400 ft2). The 19.7 in `design_01` and the 11.8 in `design_02`
   (expected 10.8) are stale Vontron values, like the stale TDS, so those two stay known issues.
@@ -152,4 +152,10 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
 - Permeate TDS at 8 gpm (flux above the element's rated 26.25 gfd) is 8% higher than our flux-independent salt passage gives.
 - Vontron warns when an element's permeate flow exceeds its rated flow (7.292 gpm = 10500 gpd) for the "RO Permeate SDI < 1" water type.
 - "Ion Exchange Softening: Yes" in the first two PDFs and "No" later: it shows whether that option is selected on the Scaling tab.
+- Several elements per vessel (`design_04_elem2`, `design_05_elem4`) and two vessels (`design_06_vessels2`) already match with the same constants:
+  stage feed pressure within 0.5 psi, element permeate flows within 0.02 gpm. In the stage table "#Elem" means elements per vessel; with
+  several vessels the element table lists one vessel (feed flow per vessel) while the stage table shows the whole stage. The summary
+  pressure is still exactly stage + 3.0 psi. A joint refit of all eight cases changed nothing material (permeability 1.089, dpK 0.0084-0.0111,
+  exponent 1.42-1.53), so the constants were left alone. The pressure drop per element inside a vessel is not smooth in Vontron's reports
+  (first element 2.1 to 3.1 psi); only the vessel total is matched.
 - Still open: a feed flow of 33.34 gpm for 5.00 gpm at 15%.
