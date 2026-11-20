@@ -4,7 +4,7 @@
   "title": "Seawater, 30% recovery",
   "purpose": "Seawater Ksp / S&DSI at higher ionic strength (same water as sc_08)",
   "vontronVersion": "6.1",
-  "capturedOn": "2026-11-17",
+  "capturedOn": "2026-11-20",
   "howTo": "Open projects/scaling_<case>.json in our app (or type the same water into Vontron's Water Analysis tab, then set Recovery / Temp / option on the Scaling tab) and press Scale Calculation. Replace every null under 'vontron' with the value Vontron shows; write \"N/A\" where Vontron shows N/A. 'warnings' = list of names in Vontron's red messages, e.g. [\"CaCO3\",\"BaSO4\"], or [] if none.",
   "input": {
     "water": {
@@ -49,45 +49,45 @@
   "vontron": {
     "feed": {
       "pH": 8.1,
-      "TDS": 35120.79,
-      "HCO3": 142,
+      "TDS": 35120.8,
+      "HCO3": 142.0,
       "CO3": 0,
       "CO2": 2.25,
-      "LSI": 1.01,
+      "LSI": 1.12,
       "SDSI": 0.31,
       "CaSO4": 22.61,
       "BaSO4": 0.04,
       "SrSO4": 15.16,
       "CaF2": 15.8,
-      "SiO2": 0.84
+      "SiO2": 0.69
     },
     "adjusted": {
       "pH": 8.1,
-      "TDS": 35120.79,
-      "HCO3": 142,
+      "TDS": 35120.8,
+      "HCO3": 142.0,
       "CO3": 0,
       "CO2": 2.25,
-      "LSI": 1.01,
+      "LSI": 1.12,
       "SDSI": 0.31,
       "CaSO4": 22.61,
       "BaSO4": 0.04,
       "SrSO4": 15.16,
       "CaF2": 15.8,
-      "SiO2": 0.84
+      "SiO2": 0.69
     },
     "concentrate": {
       "pH": 8.25,
-      "TDS": 50172.56,
+      "TDS": 50172.57,
       "HCO3": 202.86,
       "CO3": 0,
       "CO2": 2.25,
-      "LSI": 1.42,
+      "LSI": 1.57,
       "SDSI": 0.71,
       "CaSO4": 35.26,
       "BaSO4": 0.06,
       "SrSO4": 26.79,
       "CaF2": 43.95,
-      "SiO2": 1.05
+      "SiO2": 0.9
     },
     "warnings": [
       "CaCO3"
@@ -147,5 +147,5 @@
     "cf": 1.8182,
     "acidDose": null
   },
-  "knownIssue": "Same open items as sc_08: LSI state (20% is standard, others button-press 0.9x), BaSO4 floor at Ba=0, SiO2 limit, CaF2 warning threshold."
+  "knownIssue": "Standard-state capture (pH 8.1 retyped, table read without pressing the button). Only concentrate TDS differs, by 0.013: Vontron feed TDS 35120.80 vs ours 35120.79, then x CF 1.4286 = 50172.57 vs 50172.557 (display rounding)."
 }
