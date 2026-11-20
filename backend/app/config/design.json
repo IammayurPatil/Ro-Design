@@ -1,23 +1,67 @@
 {
   "_notes": "Design engine constants (prompt section 6.3). The whole engine is PROVISIONAL / TODO-CONFIRM.",
-  "tcf": { "kHigh": 2640, "kLow": 3020, "switchTempC": 25, "refTempK": 298.15 },
-  "osmotic": { "R": 0.08314 },
-  "cpf": { "coefficient": 0.7 },
-  "pressureDrop": { "exponent": 1.75 },
+  "tcf": {
+    "kHigh": 2640,
+    "kLow": 3020,
+    "switchTempC": 25,
+    "refTempK": 298.15
+  },
+  "osmotic": {
+    "R": 0.08314
+  },
+  "cpf": {
+    "coefficient": 0.7
+  },
+  "pressureDrop": {
+    "exponent": 1.42,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: exponent fitted to the stage pressure drop at 3, 5 and 8 gpm (1 element LP22-8040): 1.2, 2.6, 5.0 psi (design_02, design_01b, design_03). Fit 1.42; the spec's 1.75 was too high."
+  },
   "ionPassageRatio": {
-    "_notes": "TODO-CONFIRM: per-ion salt passage relative to the datasheet NaCl passage. 1.0 = same as NaCl.",
-    "Na": 1.0, "Ca": 1.0, "Mg": 1.0, "K": 1.0, "Ba": 1.0, "Sr": 1.0, "NH4": 1.0, "B": 1.0,
-    "Cl": 1.0, "CO3": 1.0, "HCO3": 1.0, "F": 1.0, "NO3": 1.0, "SO4": 1.0, "SiO2": 1.0
+    "_notes": "PROVISIONAL / TODO-CONFIRM: per-ion salt passage relative to NaCl (1.0). Fitted by least squares to the 1-decimal back-end permeate ion table of design_02, design_01b and design_03 (3, 5, 8 gpm, 1 element LP22-8040, sc_01 water): Na 1.22, Ca 0.67, Mg 0.81, K 2.0, Cl 0.88, HCO3 1.39, NO3 4.5, SO4 0.21, SiO2 0.42. Trace ions (Ba, Sr, F, B, NH4, CO3) stay at 1.0: Vontron shows 0.0 for them and our values also round to 0.0. K, NO3 and SiO2 are only bracketed by the rounding (K 1.6-2.5, NO3 3.4-5.7, SiO2 0.32-0.53).",
+    "Na": 1.22,
+    "Ca": 0.67,
+    "Mg": 0.81,
+    "K": 2.0,
+    "Ba": 1.0,
+    "Sr": 1.0,
+    "NH4": 1.0,
+    "B": 1.0,
+    "Cl": 0.88,
+    "CO3": 1.0,
+    "HCO3": 1.39,
+    "F": 1.0,
+    "NO3": 4.5,
+    "SO4": 0.21,
+    "SiO2": 0.42
   },
   "solver": {
     "permeateTolerance": 0.001,
     "elementMaxIterations": 200,
-    "elementTolerance": 1e-9,
+    "elementTolerance": 1e-09,
     "recycleTolerance": 0.001,
     "recycleMaxIterations": 100,
     "minFeedPressureBar": 0.1,
     "maxFeedPressureBar": 83
   },
-  "foulingFactor": { "min": 0.5, "max": 1.0, "default": 0.85 },
-  "limits": { "maxPasses": 2, "maxStagesPerPass": 3, "maxElementsPerVessel": 8 }
+  "foulingFactor": {
+    "min": 0.5,
+    "max": 1.0,
+    "default": 0.85
+  },
+  "limits": {
+    "maxPasses": 2,
+    "maxStagesPerPass": 3,
+    "maxElementsPerVessel": 8
+  },
+  "calibration": {
+    "aScale": 1.089,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: membrane permeability A derived from the datasheet (10500 gpd, 225 psi, 2000 mg/L NaCl, 15%) must be multiplied by 1.089 to match Vontron's feed pressures (131.6 / 152.9 / 184.4 psi at fouling 1.0 / 0.85 / 0.7 and 94.7 / 152.9 / 240.3 psi at 3 / 5 / 8 gpm; all within 0.8 psi). The cause is not known (test-condition NDP or Vontron's own constants). Fitted on LP22-8040 only; fouling enters linearly. bScale 0.989 scales the datasheet salt passage B so the permeate TDS matches (7.0 / 4.2 / 2.9 ppm at 3 / 5 / 8 gpm; the 8 gpm point is 0.24 ppm low).",
+    "bScale": 0.989
+  },
+  "summaryFeedPressureOffsetPsi": 3.0,
+  "_summaryFeedPressureOffsetPsi": "PROVISIONAL / TODO-CONFIRM: Vontron's summary Feed Pressure is exactly 3.0 psi above the stage 1 feed pressure in all five single-element reports. Whether it changes with elements or stages is unknown.",
+  "pump": {
+    "defaultEfficiencyPct": 80,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: with the Pump Efficiency box unchecked Vontron's power equals feed flow x stage feed pressure / (36 x 0.8) (five reports), i.e. an 80% efficiency. What it does when the box is checked is not captured yet."
+  }
 }

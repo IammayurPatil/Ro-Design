@@ -11,6 +11,7 @@ import pytest
 from conftest import assert_close, make_water
 
 from app.calc import design
+from app.calc.units import bar_to_psi
 from app.calc.units import UNITS
 
 GPM = UNITS["gpmToM3h"]
@@ -88,12 +89,37 @@ def test_missing_datasheet_gives_clear_error():
     assert r["system"]["feedPressure"] is None
 
 
-def test_lp22_datasheet_values_filled_except_dpk():
-    """LP22-8040 test conditions come from the Vontron datasheets; only the pressure-drop constant is still to fit."""
+def test_lp22_datasheet_values_complete():
+    """LP22-8040: test conditions from the Vontron datasheets, dpK fitted to Vontron design reports (PROVISIONAL)."""
     el = design.ELEMENTS["LP22-8040"]
     assert (el["testPressurePsi"], el["testNaClMgL"], el["testRecoveryPct"], el["testTempC"]) == (225, 2000, 15, 25)
     assert (el["testFlowGpd"], el["testRejectionPct"], el["areaFt2"]) == (10500, 99.7, 400)
-    assert [k for k in design.REQUIRED_DATASHEET if el.get(k) is None] == ["dpK"]
+    assert [k for k in design.REQUIRED_DATASHEET if el.get(k) is None] == []
+    assert el["dpK"] == 0.0111
+
+
+def test_default_lp22_design_matches_vontron_report():
+    """Vontron design report, 5 gpm / 15% / 1 element LP22-8040, sc_01 water (design_01b); see vontron_cases/design."""
+    water = make_water({"Na": 129.2, "Ca": 75.0, "Mg": 28.0, "K": 6.0, "Ba": 0.05, "Sr": 1.0, "Cl": 180.0, "HCO3": 260.0,
+                        "F": 0.8, "NO3": 5.0, "SO4": 110.0, "SiO2": 18.0}, pH=7.6)
+    r = design.calculate(make_project(water=water))
+    assert r["engineOk"], r["messages"]
+    s = r["system"]
+    stage = r["passes"][0]["stages"][0]
+    assert abs(bar_to_psi(stage["feedPressure"]) - 152.9) < 1.0           # stage feed pressure
+    assert abs(bar_to_psi(s["feedPressure"]) - 155.9) < 1.0               # summary = stage + 3 psi
+    assert math.isclose(bar_to_psi(s["feedPressure"] - s["stageFeedPressure"]), 3.0, rel_tol=1e-6)
+    assert abs(s["pumpKw"] - 2.77) < 0.03                                        # 80% pump efficiency although unchecked
+    assert abs(s["permeateTDS"] - 4.21) < 0.13
+
+
+def test_element_permeate_flow_limit_for_ro_permeate():
+    """Vontron warns above the element's rated flow (10500 gpd = 7.292 gpm) for the 'RO Permeate SDI < 1' water type."""
+    water = make_water({"Na": 129.2, "Cl": 180.0}, pH=7.6)
+    ok = design.calculate(make_project(permeate_gpm=5, water=water))
+    high = design.calculate(make_project(permeate_gpm=8, water=water))
+    assert not any("element permeate flow" in m["text"] for m in ok["messages"])
+    assert any("element permeate flow" in m["text"] and "7.292" in m["text"] for m in high["messages"])
 
 
 # ---- engine with a synthetic element -------------------------------------------------------
@@ -127,8 +153,9 @@ def test_engine_two_stages_and_pump(synthetic):
     assert r["engineOk"], r["messages"]
     s = r["system"]
     assert s["totalElements"] == 18
-    expected_kw = s["feedFlow"] * s["feedPressure"] / (36 * 0.8)
+    expected_kw = s["feedFlow"] * s["stageFeedPressure"] / (36 * 0.8)  # power uses the stage pressure, not the summary one
     assert math.isclose(s["pumpKw"], expected_kw, rel_tol=1e-9)
+    assert math.isclose(bar_to_psi(s["feedPressure"] - s["stageFeedPressure"]), 3.0, rel_tol=1e-6)
     assert math.isclose(s["specificEnergy"], s["pumpKw"] / s["permeateFlow"], rel_tol=1e-9)
     st1, st2 = r["passes"][0]["stages"]
     assert math.isclose(st2["feedFlow"], st1["concentrateFlow"], rel_tol=1e-9)

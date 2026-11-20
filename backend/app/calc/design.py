@@ -80,8 +80,9 @@ def element_constants(model: str) -> dict:
     if ndp_test <= 0:
         raise EngineError(f"Element {model}: datasheet test conditions give a non-positive NDP.")
     t = tcf(t_test)
-    A = q_test / (area * ndp_test) / t                    # m3/h per m2 per bar, at 25 C
-    B = q_test * (1 - rej) / (rej * area) / t             # m3/h per m2, at 25 C
+    # m3/h per m2 per bar, at 25 C. aScale (design.json, PROVISIONAL) makes the datasheet-derived A match Vontron's pressures
+    A = q_test / (area * ndp_test) / t * CFG["calibration"]["aScale"]
+    B = q_test * (1 - rej) / (rej * area) / t * CFG["calibration"]["bScale"]   # m3/h per m2, at 25 C (bScale: design.json, PROVISIONAL)
     return {"model": model, "area": area, "areaFt2": el["areaFt2"], "A": A, "B": B, "dpK": el["dpK"],
             "raw": el}
 
@@ -261,6 +262,12 @@ def _check_limits(passes: list, water_type: str, messages: list, engine_ok: bool
                 tag = f"{where}, element {e['position']}"
                 if lim.get("maxElementRecoveryPct") is not None and e["recoveryPct"] > lim["maxElementRecoveryPct"]:
                     warn(f"{tag}: recovery {e['recoveryPct']:.1f}% is above {lim['maxElementRecoveryPct']:g}%.")
+                mult = lim.get("maxElementPermeateRatedMultiple")
+                if mult is not None and el_raw.get("testFlowGpd") is not None:
+                    limit_gpm = mult * el_raw["testFlowGpd"] / UNITS["gpmToGpd"]
+                    if m3h_to_gpm(e["permeateFlow"]) > limit_gpm:
+                        warn(f"{tag}: Maximum recommended element permeate flow rate has been exceeded. Please change your system "
+                             f"design to reduce the element permeate flows. (Limit: {limit_gpm:.3f} gpm)")
                 if el_raw.get("maxFeedGpm") is not None and m3h_to_gpm(e["feedFlow"]) > el_raw["maxFeedGpm"]:
                     warn(f"{tag}: feed flow is above the element maximum of {el_raw['maxFeedGpm']:g} gpm.")
                 if el_raw.get("minConcGpm") is not None and m3h_to_gpm(e["concentrateFlow"]) < el_raw["minConcGpm"]:
@@ -358,7 +365,8 @@ def calculate(project: dict) -> dict:
 
     T = float(d.get("feedTempC", 25))
     ff = float(d.get("foulingFactor", CFG["foulingFactor"]["default"]))
-    eta = (d.get("pumpEfficiencyPct", 100) / 100.0) if d.get("pumpEfficiencyEnabled") else 1.0
+    # Vontron applies 80% even when the Pump Efficiency box is unchecked (PROVISIONAL, see design.json "pump")
+    eta = ((d.get("pumpEfficiencyPct", 100) if d.get("pumpEfficiencyEnabled") else CFG["pump"]["defaultEfficiencyPct"]) / 100.0)
     if d.get("intakeBothEnds"):
         messages.append({"level": "info", "text": "'Intake on both ends' is not modelled yet (open item)."})
 
@@ -398,7 +406,9 @@ def calculate(project: dict) -> dict:
         last = passes_out[-1]
         first = passes_out[0]
         system.update({
-            "feedPressure": first["feedPressure"],
+            # Vontron's summary Feed Pressure = stage 1 feed pressure + 3 psi (PROVISIONAL); the pump power uses the stage pressure
+            "feedPressure": first["feedPressure"] + psi_to_bar(CFG["summaryFeedPressureOffsetPsi"]),
+            "stageFeedPressure": first["feedPressure"],
             "pumpKw": pump_kw,
             "pumpEfficiencyPct": eta * 100,
             "specificEnergy": pump_kw / qp_target,

@@ -308,5 +308,5 @@
     "Our provisional engine, with assumed test conditions (2000 mg/L NaCl, 150 psi, 15%), gives concentrate TDS 955.8 (exact), permeate TDS 4.27 (Vontron 4.21) but feed pressure 104.9 psi (Vontron 152.9).",
     "Average System Flux 19.7 gfd was stale: the repeat report (design_01b) shows 18.0 (permeate 5.0 gpm x 1440 / 400 ft2). Vontron also shows the stale 19.7 on the Design tab before Calculation."
   ],
-  "knownIssue": "Engine cannot run yet (LP22-8040 test pressure, NaCl, recovery and pressure-drop constant are missing), so only flows, element count, area and flux are compared. Average System Flux 19.7 here is a stale Vontron value: the repeat report (design_01b) of the same design shows 18.0 = permeate / area."
+  "knownIssue": "Average System Flux 19.7 is a stale Vontron value: the repeat report (design_01b) of the same design shows 18.0 = permeate / area. Everything else matches."
 }

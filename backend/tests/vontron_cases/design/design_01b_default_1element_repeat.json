@@ -299,7 +299,6 @@
       ]
     }
   },
-  "knownIssue": "Engine cannot run yet (LP22-8040 test pressure, NaCl, recovery and pressure-drop constant are missing), so only flows, element count, area and flux are compared. Flux matches (18.0).",
   "observations": [
     "Repeat of design_01 on the same inputs. Only two values differ: Average System Flux 19.7 -> 18.0 (the first was stale) and the element Feed Pressure 152.90 -> 152.94.",
     "So Vontron's own solver is only reproducible to about 0.05 psi; compare pressures with a tolerance of about 0.06 psi.",

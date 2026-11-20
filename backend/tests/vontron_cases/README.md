@@ -137,18 +137,19 @@ table, the warnings and the Scaling table. One PDF per case is therefore enough;
    `--permeate`, `--recovery`, `--temp` or `--fouling` with the exact numbers you typed when they have more decimals.
 4. Compare with the engine: `PYTHONPATH=. python tests/vontron_compare_design.py` (pytest runs the same check).
 
-What the first two reports (`design_01`, repeat `design_01b`) showed:
+What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, all 1 element LP22-8040) showed:
 
-- The average system flux is permeate / area (18.0 gfd for 5 gpm on 400 ft2). The 19.7 in `design_01` was a stale Vontron
-  value (like the stale TDS), so `design_01` stays as a known issue and `design_01b` is the clean reference.
-- Vontron's solver is only reproducible to about 0.05 psi (element feed pressure 152.90 vs 152.94 on a repeat), so pressures
-  are compared with a tolerance of 0.06 psi.
-- Fouling factor (`design_07_ff1`, `design_01b` at 0.85, `design_08_ff0p7`): stage feed pressure 131.6 / 152.9 / 184.4 psi.
-  The fouling factor multiplies the flux linearly (fitted exponent 1.02), so the "(1 + FF) / 2" idea is wrong. With the datasheet
-  values our model needs the membrane permeability A to be about 9% higher to match (fit 1.087 to 1.092); the cause is not known yet
-  (test-condition NDP, osmotic pressure, or Vontron's own constants). More captures (permeate flow, elements) are needed to separate it.
-- The summary Feed Pressure is exactly 3.0 psi above the stage feed pressure in all three reports (reason unknown; it may change with
-  more elements or stages).
-- Power = feed flow x stage feed pressure / (36 x 0.8) in all three: Vontron uses 80% pump efficiency although the box is unchecked.
+- The average system flux is permeate / area (18.0 gfd for 5 gpm on 400 ft2). The 19.7 in `design_01` and the 11.8 in `design_02`
+  (expected 10.8) are stale Vontron values, like the stale TDS, so those two stay known issues.
+- Vontron's solver is only reproducible to about 0.05 psi (152.90 vs 152.94 on a repeat) and solves 5.00 gpm to 5.01-5.02.
+- Fouling factor enters the flux linearly. Stage feed pressure: 131.6 / 152.9 / 184.4 psi at fouling 1.0 / 0.85 / 0.7, and
+  94.7 / 152.9 / 240.3 psi at 3 / 5 / 8 gpm. The datasheet model needs the membrane permeability multiplied by 1.089
+  (`design.json` calibration.aScale) to match (all within 0.8 psi); the cause is not known.
+- Stage pressure drop 1.2 / 2.6 / 5.0 psi at 3 / 5 / 8 gpm gives an exponent of 1.42 (the spec's 1.75 is too high).
+- The summary Feed Pressure is exactly 3.0 psi above the stage feed pressure in all reports (it may change with more elements or stages).
+- Power = feed flow x stage feed pressure / (36 x 0.8): Vontron uses 80% pump efficiency although the box is unchecked.
+- The permeate ion table needs a per-ion passage (SO4 0.21, Ca 0.67, Mg 0.81, Cl 0.88, Na 1.22, HCO3 1.39, K 2.0, NO3 4.5, SiO2 0.42).
+- Permeate TDS at 8 gpm (flux above the element's rated 26.25 gfd) is 8% higher than our flux-independent salt passage gives.
+- Vontron warns when an element's permeate flow exceeds its rated flow (7.292 gpm = 10500 gpd) for the "RO Permeate SDI < 1" water type.
 - "Ion Exchange Softening: Yes" in the first two PDFs and "No" later: it shows whether that option is selected on the Scaling tab.
-- Still open: a feed flow of 33.34 gpm for 5.00 gpm at 15%, and Vontron's permeate being solved to 5.00 to 5.02 gpm.
+- Still open: a feed flow of 33.34 gpm for 5.00 gpm at 15%.

@@ -304,6 +304,5 @@
     "Power = feed flow x stage feed pressure / (36 x 0.8): pump efficiency 80% is applied although the box is unchecked.",
     "Stage pressure drop 2.6 psi at every fouling factor (flows are the same).",
     "Fit with our model (dpK from the 2.6 psi drop): fouling enters linearly (exponent 1.02 when fitted) and Vontron needs a 9% higher membrane permeability A than the datasheet gives (fit 1.087 to 1.092): plain model 142.6 / 165.8 / 198.8 psi vs Vontron 131.6 / 152.9 / 184.4 at FF 1.0 / 0.85 / 0.7."
-  ],
-  "knownIssue": "Pressure model not fitted yet (see the observations); engine cannot run until dpK is set."
+  ]
 }

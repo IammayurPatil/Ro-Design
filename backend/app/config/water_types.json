@@ -5,18 +5,52 @@
     "maxDpPerVesselPsi": 60,
     "minConcPerVesselGpm": null,
     "_minConcPerVesselGpm": "The prompt says 12-16 gpm depending on the water type; the exact value per type is not yet known.",
-    "avgFluxGfd": { "min": null, "max": null },
-    "maxElementRecoveryPct": null
+    "avgFluxGfd": {
+      "min": null,
+      "max": null
+    },
+    "maxElementRecoveryPct": null,
+    "maxElementPermeateRatedMultiple": null,
+    "_maxElementPermeateRatedMultiple": "Maximum recommended element permeate flow as a multiple of the element's rated flow (GPD from the product list). null = no check. Confirmed only for 'RO Permeate SDI < 1' (Vontron warns at 8.01 gpm, limit 7.292 gpm = 10500 gpd; no warning at 5.01 gpm)."
   },
   "types": [
-    { "name": "RO Permeate SDI < 1", "limits": {} },
-    { "name": "Well Water SDI < 3", "limits": {} },
-    { "name": "Tap Water SDI < 3", "limits": {} },
-    { "name": "Surface Supply SDI < 3", "limits": {} },
-    { "name": "Surface Supply SDI < 5", "limits": {} },
-    { "name": "Wastewater (MF/UF) SDI<3", "limits": {} },
-    { "name": "Wastewater (Conventional) SDI<5", "limits": {} },
-    { "name": "Seawater (MF/UF) SDI<3", "limits": {} },
-    { "name": "Seawater (Conventional) SDI<5", "limits": {} }
+    {
+      "name": "RO Permeate SDI < 1",
+      "limits": {
+        "maxElementPermeateRatedMultiple": 1.0
+      }
+    },
+    {
+      "name": "Well Water SDI < 3",
+      "limits": {}
+    },
+    {
+      "name": "Tap Water SDI < 3",
+      "limits": {}
+    },
+    {
+      "name": "Surface Supply SDI < 3",
+      "limits": {}
+    },
+    {
+      "name": "Surface Supply SDI < 5",
+      "limits": {}
+    },
+    {
+      "name": "Wastewater (MF/UF) SDI<3",
+      "limits": {}
+    },
+    {
+      "name": "Wastewater (Conventional) SDI<5",
+      "limits": {}
+    },
+    {
+      "name": "Seawater (MF/UF) SDI<3",
+      "limits": {}
+    },
+    {
+      "name": "Seawater (Conventional) SDI<5",
+      "limits": {}
+    }
   ]
 }
