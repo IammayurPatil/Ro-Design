@@ -4,7 +4,7 @@
   "title": "Brackish, 40 C",
   "purpose": "Upper temperature",
   "vontronVersion": "6.1",
-  "capturedOn": "2026-11-16",
+  "capturedOn": "2026-11-20",
   "howTo": "Open projects/scaling_<case>.json in our app (or type the same water into Vontron's Water Analysis tab, then set Recovery / Temp / option on the Scaling tab) and press Scale Calculation. Replace every null under 'vontron' with the value Vontron shows; write \"N/A\" where Vontron shows N/A. 'warnings' = list of names in Vontron's red messages, e.g. [\"CaCO3\",\"BaSO4\"], or [] if none.",
   "input": {
     "water": {
@@ -49,45 +49,45 @@
   "vontron": {
     "feed": {
       "pH": 7.6,
-      "TDS": 813.0,
-      "HCO3": 260,
+      "TDS": 813.05,
+      "HCO3": 260.0,
       "CO3": 0,
       "CO2": 13.03,
-      "LSI": 0.53,
+      "LSI": 0.59,
       "SDSI": 0.74,
       "CaSO4": 1.4,
       "BaSO4": 104.1,
       "SrSO4": 1.92,
       "CaF2": 4.51,
-      "SiO2": 11.49
+      "SiO2": 11.34
     },
     "adjusted": {
       "pH": 7.6,
-      "TDS": 813.0,
-      "HCO3": 260,
+      "TDS": 813.05,
+      "HCO3": 260.0,
       "CO3": 0,
       "CO2": 13.03,
-      "LSI": 0.53,
+      "LSI": 0.59,
       "SDSI": 0.74,
       "CaSO4": 1.4,
       "BaSO4": 104.1,
       "SrSO4": 1.92,
       "CaF2": 4.51,
-      "SiO2": 11.49
+      "SiO2": 11.34
     },
     "concentrate": {
       "pH": 8.2,
-      "TDS": 3252.0,
-      "HCO3": 1040,
+      "TDS": 3252.2,
+      "HCO3": 1040.0,
       "CO3": 0,
       "CO2": 13.03,
-      "LSI": 2.1,
+      "LSI": 2.34,
       "SDSI": 2.31,
       "CaSO4": 11.94,
       "BaSO4": 524.22,
       "SrSO4": 13.94,
       "CaF2": 148.65,
-      "SiO2": 37.71
+      "SiO2": 37.56
     },
     "warnings": [
       "CaCO3",
@@ -149,5 +149,5 @@
     "cf": 4.0,
     "acidDose": null
   },
-  "knownIssue": "Vontron TDS 813.00 (Water tab also 813.0) misses Ba 0.05: stale TDS (sc_11 shows 875.05 incl. Ba). Re-test after retyping a field. | LSI lower than formula at the unedited pH 7.6 = Vontron 'behaviour A' (prompt open item 1); cases where pH was retyped (6.5, 8.5, 8.8) match the formula exactly."
+  "knownIssue": "Standard-state capture (retyped pH, table read without pressing the button). Only the BaSO4 / SiO2 feed values may differ: Vontron BaSO4 uses Ba as typed; SiO2 limit 127.3 at pH 7.6 vs our table 126.1."
 }
