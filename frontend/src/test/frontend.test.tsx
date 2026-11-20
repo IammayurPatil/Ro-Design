@@ -69,6 +69,18 @@ describe('project store', () => {
   it('rejects files that are not projects', () => {
     expect(() => normalizeProject({ foo: 1 })).toThrow()
   })
+  it('opens a Vontron capture file (inputs under "input", no design) as a project', () => {
+    const p = normalizeProject({
+      case: 'sc_17_seawater_30',
+      input: { water: { pH: 8.1, ions: { Na: 10760 } }, scaling: { recoveryPct: 30 } },
+      vontron: {},
+    })
+    expect(p.project.name).toBe('sc_17_seawater_30')
+    expect(p.water.pH).toBe(8.1)
+    expect(p.water.ions.Na).toBe(10760)
+    expect(p.scaling.recoveryPct).toBe(30)
+    expect(p.design.passes[0].stages[0].elementModel).toBe('LP22-8040')
+  })
   it('persists to localStorage', () => {
     useProjectStore.getState().setWater({ pH: 8.1 })
     expect(localStorage.getItem('ro-design-project')).toContain('8.1')

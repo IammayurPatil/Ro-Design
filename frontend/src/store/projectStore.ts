@@ -62,9 +62,25 @@ export function signature(p: Project, section: Section): string {
   return JSON.stringify([p.water, p.scaling, p.design])
 }
 
+/**
+ * Vontron capture files (backend/tests/vontron_cases/scaling/*.json) keep their inputs under "input" and have no
+ * design section. Turn one into a project so it can be opened directly; anything else is returned unchanged.
+ */
+function fromCapture(raw: object): object {
+  const c = raw as { case?: string; input?: { water?: unknown; scaling?: unknown } }
+  if ('water' in raw || !c.input?.water) return raw
+  return {
+    project: { name: c.case ?? 'capture' },
+    water: c.input.water,
+    scaling: c.input.scaling,
+    design: defaultProject().design,
+  }
+}
+
 /** Merge an uploaded / persisted project over the defaults so missing fields never crash the UI. */
-export function normalizeProject(raw: unknown): Project {
-  if (!raw || typeof raw !== 'object') throw new Error('The file is not a project.')
+export function normalizeProject(input: unknown): Project {
+  if (!input || typeof input !== 'object') throw new Error('The file is not a project.')
+  const raw = fromCapture(input)
   const r = raw as Partial<Project>
   if (!r.water || !r.design) throw new Error('The file is not a project: "water" or "design" is missing.')
   const d = defaultProject()
