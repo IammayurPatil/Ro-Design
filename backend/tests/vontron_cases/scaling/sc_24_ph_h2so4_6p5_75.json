@@ -4,7 +4,7 @@
   "title": "pH adjust: H2SO4 to 6.5 (75%)",
   "purpose": "Acid dose, new SO4/HCO3/CO2 (PROVISIONAL)",
   "vontronVersion": "6.1",
-  "capturedOn": "2026-11-19",
+  "capturedOn": "2026-11-20",
   "howTo": "Open projects/scaling_<case>.json in our app (or type the same water into Vontron's Water Analysis tab, then set Recovery / Temp / option on the Scaling tab) and press Scale Calculation. Replace every null under 'vontron' with the value Vontron shows; write \"N/A\" where Vontron shows N/A. 'warnings' = list of names in Vontron's red messages, e.g. [\"CaCO3\",\"BaSO4\"], or [] if none.",
   "input": {
     "water": {
@@ -50,7 +50,7 @@
     "feed": {
       "pH": 7.6,
       "TDS": 813.05,
-      "HCO3": 260,
+      "HCO3": 260.0,
       "CO3": 0,
       "CO2": 13.03,
       "LSI": 0.31,
@@ -67,7 +67,7 @@
       "HCO3": 160.08,
       "CO3": 0,
       "CO2": 101.0,
-      "LSI": -0.9,
+      "LSI": -1.0,
       "SDSI": -0.93,
       "CaSO4": 3.59,
       "BaSO4": 304.49,
@@ -81,7 +81,7 @@
       "HCO3": 640.31,
       "CO3": 0,
       "CO2": 101.0,
-      "LSI": 0.67,
+      "LSI": 0.75,
       "SDSI": 0.63,
       "CaSO4": 30.58,
       "BaSO4": 1533.35,
@@ -153,5 +153,5 @@
       "mgL": 74.41934468079117
     }
   },
-  "knownIssue": "Captured after pressing the Adjusted pH button: LSI in the Adjusted/Concentrate columns is 0.9x the standard value (buttonPress mode)."
+  "knownIssue": "Standard-state capture: after typing recovery and the target pH (Tab, no button pressed) Vontron shows the plain LSI (adjusted -1.00, concentrate 0.75). Pressing the Adjusted pH button gives -0.90 / 0.67 (0.9x)."
 }
