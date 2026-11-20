@@ -137,6 +137,11 @@ table, the warnings and the Scaling table. One PDF per case is therefore enough;
    `--permeate`, `--recovery`, `--temp` or `--fouling` with the exact numbers you typed when they have more decimals.
 4. Compare with the engine: `PYTHONPATH=. python tests/vontron_compare_design.py` (pytest runs the same check).
 
-Open questions the first reports raised (`design_01`): the average system flux (19.7 gfd where permeate / area gives
-18.0), a 3 psi gap between the summary feed pressure and the stage feed pressure, power computed with an 80% pump
-efficiency although the box is unchecked, and a feed flow of 33.34 gpm for 5.00 gpm at 15%.
+What the first two reports (`design_01`, repeat `design_01b`) showed:
+
+- The average system flux is permeate / area (18.0 gfd for 5 gpm on 400 ft2). The 19.7 in `design_01` was a stale Vontron
+  value (like the stale TDS), so `design_01` stays as a known issue and `design_01b` is the clean reference.
+- Vontron's solver is only reproducible to about 0.05 psi (element feed pressure 152.90 vs 152.94 on a repeat), so pressures
+  are compared with a tolerance of 0.06 psi.
+- Still open: a 3 psi gap between the summary feed pressure (155.9) and the stage feed pressure (152.9), power computed with
+  an 80% pump efficiency although the box is unchecked, and a feed flow of 33.34 gpm for 5.00 gpm at 15%.

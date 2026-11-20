@@ -28,7 +28,7 @@ STAGE_FIELDS = {  # Vontron column -> (our stage key, kind, tolerance)
 ELEMENT_FIELDS = {  # Vontron array-details column -> (our element key, kind, tolerance)
     "Recovery": ("recoveryPct", "frac", 0.0051), "PermFlow": ("permeateFlow", "flow", 0.0051),
     "PermTDS": ("permeateTDS", "tds", 0.0051), "FeedFlow": ("feedFlow", "flow", 0.0051),
-    "FeedTDS": ("feedTDS", "tds", 0.0051), "FeedPressure": ("feedPressure", "press", 0.0051),
+    "FeedTDS": ("feedTDS", "tds", 0.0051), "FeedPressure": ("feedPressure", "press", 0.06),  # Vontron repeats differ by 0.04 psi
 }
 
 

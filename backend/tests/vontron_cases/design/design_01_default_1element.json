@@ -303,10 +303,10 @@
     "Power 2.77 kW = feed flow 33.34 gpm x stage feed pressure 152.9 psi / (36 x 0.8): Vontron applies a pump efficiency of 80% although the Pump Efficiency box is unchecked (unconfirmed).",
     "Specific energy 9.24 kWh/kgal = 2.77 kW / (5.0 gpm x 0.06): uses the target permeate 5.0, not 5.01.",
     "Summary Feed Pressure 155.9 psi is 3.0 psi above the stage feed pressure 152.9 psi (reason unknown).",
-    "Average System Flux 19.7 gfd; permeate 5.01 gpm over 400 ft2 gives 18.0. Vontron shows 19.7 already before pressing Calculation.",
     "Feed flow shows 33.34 although 5.00 / 0.15 = 33.33.",
     "Concentrate pressure 150.3 psi: stage pressure drop 2.6 psi.",
-    "Our provisional engine, with assumed test conditions (2000 mg/L NaCl, 150 psi, 15%), gives concentrate TDS 955.8 (exact), permeate TDS 4.27 (Vontron 4.21) but feed pressure 104.9 psi (Vontron 152.9)."
+    "Our provisional engine, with assumed test conditions (2000 mg/L NaCl, 150 psi, 15%), gives concentrate TDS 955.8 (exact), permeate TDS 4.27 (Vontron 4.21) but feed pressure 104.9 psi (Vontron 152.9).",
+    "Average System Flux 19.7 gfd was stale: the repeat report (design_01b) shows 18.0 (permeate 5.0 gpm x 1440 / 400 ft2). Vontron also shows the stale 19.7 on the Design tab before Calculation."
   ],
-  "knownIssue": "Engine cannot run yet: the LP22-8040 datasheet values (test pressure, NaCl, recovery, pressure-drop constant) are missing, so only flows, element count, area and flux are compared. Flux: Vontron 19.7 gfd vs ours 18.0 (permeate / area)."
+  "knownIssue": "Engine cannot run yet (LP22-8040 test pressure, NaCl, recovery and pressure-drop constant are missing), so only flows, element count, area and flux are compared. Average System Flux 19.7 here is a stale Vontron value: the repeat report (design_01b) of the same design shows 18.0 = permeate / area."
 }
