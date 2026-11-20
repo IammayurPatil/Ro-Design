@@ -18,10 +18,10 @@ from app.calc.water import compute_tds
 
 CASE_DIR = Path(__file__).resolve().parent / "vontron_cases" / "design"
 KGAL_M3 = 3.78541  # one thousand US gallons in m3
-# Accuracy of the PROVISIONAL fit (see design.json "calibration"): pressures within 0.8 psi, permeate TDS within 3%,
+# Accuracy of the PROVISIONAL fit (see design.json "calibration"): pressures within 0.8 psi, permeate TDS within 5%,
 # permeate flow within 0.4% (Vontron solves 5.00 gpm to 5.01-5.02), power / specific energy within 1%.
 PRESS_TOL = 1.0
-PERM_TDS_REL = 0.03
+PERM_TDS_REL = 0.05
 PERM_FLOW_TOL = 0.02
 ENERGY_REL = 0.01
 

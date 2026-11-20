@@ -158,4 +158,8 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
   pressure is still exactly stage + 3.0 psi. A joint refit of all eight cases changed nothing material (permeability 1.089, dpK 0.0084-0.0111,
   exponent 1.42-1.53), so the constants were left alone. The pressure drop per element inside a vessel is not smooth in Vontron's reports
   (first element 2.1 to 3.1 psi); only the vessel total is matched.
+- Recovery (`design_09_recovery10`, `design_10_recovery25`, both run on 2 vessels x 1 element, feed 33.327 gpm): stage feed pressure within
+  0.5 psi, element flows and power match. Permeate TDS is 3% high at 10% and 7% high at 25% element recovery. In Vontron, typing the
+  Recovery keeps the feed flow and recalculates the permeate flow (and shows a warning to return to the Scaling tab); our Design page
+  keeps the permeate flow and changes the feed flow instead.
 - Still open: a feed flow of 33.34 gpm for 5.00 gpm at 15%.
