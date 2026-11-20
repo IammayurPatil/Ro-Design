@@ -118,15 +118,15 @@
     "testRejectionPct": 99.7,
     "size": "8040",
     "spacer": "28",
-    "testPressurePsi": null,
-    "testNaClMgL": null,
-    "testRecoveryPct": null,
+    "testPressurePsi": 225,
+    "testNaClMgL": 2000,
+    "testRecoveryPct": 15,
     "testTempC": 25,
-    "maxPressurePsi": null,
-    "maxFeedGpm": null,
+    "maxPressurePsi": 600,
+    "maxFeedGpm": 75,
     "minConcGpm": null,
     "dpK": null,
-    "_notes": "TODO-CONFIRM: fill the null values from the Vontron datasheet. dpK = pressure drop constant in bar per (m3/h)^1.75 of the element's average flow."
+    "_notes": "Test conditions and limits from the Vontron LP22-8040 datasheets (LP22-8040.pdf and Vontron-LP22-8040-L.pdf, both: 225 psi, 2000 mg/L NaCl, 25 C, 15% single-element recovery, pH 7.0-7.5; max 600 psi, 75 gpm feed, 15 psi drop per element, 50 psi per six-element vessel, 45 C, SDI15 5). Rated flow 10500 gpd, rejection 99.7% (the software list; the older datasheet says 99.5 stable / 99.3 minimum). dpK is not on the datasheet: still to fit from Vontron design reports."
   },
   {
     "model": "LP22-8040/31",

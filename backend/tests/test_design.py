@@ -79,13 +79,21 @@ def test_nacl_design_flows_and_flux(golden):
 
 
 def test_missing_datasheet_gives_clear_error():
-    r = design.calculate(make_project())
+    # XLP12-8040 only has what Vontron's product list shows (flow, rejection, area): no test conditions, no dpK
+    r = design.calculate(make_project(model="XLP12-8040"))
     assert r["engineOk"] is False
     errors = [m["text"] for m in r["messages"] if m["level"] == "error"]
-    # test flow, rejection and area come from Vontron's product list; the test conditions and dpK are still missing
-    assert errors and "LP22-8040" in errors[0] and "testPressurePsi" in errors[0] and "dpK" in errors[0]
+    assert errors and "XLP12-8040" in errors[0] and "testPressurePsi" in errors[0] and "dpK" in errors[0]
     assert "testFlowGpd" not in errors[0]
     assert r["system"]["feedPressure"] is None
+
+
+def test_lp22_datasheet_values_filled_except_dpk():
+    """LP22-8040 test conditions come from the Vontron datasheets; only the pressure-drop constant is still to fit."""
+    el = design.ELEMENTS["LP22-8040"]
+    assert (el["testPressurePsi"], el["testNaClMgL"], el["testRecoveryPct"], el["testTempC"]) == (225, 2000, 15, 25)
+    assert (el["testFlowGpd"], el["testRejectionPct"], el["areaFt2"]) == (10500, 99.7, 400)
+    assert [k for k in design.REQUIRED_DATASHEET if el.get(k) is None] == ["dpK"]
 
 
 # ---- engine with a synthetic element -------------------------------------------------------
