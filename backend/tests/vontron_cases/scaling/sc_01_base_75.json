@@ -149,5 +149,5 @@
     "cf": 4.0,
     "acidDose": null
   },
-  "knownIssue": "Vontron TDS 813.00 misses Ba 0.05 (stale TDS); ours 813.05. | Retyped pH 7.6: Vontron SiO2 limit = 127.3 (14.14%), but golden/unretyped data gives 126.1 (14.29%): silica table is also state-dependent. Open item."
+  "knownIssue": "Vontron TDS 813.00 misses Ba 0.05 (stale TDS); ours 813.05."
 }

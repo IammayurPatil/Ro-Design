@@ -149,5 +149,5 @@
     "cf": 4.0,
     "acidDose": null
   },
-  "knownIssue": "Vontron accepts a target above the feed pH (HCO3 rises, Cl falls, no message). Captured after the Adjusted pH button: LSI is 0.9x standard. Feed SiO2 = state-dependent."
+  "knownIssue": "Vontron accepts a target above the feed pH (HCO3 rises, Cl falls, no message). Captured after the Adjusted pH button: LSI is 0.9x standard."
 }

@@ -147,6 +147,5 @@
     ],
     "cf": 4.0,
     "acidDose": null
-  },
-  "knownIssue": "Retyped pH 7.5: Vontron SiO2 limit = 127.3 (17.28%) vs table 126.2; same state-dependent silica table as sc_01. BaSO4/SrSO4/CaF2 ~0.2% Ksp drift and CaF2 warning threshold (Vontron warns at 90.12%) also open."
+  }
 }

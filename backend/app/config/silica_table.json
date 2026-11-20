@@ -1,11 +1,12 @@
 {
   "_notes": "SiO2 solubility (mg/L) at 25 C vs pH. Linear interpolation, clamped outside the range. Limit(pH,T) = Table(pH) * (T + tempOffset) / tempDivisor.",
+  "_standardState": "Matches Vontron in the standard state (pH retyped, table read without pressing the button). The limit is 127.3 at pH 7.0-7.6 (confirmed by sc_01 to sc_05, sc_09 and the pH-adjust cases); the original golden data showed 126.1 at pH 7.6 because it was read in the unretyped state. The 8.62 point (199.6) comes from sc_19 (concentrate SiO2 1.67 at pH 8.62).",
   "tempOffset": 35.8,
   "tempDivisor": 60.8,
   "points": [
     [5.0, 156.9], [5.3, 152.6], [5.5, 149.7], [5.8, 145.4], [6.0, 142.6], [6.3, 138.3],
-    [6.5, 135.4], [6.8, 131.1], [7.0, 126.1], [7.1, 127.3], [7.3, 127.3], [7.5, 126.2], [7.6, 126.1], [7.8, 127.4],
-    [7.9, 132.3], [8.0, 138.2], [8.2, 153.4], [8.3, 162.2], [8.42, 175.4], [8.5, 184.5],
+    [6.5, 135.4], [6.8, 131.1], [7.0, 127.3], [7.1, 127.3], [7.3, 127.3], [7.5, 127.3], [7.6, 127.3], [7.8, 127.4],
+    [7.9, 132.3], [8.0, 138.2], [8.2, 153.4], [8.3, 162.2], [8.42, 175.4], [8.5, 184.5], [8.62, 199.6],
     [8.8, 225.5], [9.0, 258.1], [9.1, 276.3], [9.3, 315.2], [9.5, 358.4], [9.8, 432.0], [10.0, 486.6],
     [10.3, 576.4]
   ]

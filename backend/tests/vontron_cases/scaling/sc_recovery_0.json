@@ -147,5 +147,5 @@
     "cf": 1.0,
     "acidDose": null
   },
-  "knownIssue": "Vontron TDS 813.00 misses Ba 0.05 (stale TDS; ours 813.05, BaSO4 172.56 vs 172.72). SiO2 14.14 = standard-state limit 127.3 (ours 126.1 table)."
+  "knownIssue": "Vontron TDS 813.00 misses Ba 0.05 (stale TDS; ours 813.05)."
 }

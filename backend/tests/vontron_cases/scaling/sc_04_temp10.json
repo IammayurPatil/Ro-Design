@@ -148,6 +148,5 @@
     ],
     "cf": 4.0,
     "acidDose": null
-  },
-  "knownIssue": "Standard-state capture. Only the feed/adjusted SiO2 differs: Vontron 18.79 (silica limit 127.3 at pH 7.6) vs ours 18.95 (table 126.1). Concentrate SiO2 (pH 8.2) matches."
+  }
 }

@@ -28,18 +28,18 @@ the Feed column is not recalculated by the Adjusted pH button, so it keeps the s
 
 - **Our default is the standard formula** (`lsi.lsiMode = "standard"`).
 - `lsi.lsiMode = "buttonPress"` (factor `lsi.buttonPressScale = 0.9`) reproduces the button-press values. It is not used.
-- Effect: cases captured in the button-press state show an LSI mismatch of about 10%. Affected: sc_02 to sc_05,
-  sc_17 to sc_19 and every pH-adjust case (the option needs the button). S&DSI and all saturation percentages are
-  the same in both states.
+- Effect: cases captured in the button-press state show an LSI mismatch of about 10%. Affected: the pH-adjust cases
+  (sc_22 to sc_28, sc_ph_hcl_6p5, sc_ph_target_above) and the softening cases (sc_29 to sc_31, sc_soft_*), because
+  those options need the button. sc_01 to sc_05 and sc_17 to sc_19 were recaptured in the standard state and now match.
+  S&DSI and all saturation percentages are the same in both states.
 
-### 1.2 Feed SiO2 saturation at pH 7.5 to 7.6 (silica limit)
+### 1.2 Silica limit (resolved: we follow the standard state)
 
-The silica limit also depends on the state. At pH 7.6 Vontron shows a limit of 126.1 (SiO2 14.29%) in one state and
-127.3 (14.14%) in the other. Our table (`silica_table.json`) uses 126.1, which is what the original golden data
-(`golden_cases.json`) records. The difference is 0.1 to 0.5 percentage points on the SiO2 row only
-(sc_01 to sc_03, sc_05, sc_09, recovery_0 and the pH-adjust cases).
-
-If the client decides to follow the other state, change the silica table points and the golden test.
+The silica limit also depends on the state. At pH 7.6 Vontron shows a limit of 127.3 (SiO2 14.14%) in the standard state
+and 126.1 (14.29%) in the other (unretyped) state. The original golden data (`golden_cases.json`) was read in the
+unretyped state. We follow the standard state: `silica_table.json` uses **127.3 at pH 7.0, 7.5 and 7.6**, and
+the five golden SiO2 values that depended on it were updated (the originals are listed in the golden file's `_notes`).
+Every silica value in every capture now matches, including the 8.62 point read from sc_19.
 
 ## 2. Vontron quirks we cannot reproduce exactly
 
@@ -52,7 +52,9 @@ sc_recovery_0.
 ### 2.2 Display rounding on the concentrate
 
 Vontron multiplies an already-rounded 2-decimal adjusted value by the concentration factor. Our engine keeps more
-digits. This leaves concentrate TDS and HCO3 up to about 0.03 away from Vontron in the HCl pH-adjust cases.
+digits. This leaves concentrate TDS and HCO3 up to about 0.03 away from Vontron in the HCl pH-adjust cases. The same
+happens in the seawater cases sc_17 to sc_19: Vontron's feed TDS is 35120.80 and ours is 35120.79 (the ion sum), so the
+concentrate TDS is 0.013 to 0.035 away.
 
 ## 3. Behaviours we copied from Vontron that look odd
 
@@ -96,6 +98,8 @@ Every case in `scaling/` and `water/` now has a Vontron capture. What is still t
 - Seawater Ksp / S&DSI points (one seawater water, 20 to 70% recovery).
 - Zero Ca / HCO3 floors (one TDS-only water) and boron in the ionic strength (one water).
 - CaSO4, BaSO4 and SiO2 warning limits (only CaF2 and SrSO4 are tightly bracketed).
+- Silica limit at pH 7.0 to 7.6 (127.3) is confirmed by many captures; the silica table between other points is linear
+  interpolation (checked at pH 5 to 10 on the golden water and at the concentrate pHs of the captures).
 - NaOH and HCl targets above or below the tested pH; H2SO4 above the feed pH is untested.
 - Softening was captured only in the button-press state; the standard state was checked by hand on one case.
 - The Design System tab (pressures, permeate quality) has no Vontron captures at all and is entirely provisional.

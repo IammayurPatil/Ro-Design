@@ -150,5 +150,5 @@
     "cf": 4.0,
     "acidDose": null
   },
-  "knownIssue": "Feed SiO2 = state-dependent silica limit. Concentrate TDS: Vontron rounds the ion sum (994.99 -> 995.00); ours 3979.96 / 4019.96."
+  "knownIssue": "Concentrate TDS: Vontron rounds the ion sum (994.99 -> 995.00); ours 3979.96 / 4019.96."
 }

@@ -152,6 +152,5 @@
       "meqPerL": 1.5175233417779603,
       "mgL": 74.41934468079117
     }
-  },
-  "knownIssue": "pH adjust logic is a guess: Vontron adjusted HCO3 160.08 (ours 167.41), TDS 823.04 (ours 793.34). Acid dose not shown by Vontron. Captured before pressing the Adjusted pH button (standard LSI). After pressing it Vontron shows adjusted LSI -0.90 and concentrate LSI 0.46 (0.9x); the Feed column stays at 0.31 and S&DSI/salts do not change."
+  }
 }

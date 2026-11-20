@@ -149,5 +149,5 @@
     "cf": 4.0,
     "acidDose": null
   },
-  "knownIssue": "Vontron TDS 813.00 (Water tab also 813.0) misses Ba 0.05: stale TDS (sc_11 shows 875.05 incl. Ba). Re-test after retyping a field. | SiO2 % between silica-table points: Vontron is not linear interpolation (pH 7.10 conc: Vontron limit 127.3 vs linear 126.3). Open item."
+  "knownIssue": "Vontron TDS 813.00 (Water tab also 813.0) misses Ba 0.05: stale TDS (sc_11 shows 875.05 incl. Ba). Re-test after retyping a field."
 }

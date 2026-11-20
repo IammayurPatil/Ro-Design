@@ -153,5 +153,5 @@
       "mgL": 55.328901041224434
     }
   },
-  "knownIssue": "Captured after pressing the Adjusted pH button: LSI in the Adjusted/Concentrate columns is 0.9x standard. Feed SiO2 = state-dependent silica limit."
+  "knownIssue": "Captured after pressing the Adjusted pH button: LSI in the Adjusted/Concentrate columns is 0.9x standard."
 }

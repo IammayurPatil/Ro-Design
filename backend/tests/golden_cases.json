@@ -1,5 +1,5 @@
 {
-  "_notes": "Golden values from Vontron RO Design Software 6.1 (prompt section 10). Default tolerance: +/-0.01 on displayed values.",
+  "_notes": "Golden values from Vontron RO Design Software 6.1 (prompt section 10). Default tolerance: +/-0.01 on displayed values. SiO2 values changed on 2026-11-20 to the standard-state silica limit (127.3 at pH 7.0-7.6): the original golden values were read in the unretyped state (limit 126.1). Originals: feed 25C 15.86, recovery 25% conc 21.10, T=10 feed 21.03, T=35 feed 13.64, pH sweep 7.6 15.86. Standard-state recaptures sc_01 to sc_05, sc_09 and the pH-adjust cases confirm 127.3.",
   "tolerances": {
     "default": { "abs": 0.01 },
     "saturationPct": {
@@ -51,10 +51,10 @@
   "scaling": {
     "naclRecovery15": { "expect": { "cf": 1.1765, "tdsConc": 2352.94, "pHFeed": 7.50, "pHConc": 7.57 } },
     "tcWaterABalancedFeed25C": {
-      "pH": 7.60, "CO2": 12.53, "SDSI": 0.38, "CaSO4": 3.18, "BaSO4": 242.48, "SrSO4": 3.14, "CaF2": 5.44, "SiO2": 15.86
+      "pH": 7.60, "CO2": 12.53, "SDSI": 0.38, "CaSO4": 3.18, "BaSO4": 242.48, "SrSO4": 3.14, "CaF2": 5.44, "SiO2": 15.71
     },
     "recoverySweep25C": [
-      { "recovery": 25, "pH": 7.72, "TDS": 1306.56, "SDSI": 0.72, "CaSO4": 4.96, "BaSO4": 339.14, "SrSO4": 4.73, "CaF2": 11.24, "SiO2": 21.10 },
+      { "recovery": 25, "pH": 7.72, "TDS": 1306.56, "SDSI": 0.72, "CaSO4": 4.96, "BaSO4": 339.14, "SrSO4": 4.73, "CaF2": 11.24, "SiO2": 20.94 },
       { "recovery": 50, "pH": 7.90, "TDS": 1959.84, "SDSI": 1.19, "CaSO4": 9.28, "BaSO4": 544.14, "SrSO4": 8.45, "CaF2": 31.25, "SiO2": 30.38 },
       { "recovery": 65, "pH": 8.06, "TDS": 2799.77, "SDSI": 1.58, "CaSO4": 16.11, "BaSO4": 824.79, "SrSO4": 14.06, "CaF2": 76.80, "SiO2": 40.37 },
       { "recovery": 75, "pH": 8.20, "TDS": 3919.68, "SDSI": 1.92, "CaSO4": 27.10, "BaSO4": 1221.08, "SrSO4": 22.75, "CaF2": 179.38, "SiO2": 52.21 },
@@ -67,9 +67,9 @@
       "80": ["CaCO3", "BaSO4", "SrSO4", "CaF2"]
     },
     "temperature75": [
-      { "T": 10, "feed": { "CaSO4": 4.66, "BaSO4": 424.06, "SrSO4": 3.51, "CaF2": 6.87, "SiO2": 21.03 },
+      { "T": 10, "feed": { "CaSO4": 4.66, "BaSO4": 424.06, "SrSO4": 3.51, "CaF2": 6.87, "SiO2": 20.86 },
                  "conc": { "CaSO4": 39.71, "BaSO4": 2135.47, "SrSO4": 25.46, "CaF2": 226.48, "SiO2": 69.33 } },
-      { "T": 35, "feed": { "CaSO4": 2.52, "BaSO4": 172.18, "SrSO4": 2.93, "CaF2": 4.72, "SiO2": 13.64 },
+      { "T": 35, "feed": { "CaSO4": 2.52, "BaSO4": 172.18, "SrSO4": 2.93, "CaF2": 4.72, "SiO2": 13.49 },
                  "conc": { "CaSO4": 21.44, "BaSO4": 867.06, "SrSO4": 21.23, "CaF2": 155.50, "SiO2": 44.84 } }
     ],
     "sdsiTemperature50pH7": [
@@ -89,7 +89,7 @@
       ],
       "silicaFeed": [
         { "pH": 5.0, "SiO2": 12.75 }, { "pH": 6.0, "SiO2": 14.03 }, { "pH": 6.5, "SiO2": 14.77 },
-        { "pH": 7.6, "SiO2": 15.86 }, { "pH": 8.0, "SiO2": 14.47 }, { "pH": 8.5, "SiO2": 10.84 },
+        { "pH": 7.6, "SiO2": 15.71 }, { "pH": 8.0, "SiO2": 14.47 }, { "pH": 8.5, "SiO2": 10.84 },
         { "pH": 9.0, "SiO2": 7.75 }, { "pH": 9.5, "SiO2": 5.58 }, { "pH": 10.0, "SiO2": 4.11 }
       ]
     }
