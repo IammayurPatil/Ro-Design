@@ -1,0 +1,240 @@
+{
+  "case": "design_01_default_1element",
+  "title": "Default design: 1 pass, 1 stage, 1 vessel, 1 element LP22-8040, sc_01 water",
+  "source": "Vontron Design_scale_report.pdf (printed 2026-11-20, project RO_1T_H); the 'Scaling Calculations' block of that report was taken at 70% recovery with No chemicals and is the same as the standard-state scaling values (see sc_01 water at 70%).",
+  "input": {
+    "water": {
+      "inputUnit": "mg/L",
+      "specifyIndividualSolutes": true,
+      "tdsInput": null,
+      "temperatureC": 25,
+      "pH": 7.6,
+      "waterType": "RO Permeate SDI < 1",
+      "ions": {
+        "Na": 129.2,
+        "Ca": 75.0,
+        "Mg": 28.0,
+        "K": 6.0,
+        "Ba": 0.05,
+        "Sr": 1.0,
+        "NH4": 0.0,
+        "B": 0.0,
+        "Cl": 180.0,
+        "CO3": 0.0,
+        "HCO3": 260.0,
+        "F": 0.8,
+        "NO3": 5.0,
+        "SO4": 110.0,
+        "SiO2": 18.0
+      }
+    },
+    "scaling": {
+      "recoveryPct": 70,
+      "temperatureC": 25,
+      "option": "none"
+    },
+    "design": {
+      "unitSet": "gpm_psi",
+      "recoveryPct": 15,
+      "permeateFlow": 1.1355,
+      "feedTempC": 25,
+      "foulingFactor": 0.85,
+      "passes": [
+        {
+          "stages": [
+            {
+              "vessels": 1,
+              "elementsPerVessel": 1,
+              "elementModel": "LP22-8040",
+              "backPressure": 0
+            }
+          ],
+          "sameElementInPass": true,
+          "sameBackPressure": true
+        }
+      ],
+      "pumpEfficiencyEnabled": false,
+      "pumpEfficiencyPct": 80,
+      "intakeBothEnds": false,
+      "frontEndPct": 50,
+      "recycle": {
+        "enabled": false,
+        "flow": 0
+      }
+    },
+    "designAsShownInVontron": {
+      "unitSet": "Flow gpm, Pressure psi",
+      "recoveryPct": 15,
+      "permeateFlowGpm": 5.0,
+      "feedFlowGpm": 33.34,
+      "feedTempC": 25,
+      "foulingFactor": 0.85,
+      "passes": 1,
+      "stages": 1,
+      "vessels": 1,
+      "elementsPerVessel": 1,
+      "product": "LP22-8040",
+      "backPressurePsi": 0,
+      "pumpEfficiencyChecked": false,
+      "pumpEfficiencyPct": 80,
+      "intakeBothEnds": false,
+      "recycle": false,
+      "waterType": "RO Permeate SDI < 1"
+    }
+  },
+  "vontron": {
+    "systemSummary": {
+      "feedFlowToStage1Gpm": 33.3,
+      "rawWaterFlowGpm": 33.3,
+      "feedPressurePsi": 155.9,
+      "feedTDS": 813.0,
+      "totalActiveAreaFt2": 400.0,
+      "fouling": 0.85,
+      "powerKw": 2.77,
+      "chemDosePpm": 0.0,
+      "permeateFlowGpm": 5.0,
+      "recoveryPct": 15.0,
+      "feedTempC": 25.0,
+      "numberOfElements": 1,
+      "averageSystemFluxGfd": 19.7,
+      "specificEnergyKWhPerKgal": 9.24,
+      "ionExchangeSofteningShown": "Yes",
+      "boostPumpPressure": "N/A",
+      "permeateBackPressurePsi": 0.0
+    },
+    "stage1_1": {
+      "model": "LP22-8040",
+      "pv": 1,
+      "elements": 1,
+      "feedFlowGpm": 33.3,
+      "feedPressPsi": 152.9,
+      "concFlowGpm": 28.3,
+      "concPressPsi": 150.3,
+      "permFlowGpm": 5.0,
+      "permTDS": 4.2
+    },
+    "ionicSummaryPpm": {
+      "ions": [
+        "Na",
+        "Ca",
+        "Mg",
+        "K",
+        "Ba",
+        "Sr",
+        "NH4",
+        "Cl",
+        "CO3",
+        "HCO3",
+        "F",
+        "NO3",
+        "SO4",
+        "SiO2",
+        "CO2",
+        "Boron",
+        "TDS"
+      ],
+      "rawWater": [
+        129.2,
+        75.0,
+        28.0,
+        6.0,
+        0.1,
+        1.0,
+        0.0,
+        180.0,
+        0.0,
+        260.0,
+        0.8,
+        5.0,
+        110.0,
+        18.0,
+        13.0,
+        0.0,
+        813.0
+      ],
+      "adjustedWater": [
+        129.2,
+        75.0,
+        28.0,
+        6.0,
+        0.1,
+        1.0,
+        0.0,
+        180.0,
+        0.0,
+        260.0,
+        0.8,
+        5.0,
+        110.0,
+        18.0,
+        13.0,
+        0.0,
+        813.0
+      ],
+      "concentrate": [
+        151.9,
+        88.2,
+        32.9,
+        7.0,
+        0.1,
+        1.2,
+        0.0,
+        211.6,
+        0.0,
+        305.5,
+        0.9,
+        5.9,
+        129.4,
+        21.2,
+        13.0,
+        0.0,
+        955.8
+      ],
+      "backEndPermeate": [
+        0.8,
+        0.3,
+        0.1,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        0.8,
+        0.0,
+        1.9,
+        0.0,
+        0.1,
+        0.1,
+        0.0,
+        13.0,
+        0.0,
+        4.2
+      ]
+    },
+    "arrayDetails": {
+      "element": "1-1",
+      "recovery": 0.15,
+      "permFlowGpm": 5.01,
+      "permTDS": 4.21,
+      "feedFlowGpm": 33.34,
+      "feedTDS": 813.05,
+      "feedPressurePsi": 152.9
+    },
+    "warnings": {
+      "solubility": [
+        "CaCO3",
+        "BaSO4",
+        "CaF2"
+      ],
+      "design": "None"
+    }
+  },
+  "observations": [
+    "Power 2.77 kW = feed flow 33.34 gpm x stage feed pressure 152.9 psi / (36 x 0.8): Vontron applies a pump efficiency of 80% although the Pump Efficiency box is unchecked (unconfirmed).",
+    "Specific energy 9.24 kWh/kgal = 2.77 kW / (5.0 gpm x 0.06): uses the target permeate 5.0, not 5.01.",
+    "Summary Feed Pressure 155.9 psi is 3.0 psi above the stage feed pressure 152.9 psi (reason unknown).",
+    "Average System Flux 19.7 gfd; permeate 5.01 gpm over 400 ft2 gives 18.0. Vontron shows 19.7 already before pressing Calculation.",
+    "Feed flow shows 33.34 although 5.00 / 0.15 = 33.33.",
+    "Concentrate pressure 150.3 psi: stage pressure drop 2.6 psi.",
+    "Our provisional engine, with assumed test conditions (2000 mg/L NaCl, 150 psi, 15%), gives concentrate TDS 955.8 (exact), permeate TDS 4.27 (Vontron 4.21) but feed pressure 104.9 psi (Vontron 152.9)."
+  ]
+}
