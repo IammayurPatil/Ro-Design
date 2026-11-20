@@ -71,6 +71,7 @@ These were inferred from captures. Each has a `PROVISIONAL / TODO-CONFIRM` note 
 | Softening: CaF2 (button-press state only) | After pressing the softening button Vontron behaves as if Ca were **1000 times larger** (CaF2 rises from 5.57% to 8.22% although Ca falls to 0.1 mg/L). In the standard state it shows plain values (sc_soft_leak1: 0.08 / 2.70). We copy the quirk only with `lsi.lsiMode = buttonPress` | five leakage combinations, within 0.3% (button-press captures) |
 | Dosing antiscalants | No input box and no change to the ions. The Adjusted column equals the Feed and the Concentrate and warnings are exactly those of "No chemicals" (same limits, nothing relaxed). We already did the same | sc_antiscalant_85 (warnings CaCO3, BaSO4, SrSO4, CaF2 at 85% recovery; matches) |
 | Auto balance, cation excess (Water tab) | The balance is computed from the per-ion meq as displayed (2 decimals), summed exactly and each total rounded **half-to-even** (19.35 -> 19.4, 19.45 -> 19.4), then subtracted. Cl is raised by that balance x 35.5 mg/meq (100 -> 557.95 for balance 12.9). Vontron's Water-tab TDS shows one truncated decimal (1182.9 where the ions sum to 1182.95) | water_07_cation_excess |
+| CaCO3 warning | Shown when the concentrate LSI is above about 0: warns at +0.03 and +0.10, not at -0.03 or -0.10 (displayed LSI, standard state). The exact cut-off is somewhere between -0.03 and +0.03; we use 0 | sc_lsi_m10, m03, p03, p10 (all four match) |
 | Saturation warning limit | One limit of **85%** fits every warning seen: CaF2 warns at 87.79 and 90.12, not at 81.64; SrSO4 warns at 97.05, not at 65.46; CaSO4 warns at 101.37, not at 70.83; SiO2 warns at 115.84, not at 71.86. Only CaF2 and SrSO4 are tightly bracketed; CaSO4, BaSO4 and SiO2 are assumed to share it (config: `warnings.saturationLimitPct`; the antiscalant limits are the same) | sc_09 at 72, 74, 75, 80%, sc_08, sc_sr_above |
 | SrSO4 constants switch at concentrate TDS 4000 | Confirmed: SrSO4 on the concentrate is 13.60% at TDS 3980 and 97.05% at TDS 4020 (and then warns). Ours gives 13.60 / 97.02 | sc_sr_below, sc_sr_above |
 
@@ -87,14 +88,17 @@ engine matches them (checked by hand on sc_soft_leak1). The remaining difference
 button-press artifacts, not engine errors. The old concentrate CaF2/CaSO4 ~8% gap was never explained and is also
 confined to the button-press captures.
 
-## 4. Not tested yet (no Vontron captures)
+## 4. Coverage and limits
 
-| Area | Cases (empty) |
-|---|---|
-| CaCO3 warning threshold | sc_lsi_m03, sc_lsi_m10, sc_lsi_p03, sc_lsi_p10 |
+Every case in `scaling/` and `water/` now has a Vontron capture. What is still thin (one water or one capture, marked
+`PROVISIONAL / TODO-CONFIRM` in `scaling.json`):
 
-Our softening and antiscalant logic is still the original guess (marked `PROVISIONAL` in the config and in the
-results as an info message). Do not rely on it until it has been compared with Vontron.
+- Seawater Ksp / S&DSI points (one seawater water, 20 to 70% recovery).
+- Zero Ca / HCO3 floors (one TDS-only water) and boron in the ionic strength (one water).
+- CaSO4, BaSO4 and SiO2 warning limits (only CaF2 and SrSO4 are tightly bracketed).
+- NaOH and HCl targets above or below the tested pH; H2SO4 above the feed pH is untested.
+- Softening was captured only in the button-press state; the standard state was checked by hand on one case.
+- The Design System tab (pressures, permeate quality) has no Vontron captures at all and is entirely provisional.
 
 ## 5. How to capture a case in a repeatable way
 

@@ -58,7 +58,7 @@
   "warnings": {
     "textTemplate": "{X} Saturation limits  exceeded ,Antiscalants may be required or change your system design.",
     "lsiThreshold": 0,
-    "_lsiThreshold": "PROVISIONAL / TODO-CONFIRM: the CaCO3 warning is shown when concentrate LSI > this value.",
+    "_lsiThreshold": "CONFIRMED against Vontron (sc_lsi_m10/m03/p03/p10): the CaCO3 warning appears at concentrate LSI +0.03 and +0.10, not at -0.03 or -0.10. The exact cut-off lies between -0.03 and +0.03; 0 is assumed.",
     "_limits": "PROVISIONAL / TODO-CONFIRM: one limit of 85 fits every Vontron warning seen. CaF2 warns at 87.79 / 90.12, not at 81.64; SrSO4 warns at 97.05 (so 100 was wrong), not at 65.46; CaSO4 warns at 101.37, not at 70.83; SiO2 warns at 115.84, not at 71.86. Only CaF2 and SrSO4 are tightly bracketed (CaSO4, BaSO4, SiO2 are assumed to share it).",
     "saturationLimitPct": { "CaSO4": 85, "BaSO4": 85, "SrSO4": 85, "CaF2": 85, "SiO2": 85 },
     "antiscalantLimits": {

@@ -285,16 +285,16 @@ def calculate(water: dict, scaling: dict) -> dict:
 
     acid_dose = None
     if option == "ph_adjust":
-        # TODO-CONFIRM: provisional pH adjust logic
+        # fitted to Vontron captures (see README)
         adj_ions, adj_ph, acid_dose, tds_delta = _ph_adjust(feed_ions, feed_ph, scaling.get("phAdjust") or {}, messages)
         adjusted = column(adj_ions, adj_ph, T, tds=feed["TDS"] + tds_delta)
-        messages.append({"level": "info", "text": "pH adjustment logic is provisional (no Vontron data yet)."})
+        messages.append({"level": "info", "text": "pH adjustment is fitted to a limited set of Vontron captures."})
     elif option == "softening":
-        # TODO-CONFIRM: provisional softening logic
+        # fitted to Vontron captures (see README)
         caf2_scale = _softening_caf2_scale()
         adjusted = column(_soften(feed_ions, scaling.get("softening") or {}), feed_ph, T, tds=feed["TDS"],  # TDS unchanged
                           caf2_ca_scale=caf2_scale)
-        messages.append({"level": "info", "text": "Softening logic is provisional (no Vontron data yet)."})
+        messages.append({"level": "info", "text": "Softening is fitted to a limited set of Vontron captures."})
     else:
         adjusted = column(feed_ions, feed_ph, T)
 
