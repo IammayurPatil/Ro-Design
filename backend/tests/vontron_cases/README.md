@@ -143,5 +143,12 @@ What the first two reports (`design_01`, repeat `design_01b`) showed:
   value (like the stale TDS), so `design_01` stays as a known issue and `design_01b` is the clean reference.
 - Vontron's solver is only reproducible to about 0.05 psi (element feed pressure 152.90 vs 152.94 on a repeat), so pressures
   are compared with a tolerance of 0.06 psi.
-- Still open: a 3 psi gap between the summary feed pressure (155.9) and the stage feed pressure (152.9), power computed with
-  an 80% pump efficiency although the box is unchecked, and a feed flow of 33.34 gpm for 5.00 gpm at 15%.
+- Fouling factor (`design_07_ff1`, `design_01b` at 0.85, `design_08_ff0p7`): stage feed pressure 131.6 / 152.9 / 184.4 psi.
+  The fouling factor multiplies the flux linearly (fitted exponent 1.02), so the "(1 + FF) / 2" idea is wrong. With the datasheet
+  values our model needs the membrane permeability A to be about 9% higher to match (fit 1.087 to 1.092); the cause is not known yet
+  (test-condition NDP, osmotic pressure, or Vontron's own constants). More captures (permeate flow, elements) are needed to separate it.
+- The summary Feed Pressure is exactly 3.0 psi above the stage feed pressure in all three reports (reason unknown; it may change with
+  more elements or stages).
+- Power = feed flow x stage feed pressure / (36 x 0.8) in all three: Vontron uses 80% pump efficiency although the box is unchecked.
+- "Ion Exchange Softening: Yes" in the first two PDFs and "No" later: it shows whether that option is selected on the Scaling tab.
+- Still open: a feed flow of 33.34 gpm for 5.00 gpm at 15%, and Vontron's permeate being solved to 5.00 to 5.02 gpm.
