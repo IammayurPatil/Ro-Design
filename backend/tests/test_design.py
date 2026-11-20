@@ -82,7 +82,9 @@ def test_missing_datasheet_gives_clear_error():
     r = design.calculate(make_project())
     assert r["engineOk"] is False
     errors = [m["text"] for m in r["messages"] if m["level"] == "error"]
-    assert errors and "LP22-8040" in errors[0] and "testFlowGpd" in errors[0]
+    # test flow, rejection and area come from Vontron's product list; the test conditions and dpK are still missing
+    assert errors and "LP22-8040" in errors[0] and "testPressurePsi" in errors[0] and "dpK" in errors[0]
+    assert "testFlowGpd" not in errors[0]
     assert r["system"]["feedPressure"] is None
 
 
