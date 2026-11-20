@@ -35,6 +35,12 @@ def tcf(T: float) -> float:
     return math.exp(k * (1 / c["refTempK"] - 1 / (T + 273.15)))
 
 
+def tcf_salt(T: float) -> float:
+    """Temperature factor of the salt passage (PROVISIONAL: fitted at 35 C only, see design.json tcf.kSalt)."""
+    c = CFG["tcf"]
+    return math.exp(c["kSalt"] * (1 / c["refTempK"] - 1 / (T + 273.15)))
+
+
 def osmotic_bar(ions: dict, T: float) -> float:
     total_molarity = sum(v / (IONS[k]["molWt"] * 1000.0) for k, v in ions.items() if k in IONS)
     return CFG["osmotic"]["R"] * (T + 273.15) * total_molarity
@@ -82,7 +88,7 @@ def element_constants(model: str) -> dict:
     t = tcf(t_test)
     # m3/h per m2 per bar, at 25 C. aScale (design.json, PROVISIONAL) makes the datasheet-derived A match Vontron's pressures
     A = q_test / (area * ndp_test) / t * CFG["calibration"]["aScale"]
-    B = q_test * (1 - rej) / (rej * area) / t * CFG["calibration"]["bScale"]   # m3/h per m2, at 25 C (bScale: design.json, PROVISIONAL)
+    B = q_test * (1 - rej) / (rej * area) / tcf_salt(t_test) * CFG["calibration"]["bScale"]   # m3/h per m2, at 25 C (bScale: design.json, PROVISIONAL)
     return {"model": model, "area": area, "areaFt2": el["areaFt2"], "A": A, "B": B, "dpK": el["dpK"],
             "raw": el}
 
@@ -93,7 +99,8 @@ def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp:
     t = tcf(T)
     ratio = CFG["ionPassageRatio"]
     pi_f = osmotic_bar(ions_f, T)
-    b = {k: el["B"] * ratio.get(k, 1.0) * el["area"] * t for k in ions_f}
+    ts = tcf_salt(T)
+    b = {k: el["B"] * ratio.get(k, 1.0) * el["area"] * ts for k in ions_f}
 
     def state(qp):
         r = min(max(qp / qf, 0.0), 0.99)
@@ -179,7 +186,7 @@ def simulate_pass(pass_cfg: dict, qf: float, pf: float, ions_f: dict, T: float, 
                          for j, e in enumerate(elements)],
         })
         permeates.append((qp_stage, perm_ions))
-        q, p, ions = qe * nv, pe, ie
+        q, p, ions = qe * nv, pe - psi_to_bar(CFG["interStagePressureDropPsi"]), ie  # PROVISIONAL inter-stage loss
     perm_ions = _mix(permeates)
     return {
         "stages": stages,

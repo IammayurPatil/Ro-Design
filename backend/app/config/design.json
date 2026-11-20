@@ -4,7 +4,9 @@
     "kHigh": 2640,
     "kLow": 3020,
     "switchTempC": 25,
-    "refTempK": 298.15
+    "refTempK": 298.15,
+    "kSalt": 6130,
+    "_kSalt": "PROVISIONAL / TODO-CONFIRM: temperature coefficient of the salt passage B (water flux uses kHigh/kLow). Fitted to ONE temperature: Vontron's permeate TDS 8.25 ppm at 35 C (design_13, design_14) against 4.21 ppm at 25 C; the same coefficient is used below 25 C until a 10 C report exists."
   },
   "osmotic": {
     "R": 0.08314
@@ -63,5 +65,7 @@
   "pump": {
     "defaultEfficiencyPct": 80,
     "_notes": "PROVISIONAL / TODO-CONFIRM: with the Pump Efficiency box unchecked Vontron's power equals feed flow x stage feed pressure / (36 x 0.8) (five reports), i.e. an 80% efficiency. What it does when the box is checked is not captured yet."
-  }
+  },
+  "interStagePressureDropPsi": 5.0,
+  "_interStagePressureDropPsi": "PROVISIONAL / TODO-CONFIRM: pressure lost between the concentrate of one stage and the feed of the next (piping, no booster). Vontron design_15 (2 stages, 1 element each): stage 1 concentrate 74.2 psi, stage 2 feed 69.2 psi. One report only; it may depend on flow or on the back pressures (20 / 0 psi in that report)."
 }

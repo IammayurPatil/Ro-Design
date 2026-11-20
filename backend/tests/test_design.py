@@ -189,3 +189,47 @@ def test_tcf():
     assert math.isclose(design.tcf(25), 1.0)
     assert design.tcf(10) < 1 < design.tcf(35)
     assert math.isclose(design.tcf(10), math.exp(3020 * (1 / 298.15 - 1 / 283.15)))
+
+
+# ---- Vontron reports at 35 C, with back pressure and with two stages (design_13, design_14, design_15) ----
+SC01_WATER = {"Na": 129.2, "Ca": 75.0, "Mg": 28.0, "K": 6.0, "Ba": 0.05, "Sr": 1.0, "Cl": 180.0, "HCO3": 260.0,
+              "F": 0.8, "NO3": 5.0, "SO4": 110.0, "SiO2": 18.0}
+
+
+def _sc01(**kw):
+    return make_project(water=make_water(SC01_WATER, pH=7.6), pumpEfficiencyEnabled=True, pumpEfficiencyPct=70, **kw)
+
+
+def test_35c_report_pressure_power_and_permeate_tds():
+    """design_13: 1 element, 5 gpm, 15%, 35 C, pump efficiency 70%: stage feed 118.2 psi, 2.45 kW, permeate TDS 8.25."""
+    r = design.calculate(_sc01(feedTempC=35))
+    assert r["engineOk"], r["messages"]
+    s = r["system"]
+    assert abs(bar_to_psi(s["stageFeedPressure"]) - 118.2) < 1.0
+    assert abs(s["pumpKw"] - 2.45) < 0.03
+    assert abs(s["permeateTDS"] - 8.25) < 0.4
+
+
+def test_back_pressure_adds_one_to_one():
+    """design_14 vs design_13: a permeate back pressure of 20 psi raises the feed pressure by exactly 20 psi."""
+    base = design.calculate(_sc01(feedTempC=35))["system"]["stageFeedPressure"]
+    p = _sc01(feedTempC=35)
+    p["design"]["passes"][0]["stages"][0]["backPressure"] = 20 / 14.504
+    high = design.calculate(p)["system"]["stageFeedPressure"]
+    assert math.isclose(bar_to_psi(high - base), 20.0, abs_tol=0.01)
+
+
+def test_two_stages_with_inter_stage_loss_and_stage_back_pressures():
+    """design_15 (pass 1): 2 stages x 1 element, back pressure 20 / 0 psi: stage feeds 76.8 / 69.2 psi, 1.59 kW."""
+    p = _sc01(feedTempC=35)
+    d = p["design"]["passes"][0]
+    d["stages"] = [{"vessels": 1, "elementsPerVessel": 1, "elementModel": "LP22-8040", "backPressure": 20 / 14.504},
+                   {"vessels": 1, "elementsPerVessel": 1, "elementModel": "LP22-8040", "backPressure": 0}]
+    d["sameBackPressure"] = False
+    r = design.calculate(p)
+    assert r["engineOk"], r["messages"]
+    st1, st2 = r["passes"][0]["stages"]
+    assert abs(bar_to_psi(st1["feedPressure"]) - 76.8) < 1.0
+    assert abs(bar_to_psi(st2["feedPressure"]) - 69.2) < 1.0
+    assert math.isclose(bar_to_psi(st1["concentratePressure"] - st2["feedPressure"]), 5.0, abs_tol=1e-6)  # inter-stage loss
+    assert abs(r["system"]["pumpKw"] - 1.59) < 0.03

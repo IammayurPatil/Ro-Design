@@ -118,6 +118,7 @@ def table(lines, start, row_id_rx=None):
 
 def parse_summary(body: str) -> dict:
     out = {}
+    body = body.replace("Water Type", "WaterType")  # pass 2 prints the label with a space
     for label, key, kind in SUMMARY_FIELDS:
         lab = re.escape(label)
         if kind == "num":
@@ -129,13 +130,41 @@ def parse_summary(body: str) -> dict:
             if m:
                 out[key] = m.group(1) if m.group(1) == "N/A" else to_num(m.group(1))
         elif kind.startswith("text:"):
-            m = re.search(lab + r":?\s+(.+?)\s+" + re.escape(kind[5:]), body)
+            m = re.search(lab + r":?\s+(.+?)\s+" + re.escape(kind[5:]), body) or re.search(lab + r":?\s+(.+)$", body)
             if m:
                 out[key] = m.group(1).strip()
         else:
             m = re.search(lab + r":?\s+(\S+)", body)
             if m:
                 out[key] = m.group(1)
+    return out
+
+
+STAGE_LABELS = [("Array", "array"), ("Elements Model", "model"), ("No.of PV", "pv"), ("Elements per PV", "elementsPerPV"),
+                ("Boostpump pressure", "boostPumpPressure"), ("Permeate back pressure", "permeateBackPressure")]
+
+
+def parse_stage_config(body: str) -> list:
+    """The per-stage columns of the summary block (Array / model / PV / elements / booster / back pressure)."""
+    pos = []
+    for label, key in STAGE_LABELS:
+        m = re.search(r"(?<![A-Za-z.])" + re.escape(label) + r"\b", body)
+        if m:
+            pos.append((m.start(), m.end(), key))
+    pos.sort()
+    cols = {}
+    for i, (s, e, key) in enumerate(pos):
+        nxt = pos[i + 1][0] if i + 1 < len(pos) else len(body)
+        cols[key] = body[e:nxt].split()
+    n = max((len(v) for v in cols.values()), default=0)
+    out = []
+    for j in range(n):
+        rec = {}
+        for key, vals in cols.items():
+            if j < len(vals):
+                v = vals[j]
+                rec[key] = to_num(v) if NUM.match(v) else v
+        out.append(rec)
     return out
 
 
@@ -147,27 +176,33 @@ def parse_report(pdf: Path) -> dict:
     if m:
         units = {"flow": m.group(1), "pressure": m.group(2), "tds": m.group(3)}
 
+    def first(pattern, after=0):
+        return next((j for j in range(after, len(lines)) if re.match(pattern, lines[j])), None)
+
+    pass_numbers = sorted({int(re.search(r"Pass (\d+)", lines[j]).group(1)) for j in find_all(lines, r"^Summary of All Stages -- Pass \d+")})
     passes = []
-    for hi in find_all(lines, r"^System Summary -- Pass \d+"):
-        n = int(re.search(r"Pass (\d+)", lines[hi]).group(1))
-        end = next((j for j in range(hi + 1, len(lines)) if lines[j].startswith("Summary of All Stages")), len(lines))
-        summary = parse_summary(" ".join(lines[hi + 1:end]))
-        p = {"pass": n, "summary": summary, "stages": [], "ions": {}, "elements": []}
-        si = next((j for j in range(end, len(lines)) if lines[j].startswith("Summary of All Stages")), None)
-        if si is not None:
-            header, rows, _ = table(lines, si + 1, ROW_ID)
-            for rid, vals in rows:
-                rec = {"id": rid}
-                for h, v in zip(header[1:], vals):
-                    rec[h] = to_num(v) if NUM.match(v) else v
-                p["stages"].append(rec)
-        ii = next((j for j in range(end, len(lines)) if lines[j].startswith("Ionic Summary")), None)
+    for n in pass_numbers:
+        si = first(rf"^Summary of All Stages -- Pass {n}\b")
+        hi = first(rf"^System Summary -- Pass {n}\b")
+        if hi is None:  # pass 2+ has no "System Summary" heading: its block starts after the "Company:" value of the page header
+            company = [j for j in range(si) if lines[j].startswith("Company:")]
+            hi = (company[-1] + 1) if company else 0
+        body = " ".join(lines[hi + 1:si])
+        summary = parse_summary(body)
+        p = {"pass": n, "summary": summary, "stageConfig": parse_stage_config(body), "stages": [], "ions": {}, "elements": []}
+        header, rows, _ = table(lines, si + 1, ROW_ID)
+        for rid, vals in rows:
+            rec = {"id": rid}
+            for h, v in zip(header[1:], vals):
+                rec[h] = to_num(v) if NUM.match(v) else v
+            p["stages"].append(rec)
+        ii = first(rf"^Ionic Summary -- Pass {n}\b")
         if ii is not None:
             header, rows, _ = table(lines, ii + 1)
-            cols = header[1:]
+            cols = ["Back-end Permeate" if c == "Permeate" else c for c in header[1:]]
             for name, vals in rows:
                 p["ions"][name] = dict(zip(cols, vals))
-        ai = next((j for j in range(end, len(lines)) if lines[j].startswith("Array Details")), None)
+        ai = first(rf"^Array Details -- Pass {n}\b")
         if ai is not None:
             header, rows, _ = table(lines, ai + 1, ROW_ID)
             for rid, vals in rows:
@@ -231,17 +266,25 @@ def build_inputs(parsed: dict, args) -> dict:
     fouling = args.fouling if args.fouling is not None else p1.get("foulingFactor", 0.85)
     back = p1.get("permeateBackPressure", 0) or 0
     passes_cfg = []
-    for p in parsed["passes"]:
+    same_back = True
+    for p in parsed["passes"][:args.passes] if args.passes else parsed["passes"]:
         stages = []
-        for st in p["stages"]:
-            # ASSUMPTION (unconfirmed until a multi-element report is parsed): "#Elem" = elements per vessel
+        for j, st in enumerate(p["stages"]):
+            # "#Elem" in the stage table is the number of elements per vessel (confirmed with 2 and 4 element reports)
+            cfg = p["stageConfig"][j] if j < len(p.get("stageConfig") or []) else {}
+            stage_back = cfg.get("permeateBackPressure", back)
+            if j > 0 and stage_back != stages[0]["_backPsi"]:
+                same_back = False
             stages.append({"vessels": int(st.get("#PV", 1)), "elementsPerVessel": int(st.get("#Elem", 1)),
-                           "elementModel": st.get("Model"), "backPressure": round(pressure_to_bar(back, units.get("pressure", "psi")), 6)})
+                           "elementModel": st.get("Model"), "_backPsi": stage_back,
+                           "backPressure": round(pressure_to_bar(stage_back or 0, units.get("pressure", "psi")), 6)})
         if not stages:
             s = p["summary"]
             stages = [{"vessels": int(s.get("pvCount", 1)), "elementsPerVessel": int(s.get("elementsPerPV", 1)),
                        "elementModel": s.get("elementsModel"), "backPressure": 0}]
-        passes_cfg.append({"stages": stages, "sameElementInPass": True, "sameBackPressure": True})
+        for s in stages:
+            s.pop("_backPsi", None)
+        passes_cfg.append({"stages": stages, "sameElementInPass": True, "sameBackPressure": same_back})
     unit_set = {"gpm": "gpm_psi", "gpd": "gpd_psi", "m3/h": "m3h_bar", "m3/d": "m3d_bar"}.get(units.get("flow"), "gpm_psi")
     design = {
         "unitSet": unit_set, "recoveryPct": recovery,
@@ -288,6 +331,7 @@ def main():
     ap.add_argument("--pump-eff", type=float, help="tick Pump Efficiency and use this %%")
     ap.add_argument("--intake", type=float, help="tick 'intake on both ends' with this front-end %%")
     ap.add_argument("--recycle", type=float, help="tick recirculation with this recycle flow (report flow unit)")
+    ap.add_argument("--passes", type=int, help="build the engine input from the first N passes only (the model has one recovery and temperature for all passes)")
     ap.add_argument("--dump", action="store_true", help="print the parsed report")
     args = ap.parse_args()
 

@@ -97,6 +97,16 @@
           "boostPumpPressure": "N/A",
           "permeateBackPressure": 0.0
         },
+        "stageConfig": [
+          {
+            "array": 1,
+            "model": "LP22-8040",
+            "pv": 2,
+            "elementsPerPV": 1,
+            "boostPumpPressure": "N/A",
+            "permeateBackPressure": 0.0
+          }
+        ],
         "stages": [
           {
             "id": "1-1",

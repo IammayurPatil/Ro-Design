@@ -162,4 +162,18 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
   0.5 psi, element flows and power match. Permeate TDS is 3% high at 10% and 7% high at 25% element recovery. In Vontron, typing the
   Recovery keeps the feed flow and recalculates the permeate flow (and shows a warning to return to the Scaling tab); our Design page
   keeps the permeate flow and changes the feed flow instead.
+- Temperature, pump efficiency and back pressure (`design_13_pump70`, `design_14_back20`; both were run at 35 C): stage feed pressure within
+  0.8 psi at 35 C (the water-flux temperature factor with K = 2640 works), pump power matches with the typed efficiency (70%), back pressure
+  adds exactly 1 psi per psi. The permeate TDS rises with temperature much faster than the water flux: 8.25 ppm at 35 C against 4.21 at 25 C
+  for the same flux, a salt-passage coefficient of 6130 (`design.json` tcf.kSalt).
+- Two stages (`design_15_stage2`, a 2-pass report; the engine input is pass 1 only): the report shows back pressure 20 psi on stage 1 and 0.0
+  on stage 2 although "Same Back Pressure for all stages" was ticked, and our element model reproduces both stages' flows with exactly those
+  values. Stage 2 feed pressure is 5.0 psi below the stage 1 concentrate pressure (`interStagePressureDropPsi`, one report only). Pressures,
+  flows and power match; the permeate TDS at 35 C and 8 to 10 gfd is 22 to 27% high (the salt passage seems to rise with flux at 35 C).
+- Pass 2 is not modelled: Vontron has its own recovery (85%), permeate, feed temperature and fouling factor per pass, and three recirculation
+  loops (pass 1 concentrate to pass 1 feed, pass 2 concentrate to pass 1 feed, pass 2 concentrate to pass 2 feed with a Max button). The pass 1
+  summary Feed Pressure is stage + 3.0 psi; the pass 2 summary shows its stage feed pressure only. The 2-pass report prints Power and Specific
+  Energy for pass 1 only.
+- The parser has a quirk to remember when editing it: the stage table "#Elem" is elements per vessel and the first column of the element table
+  is stage-element ("2-1" = stage 2, element 1), while stage rows are pass-stage.
 - Still open: a feed flow of 33.34 gpm for 5.00 gpm at 15%.

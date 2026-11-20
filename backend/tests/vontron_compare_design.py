@@ -95,7 +95,11 @@ def compare_case(path: Path):
         elif abs(ours - expected) > (max(abs(expected) * tol[1], tol[2]) if isinstance(tol, tuple) else tol) + 1e-9:
             diffs.append((label, expected, round(ours, 4), ours - expected))
 
+    modelled = len(cap["input"]["design"]["passes"])  # passes in the engine input (pass 2 needs per-pass recovery / temperature)
     for pi, vp in enumerate(v["passes"]):
+        if pi >= modelled:
+            note = (note + "; " if note else "") + f"pass {pi + 1} is not compared (the model has one recovery / temperature for all passes)"
+            continue
         tag = f"pass {pi + 1}"
         s = vp["summary"]
         ps = passes[pi] if pi < len(passes) else {}
@@ -150,7 +154,7 @@ def compare_case(path: Path):
                 tol = ("rel", 0.06, 0.16) if col == "Back-end Permeate" else 0.1
                 check(f"{tag} ions {name} {col}", expected, val, tol)
     vw = (v.get("warnings") or {}).get("design") or []
-    if engine_ok:
+    if engine_ok and modelled == len(v["passes"]):  # the warning list covers every pass, so only compare it when all are modelled
         ours_w = [m for m in res["messages"] if m["level"] == "warning"]
         checked += 1
         if bool(vw) != bool(ours_w):
