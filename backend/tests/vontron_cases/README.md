@@ -102,7 +102,8 @@ Every case in `scaling/` and `water/` now has a Vontron capture. What is still t
   interpolation (checked at pH 5 to 10 on the golden water and at the concentrate pHs of the captures).
 - NaOH and HCl targets above or below the tested pH; H2SO4 above the feed pH is untested.
 - Softening was captured only in the button-press state; the standard state was checked by hand on one case.
-- The Design System tab (pressures, permeate quality) has no Vontron captures at all and is entirely provisional.
+- The Design System tab (pressures, permeate quality) has one Vontron capture (`design/design_01_default_1element`) and is
+  still provisional: the element datasheet values are missing, so only flows and flux are compared (see section 6).
 
 ## 5. How to capture a case in a repeatable way
 
@@ -116,3 +117,26 @@ Every case in `scaling/` and `water/` now has a Vontron capture. What is still t
 
 Remember to restart the backend (`uvicorn app.main:app --reload --port 8010`) after changing code or config. The
 frontend sends requests to port 8010 (`frontend/vite.config.ts`), and an old process on that port keeps serving old numbers.
+
+## 6. Design System captures (Vontron design reports)
+
+Vontron's printed design report ("Design_scale_report.pdf") contains every Design result: system summary (feed pressure,
+power, specific energy, flux), the stage table, the ion table (raw / adjusted / concentrate / permeate), the per-element
+table, the warnings and the Scaling table. One PDF per case is therefore enough; no screenshots are needed.
+
+1. Set the case in Vontron (same water as `scaling_sc_01_base_75`, retype the pH 7.6 first), press **Calculation** and print
+   the report to PDF.
+2. Save it as `backend/tests/vontron_cases/design/reports/<case>.pdf`, for example `design_02_perm3.pdf`.
+3. Turn it into a case file (the PDF comes from outside the repo, so run Python with `-I`):
+
+       cd backend
+       python -I tests/vontron_parse_design_report.py tests/vontron_cases/design/reports/design_02_perm3.pdf
+
+   The report does not print the Pump Efficiency box, "intake on both ends" or the recirculation setting. Add
+   `--pump-eff 70`, `--intake 50` or `--recycle 2` when they were used. It also rounds typed values to 1 decimal: add
+   `--permeate`, `--recovery`, `--temp` or `--fouling` with the exact numbers you typed when they have more decimals.
+4. Compare with the engine: `PYTHONPATH=. python tests/vontron_compare_design.py` (pytest runs the same check).
+
+Open questions the first reports raised (`design_01`): the average system flux (19.7 gfd where permeate / area gives
+18.0), a 3 psi gap between the summary feed pressure and the stage feed pressure, power computed with an 80% pump
+efficiency although the box is unchecked, and a feed flow of 33.34 gpm for 5.00 gpm at 15%.
