@@ -1,16 +1,99 @@
-"""Excel report (openpyxl): one sheet per section, numbers stored as numbers."""
+"""Excel report (openpyxl). The "Report" sheet follows Vontron RO Design Software's design report block by block;
+the other sheets hold the water analysis, the element detail and the notes. Numbers are stored as numbers."""
 import io
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from app.reports.common import (DISCLAIMER, OPTION_LABELS, calculate_all, design_config_rows, element_table,
-                                scaling_table, stage_table, system_rows, water_table)
+from app.reports.common import DISCLAIMER, calculate_all, element_detail_table, report_model, water_table
 
 BOLD = Font(bold=True)
 HEAD_FILL = PatternFill("solid", fgColor="E5E7EB")
 RED = Font(color="B91C1C")
+
+
+def _put(ws, r, c, cell, bold=False):
+    """Write one report cell: numeric cells keep their value and show the report's decimals."""
+    if isinstance(cell, dict):
+        x = ws.cell(r, c, cell["v"])
+        x.number_format = "0" if cell["dp"] == 0 else "0." + "0" * cell["dp"]
+    else:
+        x = ws.cell(r, c, cell)
+    if bold:
+        x.font = BOLD
+    return x
+
+
+def _title(ws, r, text, unit_text=None):
+    ws.cell(r, 1, text).font = BOLD
+    if unit_text:
+        ws.cell(r, 4, unit_text).font = BOLD
+    return r + 1
+
+
+def _table(ws, r, table):
+    """Header row (bold, grey) then the rows. Returns the next free row."""
+    for c, h in enumerate(table["head"], 1):
+        x = ws.cell(r, c, h)
+        x.font, x.fill = BOLD, HEAD_FILL
+    r += 1 if table["head"] else 0
+    for row in table["rows"]:
+        for c, v in enumerate(row, 1):
+            _put(ws, r, c, v)
+        r += 1
+    return r
+
+
+def _report_sheet(ws, m):
+    r = _title(ws, 1, "Project Information")
+    p = m["project"]
+    for a, b, c, d in (("Project Name:", p["name"], "Date:", p["date"]), ("Designed By:", p["designedBy"], "Company:", p["company"])):
+        for col, v in enumerate((a, b, c, d), 1):
+            ws.cell(r, col, v).font = BOLD
+        r += 1
+    unit = f"Unit: Flow {m['units']['flow']}, Pressure {m['units']['pressure']}, TDS {m['units']['tds']}"
+    if not m["passes"]:
+        r = _title(ws, r + 1, "System Summary")
+        for t in m["errors"] or ["The design was not calculated."]:
+            ws.cell(r, 1, t).font = RED
+            r += 1
+    for b in m["passes"]:
+        n = b["pass"]
+        r = _title(ws, r + 1, f"System Summary -- Pass {n}")
+        items = b["summary"]
+        for i in range(0, len(items), 2):
+            for k, it in enumerate(items[i:i + 2]):
+                _put(ws, r, 1 + 3 * k, it["label"])
+                _put(ws, r, 2 + 3 * k, it["value"])
+                _put(ws, r, 3 + 3 * k, it["unit"])
+            r += 1
+        if b["array"]:
+            r = _table(ws, r + 1, {"head": [], "rows": b["array"]["rows"]})
+        r = _title(ws, r + 1, f"Summary of All Stages -- Pass {n}", unit)
+        r = _table(ws, r, b["stages"])
+        r = _title(ws, r + 1, f"Ionic Summary -- Pass {n}(ppm)")
+        r = _table(ws, r, b["ions"])
+        r = _title(ws, r + 1, f"Array Details -- Pass {n}", unit)
+        r = _table(ws, r, b["elements"])
+    w = m["warnings"]
+    n = w["passCount"]
+    r = _title(ws, r + 1, f"{n} Pass RO System Warnings")
+    if w["solubility"] is not None:
+        ws.cell(r, 1, f"{n} pass RO system Solubility Warnings")
+        r += 1
+        for t in w["solubility"] or ["None"]:
+            ws.cell(r, 1, t).font = RED if w["solubility"] else Font()
+            r += 1
+    ws.cell(r, 1, f"{n} pass RO system Design Warnings")
+    r += 1
+    for t in w["design"] or ["None"]:
+        ws.cell(r, 1, ("Warning: " + t) if w["design"] else t).font = RED if w["design"] else Font()
+        r += 1
+    if m["scaling"]:
+        r = _title(ws, r + 1, "Scaling Calculations")
+        ws.cell(r, 1, m["scaling"]["caption"])
+        _table(ws, r + 1, m["scaling"])
 
 
 def _write(ws, rows, head=None, start_row=None):
@@ -27,17 +110,11 @@ def _write(ws, rows, head=None, start_row=None):
     return r
 
 
-def _messages(ws, messages):
-    r = ws.max_row + 2
-    for m in messages:
-        ws.cell(r, 1, m["text"]).font = RED if m["level"] != "info" else Font()
-        r += 1
-
-
 def _autosize(ws):
     for col in ws.columns:
-        width = max((len(str(c.value)) for c in col if c.value is not None), default=8)
-        ws.column_dimensions[get_column_letter(col[0].column)].width = min(max(width + 2, 10), 60)
+        # long text lines (warnings, notes) must not stretch the column, they overflow into the empty cells on the right
+        width = max((len(str(c.value)) for c in col if c.value is not None and len(str(c.value)) <= 28), default=8)
+        ws.column_dimensions[get_column_letter(col[0].column)].width = min(max(width + 2, 10), 40)
 
 
 def build(project: dict) -> bytes:
@@ -45,42 +122,25 @@ def build(project: dict) -> bytes:
     wb = Workbook()
 
     ws = wb.active
-    ws.title = "Project"
-    info = project["project"]
-    _write(ws, [["Project", info.get("name")], ["Date", info.get("date")], ["Designed by", info.get("designedBy")],
-                ["Company", info.get("company")], ["Water type", project["water"].get("waterType")]], start_row=1)
+    ws.title = "Report"
+    _report_sheet(ws, report_model(project, res))
 
     ws = wb.create_sheet("Water Analysis")
     head, rows, totals = water_table(res)
     _write(ws, rows, head, start_row=1)
     _write(ws, totals + [["Temperature (°C)", project["water"]["temperatureC"]], ["pH", project["water"]["pH"]]])
-    _messages(ws, res["water"]["messages"])
-
-    ws = wb.create_sheet("Scaling")
-    sc = res["scaling"]
-    _write(ws, [["Option", OPTION_LABELS.get(sc["option"], sc["option"])], ["Recovery (%)", sc["recoveryPct"]],
-                ["Temperature (°C)", sc["temperatureC"]], ["Concentration factor", round(sc["cf"], 4)]], start_row=1)
-    if sc.get("acidDose"):
-        _write(ws, [["Acid", sc["acidDose"]["chemical"]], ["Acid dose (mg/L)", round(sc["acidDose"]["mgL"], 2)]])
-    head, rows = scaling_table(res)
-    _write(ws, rows, head)
-    _messages(ws, sc["messages"])
-
-    ws = wb.create_sheet("Design")
-    _write(ws, design_config_rows(project), ["Configuration", ""], start_row=1)
-    _write(ws, system_rows(project, res), ["System results", ""])
-    _messages(ws, res["design"]["messages"])
+    r = ws.max_row + 2
+    for m in res["water"]["messages"]:
+        ws.cell(r, 1, m["text"]).font = RED if m["level"] != "info" else Font()
+        r += 1
 
     if res["design"]["engineOk"]:
-        ws = wb.create_sheet("Stages")
-        head, rows = stage_table(project, res)
-        _write(ws, rows, head, start_row=1)
-        ws = wb.create_sheet("Elements")
-        head, rows = element_table(project, res)
+        ws = wb.create_sheet("Element Detail")
+        head, rows = element_detail_table(project, res)
         _write(ws, rows, head, start_row=1)
 
     ws = wb.create_sheet("Notes")
-    _write(ws, [[line] for line in DISCLAIMER], start_row=1)
+    _write(ws, [[line] for line in DISCLAIMER + [m["text"] for m in res["messages"] if m["level"] == "info"]], start_row=1)
 
     for sheet in wb.worksheets:
         _autosize(sheet)

@@ -1,0 +1,155 @@
+"""The report follows Vontron's design report block by block (PDF, Excel and the data the Report page draws)."""
+import copy
+import io
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.reports import pdf as pdf_report
+from app.reports import xlsx as xlsx_report
+from app.reports.common import cell_text, report_model
+from vontron_compare_design import CASE_DIR
+
+client = TestClient(app)
+CASE = CASE_DIR / "design_01_default_1element.json"  # LP22-8040, one element, the case of Vontron's Design_scale_report.pdf
+
+# the row labels of Vontron's report, in its order (Design_scale_report.pdf)
+SUMMARY_LABELS_PASS_1 = ["Feed Flow to Stage 1", "Permeate Flow", "Raw Water Flow to System", "Recovery", "Feed Pressure",
+                         "Feed Temp", "Feed TDS", "Number of Elements", "Total Active Area", "Average System Flux",
+                         "Fouling Factor", "Water Type", "Power", "Specific Energy", "Chem.Dose", "Ion Exchange Softening"]
+ION_ROWS = ["Na", "Ca", "Mg", "K", "Ba", "Sr", "NH4", "Cl", "CO3", "HCO3", "F", "NO3", "SO4", "SiO2", "CO2", "Boron", "TDS"]
+SCALING_ROWS = ["pH", "TDS", "HCO3", "CO3", "CO2", "LSI", "Stiff&Davis Index", "CaSO4 Saturation %",
+                "BaSO4 Saturation %", "SrSO4 Saturation %", "CaF2 Saturation %", "SiO2 Saturation %"]
+
+
+def project_from_case(path=CASE, passes=1):
+    inp = json.loads(path.read_bytes().decode("utf-8"))["input"]
+    design = copy.deepcopy(inp["design"])
+    for _ in range(passes - 1):
+        design["passes"].append(copy.deepcopy(design["passes"][0]))
+    return {"project": {"name": "RO_1T_H", "date": "2026-11-16", "designedBy": "Untitled", "company": "Untitled"},
+            "water": inp["water"], "scaling": inp.get("scaling") or {}, "design": design, "results": {}}
+
+
+def texts(table):
+    return [[cell_text(c) for c in row] for row in table["rows"]]
+
+
+def test_one_pass_model_has_vontron_blocks_in_order():
+    m = report_model(project_from_case())
+    assert m["project"] == {"name": "RO_1T_H", "date": "16-11-2026", "designedBy": "Untitled", "company": "Untitled"}
+    assert len(m["passes"]) == 1
+    p = m["passes"][0]
+    assert [i["label"] for i in p["summary"]] == SUMMARY_LABELS_PASS_1
+    assert p["stages"]["head"] == ["Stage", "Model", "#PV", "#Elem", "FeedFlow", "FeedPress", "ConcFlow", "ConcPress",
+                                   "PermFlow", "PermTDS"]
+    assert texts(p["stages"])[0][:4] == ["1-1", "LP22-8040", "1", "1"]
+    assert p["ions"]["head"] == ["Ions", "Raw Water", "Adjusted Water", "Concentrate", "Back-end Permeate"]
+    assert [r[0] for r in p["ions"]["rows"]] == ION_ROWS
+    assert p["elements"]["head"] == ["Element", "Recovery", "PermFlow", "PermTDS", "FeedFlow", "FeedTDS", "FeedPressure"]
+    assert texts(p["elements"])[0][0] == "1-1"
+    assert [r[0] for r in m["scaling"]["rows"]] == SCALING_ROWS
+    assert m["warnings"]["passCount"] == 1
+    assert m["warnings"]["solubility"] == [  # the three Vontron prints for this water at 70% recovery
+        f"{x} Saturation limits  exceeded ,Antiscalants may be required or change your system design."
+        for x in ("CaCO3", "BaSO4", "CaF2")]
+    assert [r[0] for r in p["array"]["rows"]] == ["Array", "Elements Model", "No.of PV", "Elements per PV",
+                                                  "Boostpump pressure", "Permeate back pressure"]
+
+
+def test_numbers_print_like_vontron():
+    p = report_model(project_from_case())["passes"][0]
+    s = {i["label"]: cell_text(i["value"]) for i in p["summary"]}
+    assert s["Feed TDS"] == "813.0"  # 813.05 prints as 813.0 (printf rounding of the binary value), as in Vontron
+    assert s["Feed Temp"] == "25.0" and s["Fouling Factor"] == "0.85" and s["Number of Elements"] == "1"
+    assert s["Total Active Area"] == "400.0" and s["Chem.Dose"] == "0.00" and s["Ion Exchange Softening"] == "No"
+    assert [i["unit"] for i in p["summary"]][:7] == ["gpm", "gpm", "gpm", "%", "psi", "C", "ppm"]
+    assert [i["unit"] for i in p["summary"]][13:15] == ["KWh/kgal", "ppm"]
+    assert texts(p["elements"])[0][1] == "0.15"  # element recovery is a fraction with two decimals
+    raw = {r[0]: cell_text(r[1]) for r in p["ions"]["rows"]}
+    assert raw["Na"] == "129.2" and raw["Boron"] == "0.0" and raw["CO2"] == "13.0" and raw["TDS"] == "813.0"
+
+
+def test_raw_water_column_equals_vontrons_on_every_captured_case():
+    """The feed-side ion columns are plain input data, so they must equal Vontron's printed values exactly."""
+    checked = 0
+    for path in sorted(CASE_DIR.glob("design_*.json")):
+        cap = json.loads(path.read_bytes().decode("utf-8"))
+        if not (cap.get("vontron") or {}).get("passes"):
+            continue
+        m = report_model(project_from_case(path))
+        for blk, vp in zip(m["passes"], cap["vontron"]["passes"]):
+            rows = {r[0]: r for r in blk["ions"]["rows"]}
+            for name, cols in vp["ions"].items():
+                for col in ("Raw Water", "Adjusted Water"):
+                    if col in cols and name in rows:
+                        checked += 1
+                        assert cell_text(rows[name][blk["ions"]["head"].index(col)]) == f"{cols[col]:.1f}", (path.stem, name, col)
+    assert checked > 100
+
+
+def test_second_pass_block_is_shorter_like_vontrons():
+    m = report_model(project_from_case(passes=2))
+    first, second = m["passes"]
+    assert len(first["summary"]) == 16 and len(second["summary"]) == 12  # no Power / Specific Energy / Chem.Dose / Softening
+    assert second["array"] is None
+    assert second["ions"]["head"][-1] == "Permeate"
+    assert texts(second["stages"])[0][0] == "2-1"
+    assert m["warnings"]["passCount"] == 2
+    assert m["warnings"]["solubility"] is None and m["scaling"] is None  # one-pass systems only, as in Vontron
+
+
+def test_engine_error_gives_a_report_without_tables():
+    p = project_from_case()
+    p["design"]["passes"][0]["stages"][0]["elementModel"] = "XLP12-8040"  # datasheet test conditions still missing
+    m = report_model(p)
+    assert m["passes"] == [] and m["errors"]
+    assert pdf_report.build(p)[:5] == b"%PDF-"  # the PDF says why instead of printing empty tables
+
+
+def test_report_data_endpoint_matches_the_model():
+    p = project_from_case()
+    r = client.post("/api/report/data", json=p)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["passes"][0]["summary"][0]["label"] == "Feed Flow to Stage 1"
+    assert body["project"]["date"] == "16-11-2026"
+
+
+def test_pdf_reads_back_with_the_vontron_parser(tmp_path):
+    """Our PDF must parse with the parser written for Vontron's PDF into the same structure as the saved capture."""
+    pytest.importorskip("fitz")
+    from vontron_parse_design_report import parse_report
+
+    pdf = tmp_path / "ours.pdf"
+    pdf.write_bytes(pdf_report.build(project_from_case()))
+    ours = parse_report(pdf)
+    saved = json.loads(CASE.read_bytes().decode("utf-8"))["vontron"]
+    a, b = ours["passes"][0], saved["passes"][0]
+    assert sorted(a["summary"]) == sorted(b["summary"])
+    assert [s["id"] for s in a["stages"]] == [s["id"] for s in b["stages"]]
+    assert list(a["ions"]) == list(b["ions"])
+    assert [e["id"] for e in a["elements"]] == [e["id"] for e in b["elements"]]
+    assert a["stageConfig"] == b["stageConfig"]
+    assert ours["warnings"] == saved["warnings"]
+    assert list(ours["scaling"]) == list(saved["scaling"])
+    assert ours["units"] == saved["units"]
+    for key in ("feedFlowStage1", "rawWaterFlow", "feedTempC", "foulingFactor", "totalActiveArea", "numberOfElements"):
+        assert a["summary"][key] == b["summary"][key], key  # values that do not depend on the fitted engine
+
+
+def test_xlsx_report_sheet_keeps_numbers_as_numbers():
+    from openpyxl import load_workbook
+
+    wb = load_workbook(io.BytesIO(xlsx_report.build(project_from_case())))
+    assert wb.sheetnames == ["Report", "Water Analysis", "Element Detail", "Notes"]
+    ws = wb["Report"]
+    cells = {c.value: c for row in ws.iter_rows() for c in row if c.value is not None}
+    assert "System Summary -- Pass 1" in cells and "Scaling Calculations" in cells
+    label = cells["Feed Temp"]
+    value = ws.cell(label.row, label.column + 1)
+    assert value.value == 25.0 and value.number_format == "0.0"
+    tds = ws.cell(cells["Feed TDS"].row, cells["Feed TDS"].column + 1)
+    assert isinstance(tds.value, float) and abs(tds.value - 813.05) < 1e-6  # stored exactly, shown as 813.0

@@ -59,6 +59,6 @@ def test_xlsx_report():
     assert zipfile.is_zipfile(io.BytesIO(r.content))
     from openpyxl import load_workbook
     wb = load_workbook(io.BytesIO(r.content))
-    assert {"Project", "Water Analysis", "Scaling", "Design", "Notes"} <= set(wb.sheetnames)
+    assert {"Report", "Water Analysis", "Element Detail", "Notes"} <= set(wb.sheetnames)
     ws = wb["Water Analysis"]
     assert isinstance(ws["B2"].value, (int, float))  # numbers stored as numbers

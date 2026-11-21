@@ -11,7 +11,7 @@ from app.config import load, strip_notes
 from app.models.project import Project, Water, WaterScalingRequest
 from app.reports import pdf as pdf_report
 from app.reports import xlsx as xlsx_report
-from app.reports.common import calculate_all
+from app.reports.common import calculate_all, report_model
 
 router = APIRouter(prefix="/api")
 
@@ -46,6 +46,12 @@ def _filename(project: Project, ext: str) -> str:
     name = "".join(c for c in (project.project.name or "Project") if c.isalnum() or c in "-_ ").strip() or "Project"
     d = (project.project.date or date.today().isoformat()).replace("-", "")
     return f"{name.replace(' ', '_')}_{d}.{ext}"
+
+
+@router.post("/report/data")
+def report_data(project: Project):
+    """The report as data (Vontron's block order). The Report page draws it; the PDF and Excel use the same model."""
+    return report_model(project.model_dump())
 
 
 @router.post("/report/pdf")

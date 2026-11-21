@@ -119,6 +119,7 @@ def table(lines, start, row_id_rx=None):
 def parse_summary(body: str) -> dict:
     out = {}
     body = body.replace("Water Type", "WaterType")  # pass 2 prints the label with a space
+    body = body.replace("Permeate Flow", "PermeateFlow")  # our own report prints the label with a space
     for label, key, kind in SUMMARY_FIELDS:
         lab = re.escape(label)
         if kind == "num":
