@@ -276,3 +276,23 @@ def test_recovery_25_percent_on_one_element_report():
     assert abs(s["permeateTDS"] - 4.51) < 0.27
     base = design.calculate(make_project(permeate_gpm=5, recovery=15, water=make_water(SC01_WATER, pH=7.6)))["system"]["permeateTDS"]
     assert 1.03 < s["permeateTDS"] / base < 1.12  # Vontron: +7% from 15% to 25% recovery at the same flux
+
+
+def test_high_flux_reports_at_25_and_35c():
+    """design_21 / design_20: 1 element, 25% recovery, 8 gpm (28.8 gfd): stage feed 242.0 / 184.1 psi, permeate TDS 3.10 / 7.43 ppm.
+    Needs the flux dependent polarisation (design.json cpf.fluxExponent): without it the pressures were 2.1 / 1.2 psi low."""
+    for temp, psi, tds in ((25, 242.0, 3.10), (35, 184.1, 7.43)):
+        p = make_project(permeate_gpm=8, recovery=25, water=make_water(SC01_WATER, pH=7.6), feedTempC=temp)
+        r = design.calculate(p)
+        assert r["engineOk"], r["messages"]
+        assert abs(bar_to_psi(r["system"]["stageFeedPressure"]) - psi) < 1.0, temp
+        assert abs(r["system"]["permeateTDS"] - tds) < 0.06 * tds, temp
+        assert any("Maximum recommended element permeate flow" in m["text"] for m in r["messages"])  # 8 gpm > 7.292 gpm
+
+
+def test_polarisation_factor_defaults_to_the_usual_form_when_neutral(monkeypatch):
+    monkeypatch.setitem(design.CFG["cpf"], "recoveryExponent", 1.0)
+    monkeypatch.setitem(design.CFG["cpf"], "fluxExponent", 0.0)
+    monkeypatch.setitem(design.CFG["cpf"], "coefficient", 0.7)
+    assert math.isclose(design.cpf(0.25, 5.0), math.exp(0.7 * 0.25))
+    assert math.isclose(design.cpf(0.25, 50.0), math.exp(0.7 * 0.25))

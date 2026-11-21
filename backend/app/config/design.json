@@ -7,7 +7,7 @@
     "refTempK": 298.15,
     "kSalt": 6250,
     "_kSalt": "PROVISIONAL / TODO-CONFIRM: temperature coefficient of the salt passage B at 25 C and above (water flux uses kHigh/kLow). Fitted with saltFluxExponentPer10C to Vontron's permeate TDS at 35 C: 8.25 ppm at 18 gfd (design_13/14), 11.0 ppm at 10.8 gfd (design_16), 12.7 / 11.9 ppm two-stage (design_15); 4.21 ppm at 25 C.",
-    "kSaltLow": 8020,
+    "kSaltLow": 8130,
     "_kSaltLow": "PROVISIONAL / TODO-CONFIRM: salt-passage temperature coefficient below 25 C, fitted to ONE report (design_18, 10 C, 18 gfd: permeate TDS 1.01 ppm against 4.21 ppm at 25 C). No data at 15 or 20 C.",
     "saltFluxExponentPer10C": 0.37,
     "saltFluxRefGfd": 18.0,
@@ -17,7 +17,11 @@
     "R": 0.08314
   },
   "cpf": {
-    "coefficient": 0.7
+    "coefficient": 0.735,
+    "recoveryExponent": 0.68,
+    "fluxExponent": 0.76,
+    "fluxRefGfd": 18.0,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: concentration polarisation factor beta = exp(coefficient * r^recoveryExponent * (flux / fluxRefGfd)^fluxExponent), r = element recovery, flux in gfd. The usual exp(0.7 r) (recoveryExponent 1, fluxExponent 0) left the feed pressure 2.1 psi low at 25% recovery and 28.8 gfd (design_21; 1.2 psi at 35 C, design_20) and the permeate TDS 7% too high at 25% recovery. Fitted jointly with aScale, bScale, saltCpExponent and the salt temperature constants to all single-pass design reports (LP22-8040 only)."
   },
   "pressureDrop": {
     "exponent": 1.42,
@@ -61,9 +65,9 @@
     "maxElementsPerVessel": 8
   },
   "calibration": {
-    "aScale": 1.089,
-    "_notes": "PROVISIONAL / TODO-CONFIRM: membrane permeability A derived from the datasheet (10500 gpd, 225 psi, 2000 mg/L NaCl, 15%) must be multiplied by 1.089 to match Vontron's feed pressures (131.6 / 152.9 / 184.4 psi at fouling 1.0 / 0.85 / 0.7 and 94.7 / 152.9 / 240.3 psi at 3 / 5 / 8 gpm; all within 0.8 psi). The cause is not known (test-condition NDP or Vontron's own constants). Fitted on LP22-8040 only; fouling enters linearly. bScale 1.014 scales the datasheet salt passage B (fitted together with saltCpExponent, kSalt, kSaltLow, saltFluxExponentPer10C and ionPassageRatio to all single-pass design reports: permeate TDS within 3.5% except the 8 gpm point, 10% low).",
-    "bScale": 1.014
+    "aScale": 1.064,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: membrane permeability A derived from the datasheet (10500 gpd, 225 psi, 2000 mg/L NaCl, 15%) must be multiplied by 1.064 to match Vontron's feed pressures (all within 1 psi: fouling 1.0 / 0.85 / 0.7, 3 to 8 gpm, recovery 10 to 25%, 10 / 25 / 35 C). The cause is not known (test-condition NDP or Vontron's own constants). Fitted on LP22-8040 only; fouling enters linearly. bScale 1.016 scales the datasheet salt passage B; aScale, bScale, the polarisation factor (cpf), saltCpExponent, kSalt, kSaltLow and saltFluxExponentPer10C were fitted together to all single-pass design reports (permeate TDS within 4.5%).",
+    "bScale": 1.016
   },
   "summaryFeedPressureOffsetPsi": 3.0,
   "_summaryFeedPressureOffsetPsi": "PROVISIONAL / TODO-CONFIRM: Vontron's summary Feed Pressure is exactly 3.0 psi above the stage 1 feed pressure in all five single-element reports. Whether it changes with elements or stages is unknown.",
@@ -73,6 +77,6 @@
   },
   "interStagePressureDropPsi": 5.0,
   "_interStagePressureDropPsi": "PROVISIONAL / TODO-CONFIRM: pressure lost between the concentrate of one stage and the feed of the next (piping, no booster). Vontron design_15 (2 stages, 1 element each): stage 1 concentrate 74.2 psi, stage 2 feed 69.2 psi. One report only; it may depend on flow or on the back pressures (20 / 0 psi in that report).",
-  "saltCpExponent": 0.6,
-  "_saltCpExponent": "PROVISIONAL / TODO-CONFIRM: the concentration polarisation factor cpf(r) acts on the salt passage as cpf ^ this exponent (1 = the same factor as on the osmotic pressure). Fitted with bScale, kSalt, kSaltLow and saltFluxExponentPer10C to all single-pass design reports: at 25% element recovery and 18 gfd (design_19) Vontron's permeate TDS is only 7% above the 15% value (4.51 vs 4.21 ppm), 14% with exponent 1."
+  "saltCpExponent": 0.43,
+  "_saltCpExponent": "PROVISIONAL / TODO-CONFIRM: the concentration polarisation factor cpf(r, flux) acts on the salt passage as cpf ^ this exponent (1 = the same factor as on the osmotic pressure). Fitted jointly with the other design constants: at 25% element recovery and 18 gfd (design_19) Vontron's permeate TDS is only 7% above the 15% value (4.51 vs 4.21 ppm)."
 }

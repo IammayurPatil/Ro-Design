@@ -62,8 +62,11 @@ def avg_conc_factor(r: float) -> float:
     return math.log(1 / (1 - r)) / r
 
 
-def cpf(r: float) -> float:
-    return math.exp(CFG["cpf"]["coefficient"] * r)
+def cpf(r: float, flux_gfd: float) -> float:
+    """Concentration polarisation factor exp(c * r^n * (flux / ref)^m): grows with the element recovery and, PROVISIONALLY, with the flux
+    (design.json cpf; with n = 1 and m = 0 it is the usual exp(0.7 r))."""
+    c = CFG["cpf"]
+    return math.exp(c["coefficient"] * r ** c["recoveryExponent"] * (max(flux_gfd, 1e-9) / c["fluxRefGfd"]) ** c["fluxExponent"])
 
 
 def pressure_drop(k: float, q_avg: float) -> float:
@@ -92,7 +95,7 @@ def element_constants(model: str) -> dict:
     pi_p = pi_f * (1 - rej)
     q_feed = q_test / r
     dp = pressure_drop(el["dpK"], q_feed - q_test / 2)
-    ndp_test = p_test - dp / 2 - (pi_f * avg_conc_factor(r) * cpf(r) - pi_p)
+    ndp_test = p_test - dp / 2 - (pi_f * avg_conc_factor(r) * cpf(r, el["testFlowGpd"] / el["areaFt2"]) - pi_p)
     if ndp_test <= 0:
         raise EngineError(f"Element {model}: datasheet test conditions give a non-positive NDP.")
     t = tcf(t_test)
@@ -112,10 +115,11 @@ def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp:
     ts = tcf_salt(T)
 
     def state(qp):
-        sf = ts * salt_flux_factor(T, m3h_to_gpd(qp) / el["areaFt2"])
+        flux = m3h_to_gpd(qp) / el["areaFt2"]
+        sf = ts * salt_flux_factor(T, flux)
         b = {k: el["B"] * ratio.get(k, 1.0) * el["area"] * sf for k in ions_f}
         r = min(max(qp / qf, 0.0), 0.99)
-        caf, beta = avg_conc_factor(r), cpf(r)
+        caf, beta = avg_conc_factor(r), cpf(r, flux)
         qc = qf - qp
         dp = pressure_drop(el["dpK"], (qf + qc) / 2)
         cp = {k: (b[k] * c * caf * beta ** CFG["saltCpExponent"] / (qp + b[k]) if qp > 0 else 0.0) for k, c in ions_f.items()}

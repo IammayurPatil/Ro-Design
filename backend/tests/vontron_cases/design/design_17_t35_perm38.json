@@ -317,7 +317,7 @@
       ]
     }
   },
-  "knownIssue": "The report was made with 38 gpm (a typed 38 instead of 8): flux 136.8 gfd, feed 253 gpm, 850 psi, three design warnings. Vontron's permeate TDS is 6.52 ppm, ours 2.3 (the salt passage grows faster with flux than the fitted power law); feed pressure is 2.5 psi low. Out of range, not fitted. The 8 gpm report at 35 C is still wanted.",
+  "knownIssue": "The report was made with 38 gpm (a typed 38 instead of 8): flux 136.8 gfd, feed 253 gpm, 850 psi, three design warnings. Vontron's permeate TDS is 6.52 ppm, ours 3.2; our feed pressure is 5.4 psi high. Far outside the design limits, not fitted. The correct 35 C / 8 gpm report is design_20 (made at 25% recovery).",
   "observations": [
     "Design warnings: feed flow above the 75 gpm limit, element permeate flow above 7.292 gpm, feed pressure above 600 psi."
   ]
