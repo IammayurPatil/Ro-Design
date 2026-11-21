@@ -309,7 +309,6 @@
       ]
     }
   },
-  "knownIssue": "HCO3 in the permeate: Vontron 0.3 ppm, ours 0.46 (one display step beyond the tolerance). Everything else matches, including the permeate TDS 1.01 ppm. The cold salt-passage coefficient tcf.kSaltLow is fitted to this one report.",
   "observations": [
     "Feed pressure 257.0 psi (stage 254.0 psi), power 4.60 kW, specific energy 15.35 kWh/kgal at 10 C: matched with the existing water-flux factor (kLow 3020)."
   ]

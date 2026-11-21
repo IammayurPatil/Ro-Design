@@ -311,7 +311,6 @@
   },
   "observations": [
     "Same set-up as design_09 with the recovery set to 25%.",
-    "Permeate TDS ratio Vontron / ours: 0.97 at 10% recovery (6 gfd), 1.00 at 15% (9 to 18 gfd), 0.93 at 25% (15 gfd), 1.09 at 15% and 28.8 gfd (design_03): not explained by the concentration polarisation coefficient (a fit moves it to 0.52 with no real gain)."
-  ],
-  "knownIssue": "Permeate TDS 5.42 (Vontron) vs 5.81 (ours): 7% high at 25% element recovery; the HCO3 and concentrate TDS differences follow from it. Pressures, flows and power match."
+    "Permeate TDS now matches (5.55 vs 5.42 ppm) after the salt-side polarisation exponent (saltCpExponent 0.6) was fitted with design_19."
+  ]
 }

@@ -262,3 +262,17 @@ def test_cold_water_report_10c():
     assert r["engineOk"], r["messages"]
     assert abs(r["system"]["permeateTDS"] - 1.01) < 0.06
     assert abs(bar_to_psi(r["system"]["stageFeedPressure"]) - 254.0) < 1.0
+
+
+def test_recovery_25_percent_on_one_element_report():
+    """design_19: 1 element, 25% recovery, feed 20 gpm, permeate 5 gpm, 25 C: stage feed 154.1 psi, 1.68 kW, permeate TDS 4.51 (4.21 at 15%)."""
+    p = make_project(permeate_gpm=5, recovery=25, water=make_water(SC01_WATER, pH=7.6))
+    r = design.calculate(p)
+    assert r["engineOk"], r["messages"]
+    s = r["system"]
+    assert abs(s["feedFlow"] * 4.403 - 20.0) < 0.05  # m3/h -> gpm
+    assert abs(bar_to_psi(s["stageFeedPressure"]) - 154.1) < 1.0
+    assert abs(s["pumpKw"] - 1.68) < 0.03
+    assert abs(s["permeateTDS"] - 4.51) < 0.27
+    base = design.calculate(make_project(permeate_gpm=5, recovery=15, water=make_water(SC01_WATER, pH=7.6)))["system"]["permeateTDS"]
+    assert 1.03 < s["permeateTDS"] / base < 1.12  # Vontron: +7% from 15% to 25% recovery at the same flux

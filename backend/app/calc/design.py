@@ -118,7 +118,7 @@ def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp:
         caf, beta = avg_conc_factor(r), cpf(r)
         qc = qf - qp
         dp = pressure_drop(el["dpK"], (qf + qc) / 2)
-        cp = {k: (b[k] * c * caf * beta / (qp + b[k]) if qp > 0 else 0.0) for k, c in ions_f.items()}
+        cp = {k: (b[k] * c * caf * beta ** CFG["saltCpExponent"] / (qp + b[k]) if qp > 0 else 0.0) for k, c in ions_f.items()}
         pi_p = osmotic_bar(cp, T)
         ndp = pf - dp / 2 - pp - (pi_f * caf * beta - pi_p)
         q_new = el["A"] * el["area"] * t * ff * max(ndp, 0.0)

@@ -313,5 +313,5 @@
       ]
     }
   },
-  "knownIssue": "Permeate TDS 2.89 (Vontron) vs 2.66 (ours): at 8 gpm the element runs above its recommended flux and Vontron's salt passage is about 8% higher than our flux-independent salt passage gives. Only this one high-flux point shows it."
+  "knownIssue": "Permeate TDS 2.89 (Vontron) vs 2.60 (ours): at 8 gpm (28.8 gfd, above the element's rated flux 26.25 gfd) Vontron's salt passage is about 10% higher than our model gives at 25 C. Only this one high-flux 25 C point shows it; at 35 C the flux term (tcf.saltFluxExponentPer10C) covers the same trend."
 }

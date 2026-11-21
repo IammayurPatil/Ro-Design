@@ -148,8 +148,8 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
 - Stage pressure drop 1.2 / 2.6 / 5.0 psi at 3 / 5 / 8 gpm gives an exponent of 1.42 (the spec's 1.75 is too high).
 - The summary Feed Pressure is exactly 3.0 psi above the stage feed pressure in all reports (it may change with more elements or stages).
 - Power = feed flow x stage feed pressure / (36 x 0.8): Vontron uses 80% pump efficiency although the box is unchecked.
-- The permeate ion table needs a per-ion passage (SO4 0.21, Ca 0.67, Mg 0.81, Cl 0.88, Na 1.22, HCO3 1.39, K 2.0, NO3 4.5, SiO2 0.42).
-- Permeate TDS at 8 gpm (flux above the element's rated 26.25 gfd) is 8% higher than our flux-independent salt passage gives.
+- The permeate ion table needs a per-ion passage (`ionPassageRatio`; refitted to all reports: SO4 0.183, Ca 0.66, Mg 0.73, Cl 0.82, Na 1.21, HCO3 1.42, K 2.05, NO3 5.9, SiO2 0.39).
+- Permeate TDS at 8 gpm (flux above the element's rated 26.25 gfd) is about 10% higher than our model gives (still a known issue).
 - Vontron warns when an element's permeate flow exceeds its rated flow (7.292 gpm = 10500 gpd) for the "RO Permeate SDI < 1" water type.
 - "Ion Exchange Softening: Yes" in the first two PDFs and "No" later: it shows whether that option is selected on the Scaling tab.
 - Several elements per vessel (`design_04_elem2`, `design_05_elem4`) and two vessels (`design_06_vessels2`) already match with the same constants:
@@ -159,7 +159,9 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
   exponent 1.42-1.53), so the constants were left alone. The pressure drop per element inside a vessel is not smooth in Vontron's reports
   (first element 2.1 to 3.1 psi); only the vessel total is matched.
 - Recovery (`design_09_recovery10`, `design_10_recovery25`, both run on 2 vessels x 1 element, feed 33.327 gpm): stage feed pressure within
-  0.5 psi, element flows and power match. Permeate TDS is 3% high at 10% and 7% high at 25% element recovery. In Vontron, typing the
+  0.5 psi, element flows and power match. Permeate TDS was 3% high at 10% and 7% high at 25% element recovery; `design_19_recovery25_1x1`
+  (25% on one element at 18 gfd: 4.51 vs 4.21 ppm at 15%) showed the same, so the concentration polarisation acts on the salt passage with the
+  exponent 0.6 (`design.json` saltCpExponent) and all three now match within 3%. In Vontron, typing the
   Recovery keeps the feed flow and recalculates the permeate flow (and shows a warning to return to the Scaling tab); our Design page
   keeps the permeate flow and changes the feed flow instead.
 - Temperature, pump efficiency and back pressure (`design_13_pump70`, `design_14_back20`; both were run at 35 C): stage feed pressure within
@@ -174,8 +176,8 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
   constant at 25 C (76 ppm x gfd at 3, 5 gpm) but not at 35 C: 119 at 10.8 gfd, 148 at 18 gfd, and 892 at 136.8 gfd. Above 25 C the salt
   passage B is therefore multiplied by (flux / 18 gfd) ^ (0.34 x (T - 25) / 10) (`design.json` tcf.saltFluxExponentPer10C, one fit to the
   35 C reports at 7.9, 9.9, 10.8 and 18 gfd), with coefficients kSalt 6030 (25 C and above) and kSaltLow 8120 (below 25 C, fitted to the one
-  10 C report). With these the permeate TDS is within 3.5% of Vontron on every captured 35 C and 10 C point; the 25 C points are
-  unchanged (within 3%, except 25% recovery +7% and 8 gpm -8%). The temperature scaling of the exponent is a guess (only 35 C is known), there is no data at 15, 20 or
+  10 C report). With these the permeate TDS is within 3.5% of Vontron on every captured 35 C and 10 C point and within 3% at 25 C except
+  8 gpm (-10%). The constants were refitted together after `design_19` (see the Recovery paragraph above). The temperature scaling of the exponent is a guess (only 35 C is known), there is no data at 15, 20 or
   45 C, and HCO3 in the permeate at 10 C is 0.46 ppm against Vontron's 0.3. The 38 gpm report (`design_17`, a typed 38 instead of 8 gpm:
   136.8 gfd, 253 gpm feed, three design warnings) is outside the design limits and not fitted: Vontron 6.52 ppm, ours 2.2. A repeat at 35 C
   and 8 gpm is still wanted. The repeat `design_02b` (25 C, 3 gpm) shows flux 10.8, so the 11.8 in `design_02` was stale; `design_16` shows

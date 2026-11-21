@@ -90,8 +90,8 @@ a provisional value is tagged `# TODO-CONFIRM`.
 | 9 | pH adjustment (acid) logic | `scaling.json` → `phAdjust` |
 | 10 | Ion exchange softening logic | `scaling.json` → `softening` |
 | 11 | Dashboard LSI amber band (0.2 below threshold) | `scaling.json` → `trafficLight.lsiAmberBand` |
-| 12 | The design engine: TCF, osmotic pressure, CPF, pressure drop (exponent 1.42 fitted), `calibration.aScale` 1.089 and `bScale` 0.989 (fitted to Vontron reports), salt-passage temperature coefficients `tcf.kSalt` 6030 / `kSaltLow` 8120 and a flux term above 25 C (`saltFluxExponentPer10C` 0.34), inter-stage loss 5 psi, summary pressure +3 psi, default pump efficiency 80% | `design.json` |
-| 13 | Per-ion passage ratios (fitted to three 1-decimal Vontron permeate tables; trace ions still 1.0) | `design.json` → `ionPassageRatio` |
+| 12 | The design engine: TCF, osmotic pressure, CPF, pressure drop (exponent 1.42 fitted), `calibration.aScale` 1.089 and `bScale` 1.014 (fitted to Vontron reports), salt-passage temperature coefficients `tcf.kSalt` 6250 / `kSaltLow` 8020, a flux term above 25 C (`saltFluxExponentPer10C` 0.37) and a salt-side polarisation exponent `saltCpExponent` 0.6, inter-stage loss 5 psi, summary pressure +3 psi, default pump efficiency 80% | `design.json` |
+| 13 | Per-ion passage ratios (fitted to the 1-decimal Vontron permeate tables of all single-pass reports; trace ions still 1.0) | `design.json` → `ionPassageRatio` |
 | 14 | Element datasheets: the 37 Vontron models have flow, rejection, area; only LP22-8040 has test conditions and a fitted `dpK` | `elements.json` |
 | 15 | Design limits per water type (only the element permeate limit for "RO Permeate SDI < 1" is confirmed) | `water_types.json` |
 | 16 | Booster pressure (currently 0), "Intake on both ends" (not modelled) | `calc/design.py` |
@@ -105,16 +105,16 @@ Behaviours **inferred from the golden data** (config flags, default on):
 
 ## Design engine status
 The confirmed formulas (feed / concentrate flow, flux in gfd and LMH) always run. The pressure /
-permeate-quality simulation runs for **LP22-8040** with constants fitted to five Vontron design reports
+permeate-quality simulation runs for **LP22-8040** with constants fitted to the Vontron design reports
 (`backend/tests/vontron_cases/design/`; 1 to 4 elements per vessel, 1 and 2 vessels, 3 / 5 / 8 gpm, fouling
-1.0 / 0.85 / 0.7): stage feed pressure within 0.8 psi, element flows within 0.02 gpm, permeate TDS within 3%
-(8 gpm: 8%), pump power within 1%. Every other element
+1.0 / 0.85 / 0.7): stage feed pressure within 0.8 psi, element flows within 0.02 gpm, permeate TDS within 3.5%
+(8 gpm: 10%), pump power within 1%. Every other element
 model still shows the flows and flux plus a clear error that lists the missing fields (test pressure,
 NaCl, recovery and `dpK` = bar per (m³/h)^1.42 of average element flow in `elements.json`). Captured so far: 1 to 4
 elements per vessel, 1 and 2 vessels, two stages, recovery 10 to 25%, 10, 25 and 35 C, back pressure, pump efficiency 70%.
 **Not modelled:** pass 2 as Vontron does it (own recovery, flow, temperature and fouling per pass, three recirculation
 loops); the model has one recovery and temperature for all passes. Permeate TDS is within 3.5% at 10 and 35 C
-(8 to 18 gfd) and within 3% at 25 C except 25% recovery (+7%) and 8 gpm (-8%); far above the rated flux at 35 C it is not
+(8 to 18 gfd) and within 3% at 25 C (recovery 10 to 25%) except 8 gpm (10% low); far above the rated flux at 35 C it is not
 fitted; 15, 20 and 45 C have no capture. Other
 waters and recycle have no capture yet. See
 `backend/tests/vontron_cases/README.md`, section 6, for how to add a captured case.
