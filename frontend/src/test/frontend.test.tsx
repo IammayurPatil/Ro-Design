@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { api } from '../api/client'
 import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
+import Report, { reportCellText } from '../pages/Report'
 import { defaultProject, isStale, normalizeProject, signature, useProjectStore } from '../store/projectStore'
-import type { IonConstants, IonKey } from '../types'
+import type { IonConstants, IonKey, ReportModel } from '../types'
 import { fileName, fmt } from '../utils/format'
 import { flowFromDisplay, flowToDisplay, fromMgL, toMgL } from '../utils/units'
 
@@ -105,5 +107,52 @@ describe('components', () => {
     fireEvent.change(inputs[0], { target: { value: '200' } })
     fireEvent.blur(inputs[0])
     expect(onChange).toHaveBeenCalledWith('Na', 91.74)
+  })
+})
+
+describe('report page', () => {
+  const table = (head: string[], rows: ReportModel['passes'][0]['stages']['rows']) => ({ head, rows })
+  const model: ReportModel = {
+    project: { name: 'RO_1T_H', date: '16-11-2026', designedBy: 'Untitled', company: 'Untitled' },
+    units: { flow: 'gpm', pressure: 'psi', tds: 'ppm' },
+    passes: [{
+      pass: 1,
+      summary: [
+        { label: 'Feed Flow to Stage 1', value: { v: 33.34, dp: 1 }, unit: 'gpm' },
+        { label: 'Permeate Flow', value: { v: 5.004, dp: 1 }, unit: 'gpm' },
+        { label: 'Feed TDS', value: { v: 813.05, dp: 1 }, unit: 'ppm' },
+      ],
+      array: null,
+      stages: table(['Stage', 'Model'], [['1-1', 'LP22-8040']]),
+      ions: table(['Ions', 'Raw Water'], [['Na', { v: 129.2, dp: 1 }]]),
+      elements: table(['Element', 'Recovery'], [['1-1', { v: 0.15, dp: 2 }]]),
+    }],
+    errors: [],
+    warnings: { passCount: 1, solubility: ['CaCO3 Saturation limits  exceeded'], design: [] },
+    scaling: { head: ['', 'Feed'], rows: [['pH', { v: 7.6, dp: 2 }]], caption: 'No chemicals added, recovery 70%, temperature 25 °C' },
+  }
+
+  it('prints numeric cells like Vontron (printf rounding)', () => {
+    expect(reportCellText({ v: 813.05, dp: 1 })).toBe('813.0')
+    expect(reportCellText({ v: 0.15, dp: 2 })).toBe('0.15')
+    expect(reportCellText(null)).toBe('')
+    expect(reportCellText('1-1')).toBe('1-1')
+  })
+
+  it('draws the blocks of the report model in Vontron order', async () => {
+    vi.spyOn(api, 'reportData').mockResolvedValue(model)
+    useProjectStore.getState().setConstants({ units: units as never, ions: ionConstants, elements: [], waterTypes: [] })
+    render(<Report />)
+    await screen.findByText('System Summary -- Pass 1') // the report loads from the (mocked) server
+    const headings = screen.getAllByRole('heading', { level: 3 })
+    const names = headings.map((h) => h.textContent)
+    const order = ['Project Information', 'System Summary -- Pass 1', 'Summary of All Stages -- Pass 1', 'Ionic Summary -- Pass 1(ppm)',
+      'Array Details -- Pass 1', '1 Pass RO System Warnings', 'Scaling Calculations']
+    const at = order.map((o) => names.findIndex((n) => n?.startsWith(o)))
+    expect(at.every((i) => i >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    expect(screen.getByText('813.0')).toBeInTheDocument()
+    expect(screen.getByText(/CaCO3 Saturation limits/)).toBeInTheDocument()
+    expect(screen.getByText('16-11-2026')).toBeInTheDocument()
   })
 })

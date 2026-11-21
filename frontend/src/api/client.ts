@@ -1,6 +1,6 @@
 import type {
   Constants, DesignResult, ElementSpec, IonConstants, Message, Project, ScalingInput, ScalingResult,
-  UnitConstants, Water, WaterResult, WaterTypeInfo,
+  ReportModel, UnitConstants, Water, WaterResult, WaterTypeInfo,
 } from '../types'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
@@ -48,6 +48,7 @@ export const api = {
   calculateScaling: (water: Water, scaling: ScalingInput) => request<ScalingResult>('/api/scaling/calculate', { water, scaling }),
   calculateDesign: (project: Project) => request<DesignResult>('/api/design/calculate', stripResults(project)),
   calculateAll: (project: Project) => request<AllResults>('/api/calculate-all', stripResults(project)),
+  reportData: (project: Project) => request<ReportModel>('/api/report/data', stripResults(project)),
   reportPdf: (project: Project) => download('/api/report/pdf', stripResults(project)),
   reportXlsx: (project: Project) => download('/api/report/xlsx', stripResults(project)),
   async constants(): Promise<Constants> {

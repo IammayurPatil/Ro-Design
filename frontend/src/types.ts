@@ -200,3 +200,24 @@ export interface Constants {
   elements: ElementSpec[]
   waterTypes: WaterTypeInfo[]
 }
+
+/** The report in Vontron's block order (from POST /api/report/data). A numeric cell carries the decimals to show. */
+export type ReportCell = string | number | null | { v: number; dp: number }
+export interface ReportTable { head: string[]; rows: ReportCell[][] }
+export interface ReportSummaryItem { label: string; value: ReportCell; unit: string }
+export interface ReportPass {
+  pass: number
+  summary: ReportSummaryItem[]
+  array: ReportTable | null
+  stages: ReportTable
+  ions: ReportTable
+  elements: ReportTable
+}
+export interface ReportModel {
+  project: { name: string; date: string; designedBy: string; company: string }
+  units: { flow: string; pressure: string; tds: string }
+  passes: ReportPass[]
+  errors: string[]
+  warnings: { passCount: number; solubility: string[] | null; design: string[] }
+  scaling: (ReportTable & { caption: string }) | null
+}
