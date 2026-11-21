@@ -309,5 +309,5 @@
       ]
     }
   },
-  "knownIssue": "Average System Flux: Vontron shows 11.8 gfd, permeate / area gives 10.8 (3 gpm x 1440 / 400). Probably another stale Vontron value (the same factor 1.094 appeared in design_01); a repeat report should show 10.8. Everything else matches."
+  "knownIssue": "Average System Flux: Vontron shows 11.8 gfd, permeate / area gives 10.8 (3 gpm x 1440 / 400). A stale Vontron value: the repeat report (design_02b) shows 10.8. Everything else matches."
 }

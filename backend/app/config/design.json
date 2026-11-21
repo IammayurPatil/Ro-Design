@@ -5,8 +5,13 @@
     "kLow": 3020,
     "switchTempC": 25,
     "refTempK": 298.15,
-    "kSalt": 6130,
-    "_kSalt": "PROVISIONAL / TODO-CONFIRM: temperature coefficient of the salt passage B (water flux uses kHigh/kLow). Fitted to ONE temperature: Vontron's permeate TDS 8.25 ppm at 35 C (design_13, design_14) against 4.21 ppm at 25 C; the same coefficient is used below 25 C until a 10 C report exists."
+    "kSalt": 6030,
+    "_kSalt": "PROVISIONAL / TODO-CONFIRM: temperature coefficient of the salt passage B at 25 C and above (water flux uses kHigh/kLow). Fitted with saltFluxExponentPer10C to Vontron's permeate TDS at 35 C: 8.25 ppm at 18 gfd (design_13/14), 11.0 ppm at 10.8 gfd (design_16), 12.7 / 11.9 ppm two-stage (design_15); 4.21 ppm at 25 C.",
+    "kSaltLow": 8120,
+    "_kSaltLow": "PROVISIONAL / TODO-CONFIRM: salt-passage temperature coefficient below 25 C, fitted to ONE report (design_18, 10 C, 18 gfd: permeate TDS 1.01 ppm against 4.21 ppm at 25 C). No data at 15 or 20 C.",
+    "saltFluxExponentPer10C": 0.34,
+    "saltFluxRefGfd": 18.0,
+    "_saltFluxExponentPer10C": "PROVISIONAL / TODO-CONFIRM: above 25 C the salt passage B is multiplied by (flux / saltFluxRefGfd) ^ (exponent * (T - 25) / 10). At 35 C Vontron's permeate TDS times flux is not constant (3 gpm 11.0 ppm, 5 gpm 8.25 ppm, two-stage 12.7 / 11.9 ppm); at 25 C it is. Fitted to 35 C reports with element flux 7.9 to 18 gfd. Does NOT cover the 38 gpm report (136.8 gfd, far outside the design limits). Only 35 C is known, so the scaling of the exponent with temperature is a guess."
   },
   "osmotic": {
     "R": 0.08314

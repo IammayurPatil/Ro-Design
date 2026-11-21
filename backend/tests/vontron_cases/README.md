@@ -165,11 +165,21 @@ What the first reports (`design_01`, `design_01b`, `design_02` to `design_08`, a
 - Temperature, pump efficiency and back pressure (`design_13_pump70`, `design_14_back20`; both were run at 35 C): stage feed pressure within
   0.8 psi at 35 C (the water-flux temperature factor with K = 2640 works), pump power matches with the typed efficiency (70%), back pressure
   adds exactly 1 psi per psi. The permeate TDS rises with temperature much faster than the water flux: 8.25 ppm at 35 C against 4.21 at 25 C
-  for the same flux, a salt-passage coefficient of 6130 (`design.json` tcf.kSalt).
+  for the same flux (see the 35 C and 10 C paragraph below for the final fit).
 - Two stages (`design_15_stage2`, a 2-pass report; the engine input is pass 1 only): the report shows back pressure 20 psi on stage 1 and 0.0
   on stage 2 although "Same Back Pressure for all stages" was ticked, and our element model reproduces both stages' flows with exactly those
   values. Stage 2 feed pressure is 5.0 psi below the stage 1 concentrate pressure (`interStagePressureDropPsi`, one report only). Pressures,
-  flows and power match; the permeate TDS at 35 C and 8 to 10 gfd is 22 to 27% high (the salt passage seems to rise with flux at 35 C).
+  flows and power match; the permeate TDS at 35 C and 8 to 10 gfd was 22 to 27% high before the flux term below was added.
+- 35 C and 10 C (`design_16_t35_perm3`, `design_17_t35_perm38`, `design_18_temp10`, `design_02b_perm3_repeat`): permeate TDS times flux is
+  constant at 25 C (76 ppm x gfd at 3, 5 gpm) but not at 35 C: 119 at 10.8 gfd, 148 at 18 gfd, and 892 at 136.8 gfd. Above 25 C the salt
+  passage B is therefore multiplied by (flux / 18 gfd) ^ (0.34 x (T - 25) / 10) (`design.json` tcf.saltFluxExponentPer10C, one fit to the
+  35 C reports at 7.9, 9.9, 10.8 and 18 gfd), with coefficients kSalt 6030 (25 C and above) and kSaltLow 8120 (below 25 C, fitted to the one
+  10 C report). With these the permeate TDS is within 3.5% of Vontron on every captured 35 C and 10 C point; the 25 C points are
+  unchanged (within 3%, except 25% recovery +7% and 8 gpm -8%). The temperature scaling of the exponent is a guess (only 35 C is known), there is no data at 15, 20 or
+  45 C, and HCO3 in the permeate at 10 C is 0.46 ppm against Vontron's 0.3. The 38 gpm report (`design_17`, a typed 38 instead of 8 gpm:
+  136.8 gfd, 253 gpm feed, three design warnings) is outside the design limits and not fitted: Vontron 6.52 ppm, ours 2.2. A repeat at 35 C
+  and 8 gpm is still wanted. The repeat `design_02b` (25 C, 3 gpm) shows flux 10.8, so the 11.8 in `design_02` was stale; `design_16` shows
+  the same stale 11.8 (10.8 expected).
 - Pass 2 is not modelled: Vontron has its own recovery (85%), permeate, feed temperature and fouling factor per pass, and three recirculation
   loops (pass 1 concentrate to pass 1 feed, pass 2 concentrate to pass 1 feed, pass 2 concentrate to pass 2 feed with a Max button). The pass 1
   summary Feed Pressure is stage + 3.0 psi; the pass 2 summary shows its stage feed pressure only. The 2-pass report prints Power and Specific

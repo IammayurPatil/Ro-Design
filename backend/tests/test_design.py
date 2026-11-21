@@ -233,3 +233,32 @@ def test_two_stages_with_inter_stage_loss_and_stage_back_pressures():
     assert abs(bar_to_psi(st2["feedPressure"]) - 69.2) < 1.0
     assert math.isclose(bar_to_psi(st1["concentratePressure"] - st2["feedPressure"]), 5.0, abs_tol=1e-6)  # inter-stage loss
     assert abs(r["system"]["pumpKw"] - 1.59) < 0.03
+    assert abs(st1["permeateTDS"] - 12.7) < 0.64 and abs(st2["permeateTDS"] - 11.9) < 0.6  # 35 C, flux 7.9 / 9.9 gfd
+
+
+def test_salt_passage_depends_on_flux_above_25c_only():
+    """Permeate TDS x flux is constant at 25 C but grows with flux at 35 C (design_02b, design_01, design_16, design_13)."""
+    def perm_tds(temp, gpm):
+        r = design.calculate(_sc01(feedTempC=temp, permeate_gpm=gpm))
+        assert r["engineOk"], r["messages"]
+        return r["system"]["permeateTDS"]
+
+    assert abs(perm_tds(25, 3) - 6.98) < 0.35 and abs(perm_tds(25, 5) - 4.21) < 0.21   # 25 C: 6.98 / 4.21 ppm
+    assert abs(perm_tds(35, 3) - 11.0) < 0.55 and abs(perm_tds(35, 5) - 8.25) < 0.42   # 35 C: 11.0 / 8.25 ppm
+    assert perm_tds(35, 3) * 3 < perm_tds(35, 5) * 5                                  # TDS x flux rises with flux at 35 C
+    assert abs(perm_tds(25, 3) * 3 - perm_tds(25, 5) * 5) < 0.06 * perm_tds(25, 5) * 5  # and is constant at 25 C
+
+
+def test_salt_flux_factor_is_neutral_at_or_below_25c_and_at_the_reference_flux():
+    ref = design.CFG["tcf"]["saltFluxRefGfd"]
+    assert design.salt_flux_factor(25, 5) == design.salt_flux_factor(10, 50) == 1.0
+    assert math.isclose(design.salt_flux_factor(35, ref), 1.0)
+    assert design.salt_flux_factor(35, 2 * ref) > 1 > design.salt_flux_factor(35, ref / 2)
+
+
+def test_cold_water_report_10c():
+    """design_18: 1 element, 5 gpm, 10 C: permeate TDS 1.01 (4.21 at 25 C), stage feed pressure 254.0 psi."""
+    r = design.calculate(_sc01(feedTempC=10))
+    assert r["engineOk"], r["messages"]
+    assert abs(r["system"]["permeateTDS"] - 1.01) < 0.06
+    assert abs(bar_to_psi(r["system"]["stageFeedPressure"]) - 254.0) < 1.0

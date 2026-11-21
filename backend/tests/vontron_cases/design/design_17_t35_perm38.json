@@ -1,0 +1,324 @@
+{
+  "case": "design_17_t35_perm38",
+  "title": "35 C, permeate typed as 38 gpm instead of 8 gpm (flux 136.8 gfd): far outside the design limits",
+  "source": "design_17_t35_perm38.pdf",
+  "capturedOn": "2026-11-21",
+  "input": {
+    "water": {
+      "inputUnit": "mg/L",
+      "specifyIndividualSolutes": true,
+      "tdsInput": null,
+      "temperatureC": 25,
+      "pH": 7.6,
+      "waterType": "RO Permeate SDI < 1",
+      "ions": {
+        "Na": 129.2,
+        "Ca": 75.0,
+        "Mg": 28.0,
+        "K": 6.0,
+        "Ba": 0.05,
+        "Sr": 1.0,
+        "NH4": 0.0,
+        "B": 0.0,
+        "Cl": 180.0,
+        "CO3": 0.0,
+        "HCO3": 260.0,
+        "F": 0.8,
+        "NO3": 5.0,
+        "SO4": 110.0,
+        "SiO2": 18.0
+      }
+    },
+    "scaling": {
+      "recoveryPct": 75.0,
+      "temperatureC": 25,
+      "option": "none"
+    },
+    "design": {
+      "unitSet": "gpm_psi",
+      "recoveryPct": 15.0,
+      "permeateFlow": 8.6298,
+      "feedTempC": 35.0,
+      "foulingFactor": 0.85,
+      "passes": [
+        {
+          "stages": [
+            {
+              "vessels": 1,
+              "elementsPerVessel": 1,
+              "elementModel": "LP22-8040",
+              "backPressure": 0.0
+            }
+          ],
+          "sameElementInPass": true,
+          "sameBackPressure": true
+        }
+      ],
+      "pumpEfficiencyEnabled": false,
+      "pumpEfficiencyPct": 80,
+      "intakeBothEnds": false,
+      "frontEndPct": 50,
+      "recycle": {
+        "enabled": false,
+        "flow": 0
+      }
+    }
+  },
+  "vontron": {
+    "units": {
+      "flow": "gpm",
+      "pressure": "psi",
+      "tds": "ppm"
+    },
+    "passes": [
+      {
+        "pass": 1,
+        "summary": {
+          "feedFlowStage1": 253.3,
+          "permeateFlow": 38.0,
+          "rawWaterFlow": 253.3,
+          "recoveryPct": 15.0,
+          "feedPressure": 853.4,
+          "feedTempC": 35.0,
+          "feedTDS": 813.0,
+          "numberOfElements": 1,
+          "totalActiveArea": 400.0,
+          "averageSystemFlux": 136.8,
+          "foulingFactor": 0.85,
+          "waterType": "RO Permeate SDI < 1",
+          "power": 117.16,
+          "specificEnergy": 51.39,
+          "chemDose": 0.0,
+          "ionExchangeSoftening": "No",
+          "array": 1,
+          "elementsModel": "LP22-8040",
+          "pvCount": 1,
+          "elementsPerPV": 1,
+          "boostPumpPressure": "N/A",
+          "permeateBackPressure": 0.0
+        },
+        "stageConfig": [
+          {
+            "array": 1,
+            "model": "LP22-8040",
+            "pv": 1,
+            "elementsPerPV": 1,
+            "boostPumpPressure": "N/A",
+            "permeateBackPressure": 0.0
+          }
+        ],
+        "stages": [
+          {
+            "id": "1-1",
+            "Model": "LP22-8040",
+            "#PV": 1,
+            "#Elem": 1,
+            "FeedFlow": 253.3,
+            "FeedPress": 850.4,
+            "ConcFlow": 215.3,
+            "ConcPress": 804.8,
+            "PermFlow": 38.0,
+            "PermTDS": 6.5
+          }
+        ],
+        "ions": {
+          "Na": {
+            "Raw Water": 129.2,
+            "Adjusted Water": 129.2,
+            "Concentrate": 151.8,
+            "Back-end Permeate": 1.2
+          },
+          "Ca": {
+            "Raw Water": 75.0,
+            "Adjusted Water": 75.0,
+            "Concentrate": 88.2,
+            "Back-end Permeate": 0.4
+          },
+          "Mg": {
+            "Raw Water": 28.0,
+            "Adjusted Water": 28.0,
+            "Concentrate": 32.9,
+            "Back-end Permeate": 0.2
+          },
+          "K": {
+            "Raw Water": 6.0,
+            "Adjusted Water": 6.0,
+            "Concentrate": 7.0,
+            "Back-end Permeate": 0.1
+          },
+          "Ba": {
+            "Raw Water": 0.1,
+            "Adjusted Water": 0.1,
+            "Concentrate": 0.1,
+            "Back-end Permeate": 0.0
+          },
+          "Sr": {
+            "Raw Water": 1.0,
+            "Adjusted Water": 1.0,
+            "Concentrate": 1.2,
+            "Back-end Permeate": 0.0
+          },
+          "NH4": {
+            "Raw Water": 0.0,
+            "Adjusted Water": 0.0,
+            "Concentrate": 0.0,
+            "Back-end Permeate": 0.0
+          },
+          "Cl": {
+            "Raw Water": 180.0,
+            "Adjusted Water": 180.0,
+            "Concentrate": 211.6,
+            "Back-end Permeate": 1.1
+          },
+          "CO3": {
+            "Raw Water": 0.0,
+            "Adjusted Water": 0.0,
+            "Concentrate": 0.0,
+            "Back-end Permeate": 0.0
+          },
+          "HCO3": {
+            "Raw Water": 260.0,
+            "Adjusted Water": 260.0,
+            "Concentrate": 305.3,
+            "Back-end Permeate": 3.1
+          },
+          "F": {
+            "Raw Water": 0.8,
+            "Adjusted Water": 0.8,
+            "Concentrate": 0.9,
+            "Back-end Permeate": 0.0
+          },
+          "NO3": {
+            "Raw Water": 5.0,
+            "Adjusted Water": 5.0,
+            "Concentrate": 5.8,
+            "Back-end Permeate": 0.2
+          },
+          "SO4": {
+            "Raw Water": 110.0,
+            "Adjusted Water": 110.0,
+            "Concentrate": 129.4,
+            "Back-end Permeate": 0.2
+          },
+          "SiO2": {
+            "Raw Water": 18.0,
+            "Adjusted Water": 18.0,
+            "Concentrate": 21.2,
+            "Back-end Permeate": 0.0
+          },
+          "CO2": {
+            "Raw Water": 13.0,
+            "Adjusted Water": 13.0,
+            "Concentrate": 13.0,
+            "Back-end Permeate": 13.0
+          },
+          "Boron": {
+            "Raw Water": 0.0,
+            "Adjusted Water": 0.0,
+            "Concentrate": 0.0,
+            "Back-end Permeate": 0.0
+          },
+          "TDS": {
+            "Raw Water": 813.0,
+            "Adjusted Water": 813.0,
+            "Concentrate": 955.4,
+            "Back-end Permeate": 6.5
+          }
+        },
+        "elements": [
+          {
+            "id": "1-1",
+            "Recovery": 0.15,
+            "PermFlow": 37.99,
+            "PermTDS": 6.52,
+            "FeedFlow": 253.33,
+            "FeedTDS": 813.05,
+            "FeedPressure": 850.41
+          }
+        ]
+      }
+    ],
+    "warnings": {
+      "solubility": [
+        "CaCO3",
+        "BaSO4",
+        "CaF2"
+      ],
+      "design": [
+        "1 stage Warnings:",
+        "Warning:The feed flow rate is greater than the recommended maximum feed flow. Please change your system design",
+        "to reduce feed flow rates. (Limit: 75.000gpm¡£",
+        "Warning:Maximum recommended element permeate flow rate has been exceeded. Please change your system design",
+        "to reduce the element permeate flows. (Limit: 7.292gpm ¡£",
+        "Warning:Maximum recommended feed pressure has been exceeded. Please change your system design to reduce the",
+        "feed pressure. (Limit: 600.000psi)¡£"
+      ]
+    },
+    "scaling": {
+      "pH": [
+        7.6,
+        7.6,
+        8.2
+      ],
+      "TDS": [
+        813.05,
+        813.05,
+        3252.2
+      ],
+      "HCO3": [
+        260.0,
+        260.0,
+        1040.0
+      ],
+      "CO3": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "CO2": [
+        13.03,
+        13.03,
+        13.03
+      ],
+      "LSI": [
+        0.31,
+        0.31,
+        2.06
+      ],
+      "SDSI": [
+        0.39,
+        0.39,
+        1.96
+      ],
+      "CaSO4": [
+        1.98,
+        1.98,
+        16.87
+      ],
+      "BaSO4": [
+        172.56,
+        172.56,
+        868.96
+      ],
+      "SrSO4": [
+        2.13,
+        2.13,
+        15.43
+      ],
+      "CaF2": [
+        5.57,
+        5.57,
+        183.54
+      ],
+      "SiO2": [
+        14.14,
+        14.14,
+        46.86
+      ]
+    }
+  },
+  "knownIssue": "The report was made with 38 gpm (a typed 38 instead of 8): flux 136.8 gfd, feed 253 gpm, 850 psi, three design warnings. Vontron's permeate TDS is 6.52 ppm, ours 2.2 (the salt passage grows faster with flux than the fitted power law); feed pressure is 2.5 psi low. Out of range, not fitted. The 8 gpm report at 35 C is still wanted.",
+  "observations": [
+    "Design warnings: feed flow above the 75 gpm limit, element permeate flow above 7.292 gpm, feed pressure above 600 psi."
+  ]
+}

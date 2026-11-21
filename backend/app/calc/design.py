@@ -36,9 +36,19 @@ def tcf(T: float) -> float:
 
 
 def tcf_salt(T: float) -> float:
-    """Temperature factor of the salt passage (PROVISIONAL: fitted at 35 C only, see design.json tcf.kSalt)."""
+    """Temperature factor of the salt passage B (PROVISIONAL, see design.json tcf.kSalt / kSaltLow)."""
     c = CFG["tcf"]
-    return math.exp(c["kSalt"] * (1 / c["refTempK"] - 1 / (T + 273.15)))
+    k = c["kSalt"] if T >= c["switchTempC"] else c["kSaltLow"]
+    return math.exp(k * (1 / c["refTempK"] - 1 / (T + 273.15)))
+
+
+def salt_flux_factor(T: float, flux_gfd: float) -> float:
+    """Above 25 C Vontron's salt passage grows with the element flux (PROVISIONAL, see design.json tcf.saltFluxExponentPer10C).
+    Equal to 1 at 25 C and below, and at the reference flux."""
+    c = CFG["tcf"]
+    if T <= c["switchTempC"]:
+        return 1.0
+    return (max(flux_gfd, 1e-9) / c["saltFluxRefGfd"]) ** (c["saltFluxExponentPer10C"] * (T - c["switchTempC"]) / 10.0)
 
 
 def osmotic_bar(ions: dict, T: float) -> float:
@@ -100,9 +110,10 @@ def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp:
     ratio = CFG["ionPassageRatio"]
     pi_f = osmotic_bar(ions_f, T)
     ts = tcf_salt(T)
-    b = {k: el["B"] * ratio.get(k, 1.0) * el["area"] * ts for k in ions_f}
 
     def state(qp):
+        sf = ts * salt_flux_factor(T, m3h_to_gpd(qp) / el["areaFt2"])
+        b = {k: el["B"] * ratio.get(k, 1.0) * el["area"] * sf for k in ions_f}
         r = min(max(qp / qf, 0.0), 0.99)
         caf, beta = avg_conc_factor(r), cpf(r)
         qc = qf - qp
