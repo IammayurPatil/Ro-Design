@@ -7,9 +7,8 @@ Internal units: m3/h, bar, mg/L, C, m2.
 import copy
 import math
 
-from scipy.optimize import brentq
-
 from app.calc import scaling as scaling_calc
+from app.calc.solvers import brentq
 from app.calc.units import (UNITS, bar_to_psi, ft2_to_m2, gfd_to_lmh, m3h_to_gpd, m3h_to_gpm,
                             psi_to_bar)
 from app.calc.water import IONS, ORDER, compute_tds, effective_ions
