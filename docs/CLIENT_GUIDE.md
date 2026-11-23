@@ -1,0 +1,94 @@
+RO DESIGN - HOW TO RUN IT ON YOUR COMPUTER
+==========================================
+
+RO Design calculates water analysis, scaling and an RO system design, and prints a report.
+It runs completely on your own computer. Nothing is installed, nothing is sent over the internet.
+
+
+WHAT YOU NEED
+-------------
+- A Windows 10 or Windows 11 computer (64-bit).
+- A browser: Chrome, Edge or Firefox.
+- About 250 MB of free disk space.
+- No internet connection, no administrator rights, no Python and no other software.
+
+
+START IT (every time)
+---------------------
+1. First time only: unzip the file you received. Right-click it, choose "Extract All...", and extract to a folder
+   such as Documents\RO-Design. Do not run the program from inside the zip file.
+2. Open the folder and double-click  "Start RO Design.bat".
+3. A black window opens and, a moment later, your browser opens the program.
+   If the browser does not open, type the address shown in the black window (usually  http://127.0.0.1:8010 )
+   into your browser.
+4. Leave the black window open while you work.
+
+STOP IT
+-------
+Close the black window (or click in it and press Ctrl+C). The page in the browser then stops calculating.
+
+
+HOW TO USE IT
+-------------
+Work through the tabs from left to right:
+
+  Water Analysis  ->  Scaling  ->  Design System  ->  Dashboard  ->  Report
+
+1. Water Analysis: enter the ions of your feed water, the pH and the temperature.
+2. Scaling: choose the recovery and see the scaling indices and warnings.
+3. Design System: choose the element, vessels, stages and the flows, then press Calculation.
+4. Dashboard: a summary of results and warnings.
+5. Report: download the report as a PDF or an Excel file.
+
+
+SAVE YOUR WORK - IMPORTANT
+--------------------------
+The program keeps your current project in the browser. That is convenient, but it is not a backup:
+- it belongs to this browser on this computer,
+- it belongs to the address (a different port number, for example :8011, shows an empty project),
+- clearing the browser data deletes it.
+
+So, regularly click  "Save project (.json)"  at the top of the page and keep the file.
+Later, click  "Open project (.json)"  to continue where you stopped.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+"Windows protected your PC" (blue window) the first time:
+    The program is new to Windows and is not code-signed. Click "More info", then "Run anyway".
+
+An antivirus program blocks or deletes the program:
+    Programs packaged like this are sometimes flagged by mistake. Add the RO-Design folder to the antivirus
+    exceptions, extract the zip again, and tell us if it keeps happening.
+
+The browser shows "This site can't be reached" or the page says "Cannot reach the calculation server":
+    The black window was closed. Start the program again with "Start RO Design.bat".
+
+The black window says another program already uses the port:
+    Nothing to do: the program picks the next free port and prints the address to use. Open that address.
+    (Your last project appears only at the address where you saved it, so use "Open project (.json)".)
+
+After you replaced the program with a newer version the page looks old or odd:
+    Press Ctrl+F5 in the browser.
+
+The black window shows "RO Design could not start":
+    Send us a screenshot of the window.
+
+
+UPDATING
+--------
+Delete the old folder, unzip the new version in its place. Project files (.json) you saved stay valid.
+
+
+GOOD TO KNOW ABOUT THE RESULTS
+------------------------------
+- Water Analysis and Scaling reproduce Vontron RO Design Software 6.1.
+- The Design System calculation (pressures, permeate quality, energy) is based on measured Vontron reports and has
+  been checked for the LP22-8040 element only. For other elements the program shows which datasheet values are
+  still missing instead of guessing.
+- The program listens on your own computer only (address 127.0.0.1). Other computers on your network cannot open it.
+
+
+SUPPORT
+-------
+[Add your contact details here before you send this file.]

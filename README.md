@@ -3,13 +3,24 @@
 A web app that reproduces the calculations of **Vontron RO Design Software Ver 6.1**:
 water analysis, scaling indices and an RO system design.
 
-- **Backend:** Python 3.11+ / FastAPI / Pydantic v2 / scipy. **All calculations run here.**
+- **Backend:** Python 3.11+ / FastAPI / Pydantic v2 (no scipy / numpy: the root finder is a local copy of Brent's method). **All calculations run here.**
 - **Frontend:** React 18 + TypeScript + Vite, React Router, Zustand (persisted to localStorage),
   Tailwind CSS (small shadcn-style components in `src/components/ui`), Recharts.
 - **No database.** The current project lives in the browser (localStorage). Projects are saved and
   opened as `.json` files. `results` in the file is only a cache and is always recalculated on load.
 - Internal units: **mg/L, °C, m³/h, bar**. Other units are converted for display only.
 - TDS is **always recomputed from the ions** (Vontron's stale-TDS bug is not replicated).
+
+## Guides
+- **Developer guide** (`docs/DEVELOPER_GUIDE.md`): set up, run, test, and build the protected release.
+- **Client guide** (`docs/CLIENT_GUIDE.md`): how the client starts and uses the program; it is shipped inside the release.
+
+## Share it with a client (protected local build)
+```bash
+python release/build_release.py        # -> dist/RO-Design-<version>-windows.zip
+```
+The zip holds a compiled program (no Python source, constants compiled in, no tests or Vontron reports) that serves the page
+and the API on 127.0.0.1 only. The client needs no Python or Node. See the developer guide for what this does and does not protect.
 
 ## Run it
 
@@ -36,7 +47,7 @@ If port 8010 is taken, start the backend on another port and set
 
 ## Tests
 ```bash
-cd backend  && python -m pytest        # golden tests + engine + API + reports (112 pass, 29 expected failures)
+cd backend  && python -m pytest        # golden tests + engine + API + reports + local mode (147 pass, 30 expected failures)
 cd frontend && npm test                # Vitest + React Testing Library (13 tests)
 cd frontend && npm run typecheck
 ```
