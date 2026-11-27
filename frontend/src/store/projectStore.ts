@@ -6,7 +6,7 @@ import type {
 } from '../types'
 import { ION_KEYS } from '../types'
 
-export const DEFAULT_ELEMENT = 'LP22-8040'
+export const DEFAULT_ELEMENT = 'LX-8040-BW-HR'
 
 export function defaultStage(model = DEFAULT_ELEMENT): Stage {
   return { vessels: 1, elementsPerVessel: 1, elementModel: model, backPressure: 0 }

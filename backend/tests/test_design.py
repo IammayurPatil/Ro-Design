@@ -296,3 +296,14 @@ def test_polarisation_factor_defaults_to_the_usual_form_when_neutral(monkeypatch
     monkeypatch.setitem(design.CFG["cpf"], "coefficient", 0.7)
     assert math.isclose(design.cpf(0.25, 5.0), math.exp(0.7 * 0.25))
     assert math.isclose(design.cpf(0.25, 50.0), math.exp(0.7 * 0.25))
+
+
+def test_lx_sw_le_boron_rejection_follows_the_element_datasheet():
+    """LX-8040-SW-LE lists 92% boron rejection: permeate boron must be far above the salt-like passage (PROVISIONAL engine)."""
+    w = make_water(ions={"Na": 10800, "Ca": 410, "Mg": 1290, "K": 400, "Cl": 19400, "SO4": 2710, "HCO3": 140, "B": 4.5},
+                   waterType="Seawater (Conventional) SDI<5", pH=8.0)
+    p = make_project(permeate_gpm=120 / GPM, recovery=40, model="LX-8040-SW-LE", water=w)
+    p["design"]["passes"][0]["stages"][0].update(vessels=20, elementsPerVessel=7)
+    s = design.calculate(p)["system"]
+    assert s["feedPressure"] == pytest.approx(57.1, abs=1.0)
+    assert 0.3 < s["permeateIons"]["B"] < 1.5          # roughly 75-92% rejection of 4.5 mg/L

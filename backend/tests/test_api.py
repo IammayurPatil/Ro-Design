@@ -40,7 +40,7 @@ def test_scaling_and_design():
 
 def test_reference_endpoints():
     models = [e["model"] for e in client.get("/api/elements").json()]
-    assert len(models) == 37 and models[0] == "XLP12-8040"  # Vontron's "Select Membrane Elements" list, in its order
+    assert len(models) == 44 and models[0] == "XLP12-8040" and models[-1] == "LX-8040-SW-HR PLUS"  # Vontron's 37-element list in its order, then the 7 LX elements
     assert "LP22-8040" in models
     assert len(client.get("/api/water-types").json()) == 9
     assert client.get("/api/config/ions").json()["ions"]["Na"]["eqWt"] == 23.0

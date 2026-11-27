@@ -101,8 +101,11 @@ def element_constants(model: str) -> dict:
     # m3/h per m2 per bar, at 25 C. aScale (design.json, PROVISIONAL) makes the datasheet-derived A match Vontron's pressures
     A = q_test / (area * ndp_test) / t * CFG["calibration"]["aScale"]
     B = q_test * (1 - rej) / (rej * area) / tcf_salt(t_test) * CFG["calibration"]["bScale"]   # m3/h per m2, at 25 C (bScale: design.json, PROVISIONAL)
+    # Element-specific boron passage relative to the salt passage (datasheet boron rejection; None = use the generic ratio).
+    rb = el.get("boronRejectionPct")
+    boron_ratio = ((1 - rb / 100.0) / (rb / 100.0)) / ((1 - rej) / rej) if rb else None
     return {"model": model, "area": area, "areaFt2": el["areaFt2"], "A": A, "B": B, "dpK": el["dpK"],
-            "raw": el}
+            "boronRatio": boron_ratio, "raw": el}
 
 
 def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp: float, ff: float) -> dict:
@@ -116,7 +119,8 @@ def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp:
     def state(qp):
         flux = m3h_to_gpd(qp) / el["areaFt2"]
         sf = ts * salt_flux_factor(T, flux)
-        b = {k: el["B"] * ratio.get(k, 1.0) * el["area"] * sf for k in ions_f}
+        b = {k: el["B"] * (el["boronRatio"] if k == "B" and el.get("boronRatio") else ratio.get(k, 1.0)) * el["area"] * sf
+             for k in ions_f}
         r = min(max(qp / qf, 0.0), 0.99)
         caf, beta = avg_conc_factor(r), cpf(r, flux)
         qc = qf - qp

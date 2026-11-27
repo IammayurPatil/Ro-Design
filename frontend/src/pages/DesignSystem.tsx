@@ -45,7 +45,9 @@ export default function DesignSystem() {
   const pres = (bar: number | null | undefined) => fmt(pressureToDisplay(U, bar, pu), 2, '—')
   const totalElements = d.passes.reduce((a, p) => a + p.stages.reduce((b, s) => b + s.vessels * s.elementsPerVessel, 0), 0)
   const sys = result?.system
-  const elementOptions = constants!.elements.map((e) => ({ value: e.model, label: e.model }))
+  // Only these two LX elements are offered for now (one BW, one SW). Add a model name here to offer more; all models stay in the backend.
+  const OFFERED_ELEMENTS = ['LX-8040-BW-HR', 'LX-8040-SW-LE']
+  const elementOptions = constants!.elements.filter((e) => OFFERED_ELEMENTS.includes(e.model)).map((e) => ({ value: e.model, label: e.model }))
   const messages: Message[] = [...(error ? [{ level: 'error' as const, text: error }] : []), ...(result?.messages ?? [])]
   const flowDp = fu === 'gpd' || fu === 'm3/d' ? 1 : 3
 

@@ -65,7 +65,7 @@ describe('project store', () => {
     const p = normalizeProject({ water: { pH: 7.6, ions: { Na: 150 } }, design: { recoveryPct: 50 }, results: { water: { tds: 1 } } })
     expect(p.water.ions.Na).toBe(150)
     expect(p.water.ions.Ca).toBe(0)
-    expect(p.design.passes[0].stages[0].elementModel).toBe('LP22-8040')
+    expect(p.design.passes[0].stages[0].elementModel).toBe('LX-8040-BW-HR')
     expect(p.results.water).toBeNull()
   })
   it('rejects files that are not projects', () => {
@@ -81,7 +81,7 @@ describe('project store', () => {
     expect(p.water.pH).toBe(8.1)
     expect(p.water.ions.Na).toBe(10760)
     expect(p.scaling.recoveryPct).toBe(30)
-    expect(p.design.passes[0].stages[0].elementModel).toBe('LP22-8040')
+    expect(p.design.passes[0].stages[0].elementModel).toBe('LX-8040-BW-HR')
   })
   it('persists to localStorage', () => {
     useProjectStore.getState().setWater({ pH: 8.1 })
