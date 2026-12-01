@@ -28,31 +28,48 @@ class EngineError(Exception):
 
 
 # ---- physics helpers (TODO-CONFIRM: all provisional) ----------------------------------------
-def tcf(T: float) -> float:
-    c = CFG["tcf"]
+def element_cfg(el_raw: dict) -> dict:
+    """Calibration set of an element: the brackish fit, or that fit with the seawater overrides (design.json seawaterProfile)
+    for elements tested at seawater salinity."""
+    prof = CFG.get("seawaterProfile")
+    if not prof or (el_raw.get("testNaClMgL") or 0) < prof["minTestNaClMgL"]:
+        return CFG
+    merged = dict(CFG)
+    for k, v in prof["overrides"].items():
+        merged[k] = {**CFG[k], **v} if isinstance(v, dict) else v
+    return merged
+
+
+def tcf(T: float, cfg: dict = CFG) -> float:
+    c = cfg["tcf"]
     k = c["kHigh"] if T >= c["switchTempC"] else c["kLow"]
     return math.exp(k * (1 / c["refTempK"] - 1 / (T + 273.15)))
 
 
-def tcf_salt(T: float) -> float:
+def tcf_salt(T: float, cfg: dict = CFG) -> float:
     """Temperature factor of the salt passage B (PROVISIONAL, see design.json tcf.kSalt / kSaltLow)."""
-    c = CFG["tcf"]
+    c = cfg["tcf"]
     k = c["kSalt"] if T >= c["switchTempC"] else c["kSaltLow"]
     return math.exp(k * (1 / c["refTempK"] - 1 / (T + 273.15)))
 
 
-def salt_flux_factor(T: float, flux_gfd: float) -> float:
+def salt_flux_factor(T: float, flux_gfd: float, cfg: dict = CFG) -> float:
     """Above 25 C Vontron's salt passage grows with the element flux (PROVISIONAL, see design.json tcf.saltFluxExponentPer10C).
     Equal to 1 at 25 C and below, and at the reference flux."""
-    c = CFG["tcf"]
+    c = cfg["tcf"]
     if T <= c["switchTempC"]:
-        return 1.0
+        # Below 25 C the brackish fit has no flux dependence; the seawater set may add one (tcf.saltFluxDropLowPer10C > 0: the salt passage
+        # falls with flux when cold, PROVISIONAL).
+        d = c.get("saltFluxDropLowPer10C", 0.0)
+        if not d:
+            return 1.0
+        return (max(flux_gfd, 1e-9) / c["saltFluxRefGfd"]) ** (-d * (c["switchTempC"] - T) / 10.0)
     return (max(flux_gfd, 1e-9) / c["saltFluxRefGfd"]) ** (c["saltFluxExponentPer10C"] * (T - c["switchTempC"]) / 10.0)
 
 
-def osmotic_bar(ions: dict, T: float) -> float:
+def osmotic_bar(ions: dict, T: float, cfg: dict = CFG) -> float:
     total_molarity = sum(v / (IONS[k]["molWt"] * 1000.0) for k, v in ions.items() if k in IONS)
-    return CFG["osmotic"]["R"] * (T + 273.15) * total_molarity
+    return cfg["osmotic"]["R"] * (T + 273.15) * total_molarity
 
 
 def avg_conc_factor(r: float) -> float:
@@ -61,15 +78,15 @@ def avg_conc_factor(r: float) -> float:
     return math.log(1 / (1 - r)) / r
 
 
-def cpf(r: float, flux_gfd: float) -> float:
+def cpf(r: float, flux_gfd: float, cfg: dict = CFG) -> float:
     """Concentration polarisation factor exp(c * r^n * (flux / ref)^m): grows with the element recovery and, PROVISIONALLY, with the flux
     (design.json cpf; with n = 1 and m = 0 it is the usual exp(0.7 r))."""
-    c = CFG["cpf"]
+    c = cfg["cpf"]
     return math.exp(c["coefficient"] * r ** c["recoveryExponent"] * (max(flux_gfd, 1e-9) / c["fluxRefGfd"]) ** c["fluxExponent"])
 
 
-def pressure_drop(k: float, q_avg: float) -> float:
-    return k * q_avg ** CFG["pressureDrop"]["exponent"]
+def pressure_drop(k: float, q_avg: float, cfg: dict = CFG) -> float:
+    return k * q_avg ** cfg["pressureDrop"]["exponent"]
 
 
 # ---- element model ----------------------------------------------------------------------------
@@ -82,6 +99,7 @@ def element_constants(model: str) -> dict:
         raise EngineError(
             f"Element {model} is missing datasheet values: {', '.join(missing)}. "
             "Fill them in backend/app/config/elements.json to run the pressure calculation.")
+    cfg = element_cfg(el)
     area = ft2_to_m2(el["areaFt2"])
     q_test = el["testFlowGpd"] / UNITS["gpmToGpd"] * UNITS["gpmToM3h"]
     p_test = psi_to_bar(el["testPressurePsi"])
@@ -90,43 +108,44 @@ def element_constants(model: str) -> dict:
     t_test = el["testTempC"]
     split = ION_CFG["tdsOnlyMode"]["split"]
     feed = {k: el["testNaClMgL"] * f for k, f in split.items()}
-    pi_f = osmotic_bar(feed, t_test)
+    pi_f = osmotic_bar(feed, t_test, cfg)
     pi_p = pi_f * (1 - rej)
     q_feed = q_test / r
-    dp = pressure_drop(el["dpK"], q_feed - q_test / 2)
-    ndp_test = p_test - dp / 2 - (pi_f * avg_conc_factor(r) * cpf(r, el["testFlowGpd"] / el["areaFt2"]) - pi_p)
+    dp = pressure_drop(el["dpK"], q_feed - q_test / 2, cfg)
+    ndp_test = p_test - dp / 2 - (pi_f * avg_conc_factor(r) * cpf(r, el["testFlowGpd"] / el["areaFt2"], cfg) - pi_p)
     if ndp_test <= 0:
         raise EngineError(f"Element {model}: datasheet test conditions give a non-positive NDP.")
-    t = tcf(t_test)
+    t = tcf(t_test, cfg)
     # m3/h per m2 per bar, at 25 C. aScale (design.json, PROVISIONAL) makes the datasheet-derived A match Vontron's pressures
-    A = q_test / (area * ndp_test) / t * CFG["calibration"]["aScale"]
-    B = q_test * (1 - rej) / (rej * area) / tcf_salt(t_test) * CFG["calibration"]["bScale"]   # m3/h per m2, at 25 C (bScale: design.json, PROVISIONAL)
+    A = q_test / (area * ndp_test) / t * cfg["calibration"]["aScale"]
+    B = q_test * (1 - rej) / (rej * area) / tcf_salt(t_test, cfg) * cfg["calibration"]["bScale"]   # m3/h per m2, at 25 C (bScale: design.json, PROVISIONAL)
     # Element-specific boron passage relative to the salt passage (datasheet boron rejection; None = use the generic ratio).
     rb = el.get("boronRejectionPct")
     boron_ratio = ((1 - rb / 100.0) / (rb / 100.0)) / ((1 - rej) / rej) if rb else None
     return {"model": model, "area": area, "areaFt2": el["areaFt2"], "A": A, "B": B, "dpK": el["dpK"],
-            "boronRatio": boron_ratio, "raw": el}
+            "boronRatio": boron_ratio, "cfg": cfg, "raw": el}
 
 
 def simulate_element(el: dict, qf: float, pf: float, ions_f: dict, T: float, pp: float, ff: float) -> dict:
     """One element. Iterates until the permeate flow is stable."""
     s = CFG["solver"]
-    t = tcf(T)
-    ratio = CFG["ionPassageRatio"]
-    pi_f = osmotic_bar(ions_f, T)
-    ts = tcf_salt(T)
+    cfg = el["cfg"]
+    t = tcf(T, cfg)
+    ratio = cfg["ionPassageRatio"]
+    pi_f = osmotic_bar(ions_f, T, cfg)
+    ts = tcf_salt(T, cfg)
 
     def state(qp):
         flux = m3h_to_gpd(qp) / el["areaFt2"]
-        sf = ts * salt_flux_factor(T, flux)
+        sf = ts * salt_flux_factor(T, flux, cfg)
         b = {k: el["B"] * (el["boronRatio"] if k == "B" and el.get("boronRatio") else ratio.get(k, 1.0)) * el["area"] * sf
              for k in ions_f}
         r = min(max(qp / qf, 0.0), 0.99)
-        caf, beta = avg_conc_factor(r), cpf(r, flux)
+        caf, beta = avg_conc_factor(r), cpf(r, flux, cfg)
         qc = qf - qp
-        dp = pressure_drop(el["dpK"], (qf + qc) / 2)
-        cp = {k: (b[k] * c * caf * beta ** CFG["saltCpExponent"] / (qp + b[k]) if qp > 0 else 0.0) for k, c in ions_f.items()}
-        pi_p = osmotic_bar(cp, T)
+        dp = pressure_drop(el["dpK"], (qf + qc) / 2, cfg)
+        cp = {k: (b[k] * c * caf * beta ** cfg["saltCpExponent"] / (qp + b[k]) if qp > 0 else 0.0) for k, c in ions_f.items()}
+        pi_p = osmotic_bar(cp, T, cfg)
         ndp = pf - dp / 2 - pp - (pi_f * caf * beta - pi_p)
         q_new = el["A"] * el["area"] * t * ff * max(ndp, 0.0)
         return q_new, dict(r=r, beta=beta, dp=dp, cp=cp, ndp=ndp, pi_f=pi_f, pi_p=pi_p, caf=caf)

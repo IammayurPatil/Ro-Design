@@ -305,5 +305,5 @@ def test_lx_sw_le_boron_rejection_follows_the_element_datasheet():
     p = make_project(permeate_gpm=120 / GPM, recovery=40, model="LX-8040-SW-LE", water=w)
     p["design"]["passes"][0]["stages"][0].update(vessels=20, elementsPerVessel=7)
     s = design.calculate(p)["system"]
-    assert s["feedPressure"] == pytest.approx(57.1, abs=1.0)
+    assert s["feedPressure"] == pytest.approx(58.0, abs=1.0)  # seawater calibration (design.json seawaterProfile, PROVISIONAL)
     assert 0.3 < s["permeateIons"]["B"] < 1.5          # roughly 75-92% rejection of 4.5 mg/L

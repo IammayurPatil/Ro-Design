@@ -69,6 +69,43 @@
     "_notes": "PROVISIONAL / TODO-CONFIRM: membrane permeability A derived from the datasheet (10500 gpd, 225 psi, 2000 mg/L NaCl, 15%) must be multiplied by 1.064 to match Vontron's feed pressures (all within 1 psi: fouling 1.0 / 0.85 / 0.7, 3 to 8 gpm, recovery 10 to 25%, 10 / 25 / 35 C). The cause is not known (test-condition NDP or Vontron's own constants). Fitted on LP22-8040 only; fouling enters linearly. bScale 1.016 scales the datasheet salt passage B; aScale, bScale, the polarisation factor (cpf), saltCpExponent, kSalt, kSaltLow and saltFluxExponentPer10C were fitted together to all single-pass design reports (permeate TDS within 4.5%).",
     "bScale": 1.016
   },
+  "seawaterProfile": {
+    "minTestNaClMgL": 10000,
+    "_notes": "PROVISIONAL / TODO-CONFIRM: calibration for elements tested at seawater salinity (datasheet test NaCl >= minTestNaClMgL); every other element keeps the brackish fit above. Overrides are merged over the brackish values. Fitted jointly to twelve Vontron design reports, design_sw_01 to 08, 10 to 12 and 14 (SW8040LE-400, one stage, 1 to 7 elements, 3.3 to 28 gpm, 8 to 50% recovery, 10 / 25 / 35 C; the seawater of sc_17; test conditions of the element ASSUMED, not from a datasheet). design_sw_09 and design_sw_13 were NOT used in the fit and are the held-out checks. Fit quality: stage feed pressure within 14 psi (2%) in every case, permeate TDS within 5%, main permeate ions within about 10% (HCO3 up to 30%, Ca up to 13%; at 10 C the trace ions K, HCO3, SO4 and boron are off by 20 to 80%). tcf.saltFluxDropLowPer10C is a seawater-only addition: below 25 C the salt passage falls with flux (the brackish fit has no such term); it is fitted to the two 10 C reports. Limits of the fit: only two cases at 10 C and one at 35 C; no data at 15 or 20 C, at other fouling factors, or with two stages; kHigh and kLow sit at their physical bounds (3600 / 4200), so the model structure is not exact for Vontron seawater. Cases 10 and 11 run at 25% recovery per element, above Vontron's own 13% limit for seawater. Boron: ionPassageRatio.B is the Vontron SW element's boron passage relative to its salt passage; an element with a datasheet boronRejectionPct uses that instead.",
+    "overrides": {
+      "calibration": {
+        "aScale": 0.9939,
+        "bScale": 1.0307
+      },
+      "tcf": {
+        "kHigh": 3600,
+        "kLow": 4200,
+        "kSalt": 4962,
+        "kSaltLow": 6105,
+        "saltFluxExponentPer10C": 0.2342,
+        "saltFluxDropLowPer10C": 0.7579
+      },
+      "cpf": {
+        "coefficient": 0.595,
+        "recoveryExponent": 0.3179,
+        "fluxExponent": 0.76
+      },
+      "saltCpExponent": 0.5008,
+      "osmotic": {
+        "R": 0.08065
+      },
+      "ionPassageRatio": {
+        "Na": 0.8457,
+        "Cl": 0.7764,
+        "Ca": 0.2008,
+        "Mg": 0.2039,
+        "K": 1.0724,
+        "HCO3": 1.4219,
+        "SO4": 0.0816,
+        "B": 38.0
+      }
+    }
+  },
   "summaryFeedPressureOffsetPsi": 3.0,
   "_summaryFeedPressureOffsetPsi": "PROVISIONAL / TODO-CONFIRM: Vontron's summary Feed Pressure is exactly 3.0 psi above the stage 1 feed pressure in all five single-element reports. Whether it changes with elements or stages is unknown.",
   "pump": {

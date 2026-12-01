@@ -151,14 +151,15 @@
     "testRejectionPct": 99.7,
     "size": "8040",
     "spacer": "28",
-    "testPressurePsi": null,
-    "testNaClMgL": null,
-    "testRecoveryPct": null,
+    "testPressurePsi": 225,
+    "testNaClMgL": 2000,
+    "testRecoveryPct": 15,
     "testTempC": 25,
-    "maxPressurePsi": null,
-    "maxFeedGpm": null,
+    "maxPressurePsi": 600,
+    "maxFeedGpm": 75,
     "minConcGpm": null,
-    "dpK": null
+    "dpK": 0.0111,
+    "_notes": "PROVISIONAL (TODO-CONFIRM): test conditions (225 psi, 2000 mg/L NaCl, 15%), max pressure 600 psi, max feed 75 gpm and dpK are those of LP22-8040, NOT read from a Vontron datasheet for this element. With them the engine reproduces the three Vontron reports design_22 to design_24 (1 to 2 elements, 8 and 5 gpm, 25 and 15 C) within 0.7 psi and 0.3 ppm permeate TDS."
   },
   {
     "model": "LP22-8040-440",
@@ -359,14 +360,15 @@
     "testRejectionPct": 99.8,
     "size": "8040",
     "spacer": "34",
-    "testPressurePsi": null,
-    "testNaClMgL": null,
-    "testRecoveryPct": null,
+    "testPressurePsi": 800,
+    "testNaClMgL": 32000,
+    "testRecoveryPct": 8,
     "testTempC": 25,
-    "maxPressurePsi": null,
-    "maxFeedGpm": null,
+    "maxPressurePsi": 1200,
+    "maxFeedGpm": 62,
     "minConcGpm": null,
-    "dpK": null
+    "dpK": 0.01054,
+    "_notes": "PROVISIONAL (TODO-CONFIRM): test pressure / NaCl / recovery (800 psi, 32000 mg/L, 8%) are the usual seawater test conditions, NOT read from a Vontron datasheet yet. Max pressure 1200 psi and max feed 62 gpm are the limits Vontron prints in its design warnings (design_sw_*). dpK 0.01054 is fitted to the design_sw_* reports (PROVISIONAL)."
   },
   {
     "model": "SW8040LE-440",

@@ -32,3 +32,17 @@ def test_report_parser_matches_saved_case(pdf, case):
     assert case.exists(), f"{case.name} was not generated from {pdf.name}"
     saved = json.loads(case.read_bytes().decode("utf-8"))["vontron"]
     assert parse_report(pdf) == saved
+
+
+@pytest.mark.parametrize("path", [p for p in load_cases() if p.stem.startswith("design_sw_")], ids=lambda p: p.stem)
+def test_seawater_cases_within_fit_tolerance(path):
+    """The seawater calibration (design.json seawaterProfile, PROVISIONAL) must stay within what it was fitted to:
+    stage feed pressure within 15 psi and stage permeate TDS within 6% of the captured Vontron report."""
+    from app.calc.units import bar_to_psi
+    from vontron_compare_design import run_engine
+
+    cap = json.loads(path.read_bytes().decode("utf-8"))
+    stage = run_engine(cap)["passes"][0]["stages"][0]
+    vont = cap["vontron"]["passes"][0]["stages"][0]
+    assert abs(bar_to_psi(stage["feedPressure"]) - vont["FeedPress"]) <= 15.0
+    assert abs(stage["permeateTDS"] / vont["PermTDS"] - 1) <= 0.06
