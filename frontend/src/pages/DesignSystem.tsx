@@ -155,7 +155,8 @@ export default function DesignSystem() {
         </Card>
 
         <Card title="System configuration">
-          <ConfigDiagram design={d} />
+          <ConfigDiagram design={d} result={result} stale={!!stale} units={U}
+            feedTds={(!stale && result?.system.feedTDS) || project.results.water?.tds || null} />
           <div className="mt-4 flex items-center gap-3">
             <Button onClick={() => run()} disabled={busy}>{busy ? 'Calculating…' : 'Calculation'}</Button>
             {stale && <span className="text-sm text-danger">Inputs changed since the last calculation.</span>}

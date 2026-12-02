@@ -120,7 +120,7 @@ function Warnings({ model }: { model: ReportModel }) {
 export default function Report() {
   const { project, signatures, constants } = useProjectStore()
   const [dlError, setDlError] = useState<string | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [model, setModel] = useState<ReportModel | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
   const recalc = useAction(recalculateAll)
@@ -139,32 +139,29 @@ export default function Report() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputKey])
 
-  const download = async (kind: 'pdf' | 'xlsx') => {
-    setBusy(kind)
+  const downloadPdf = async () => {
+    setBusy(true)
     setDlError(null)
     try {
-      const blob = kind === 'pdf' ? await api.reportPdf(project) : await api.reportXlsx(project)
-      saveBlob(blob, fileName(info.name, info.date, kind))
+      saveBlob(await api.reportPdf(project), fileName(info.name, info.date, 'pdf'))
     } catch (e) {
       setDlError((e as Error).message)
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => download('pdf')} disabled={!!busy}>{busy === 'pdf' ? 'Preparing…' : 'Download PDF'}</Button>
-        <Button onClick={() => download('xlsx')} disabled={!!busy}>{busy === 'xlsx' ? 'Preparing…' : 'Download Excel'}</Button>
-        <Button variant="secondary" onClick={downloadProjectJson}>Download project JSON</Button>
+        <Button onClick={downloadPdf} disabled={busy}>{busy ? 'Preparing…' : 'Download PDF'}</Button>
         {stale && (
           <>
             <Badge tone="danger">Charts out of date</Badge>
             <Button variant="secondary" onClick={() => recalc.run()} disabled={recalc.busy}>Recalculate all</Button>
           </>
         )}
-        <span className="text-xs text-muted">The PDF and Excel files are always calculated fresh from the current inputs.</span>
+        <span className="text-xs text-muted">The PDF is always calculated fresh from the current inputs.</span>
       </div>
       {(dlError || recalc.error || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || recalc.error || modelError)! }]} />}
 

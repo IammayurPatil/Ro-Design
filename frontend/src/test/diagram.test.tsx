@@ -1,0 +1,404 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { ConfigDiagram } from '../components/ConfigDiagram'
+import { pathD } from '../components/diagram/parts'
+import { G, PORT, buildScene, gaugeFraction } from '../components/diagram/scene'
+import type { Formatters, Scene } from '../components/diagram/scene'
+import { defaultProject } from '../store/projectStore'
+import type { DesignInput, DesignResult, Stage } from '../types'
+
+const fmt: Formatters = {
+  flow: (v) => (v === null || v === undefined ? '—' : v.toFixed(2)),
+  flowUnit: 'm³/h',
+  pressure: (v) => (v === null || v === undefined ? '—' : v.toFixed(1)),
+  pressureUnit: 'bar',
+  tds: (v) => (v === null || v === undefined ? '—' : v.toFixed(0)),
+  percent: (v) => (v === null || v === undefined ? '—' : v.toFixed(2)),
+}
+const units = {
+  gpmToM3h: 0.2271247, gpmToGpd: 1440, m3hToM3d: 24, barToPsi: 14.5038, ft2ToM2: 0.0929, gfdToLmh: 1.698,
+  unitSets: {
+    gpd_psi: { flow: 'gpd', pressure: 'psi' }, gpm_psi: { flow: 'gpm', pressure: 'psi' },
+    m3h_bar: { flow: 'm3/h', pressure: 'bar' }, m3d_bar: { flow: 'm3/d', pressure: 'bar' },
+  },
+} as never
+
+const stage = (vessels: number, elementsPerVessel: number, backPressure = 0): Stage => ({ vessels, elementsPerVessel, elementModel: 'LX-8040-SW-LE', backPressure })
+const design = (passes: Stage[][], over: Partial<DesignInput> = {}): DesignInput => ({
+  ...defaultProject().design,
+  recoveryPct: 40,
+  permeateFlow: 20,
+  passes: passes.map((stages) => ({ stages, sameElementInPass: true, sameBackPressure: true })),
+  ...over,
+})
+
+/** A calculation result with plausible numbers; flows add up like the server's. */
+function resultFor(d: DesignInput, opt: { booster?: number; flowScale?: number } = {}): DesignResult {
+  const R = d.recoveryPct / 100
+  const k = opt.flowScale ?? 1
+  const targets = d.passes.map((_, i) => d.permeateFlow / R ** (d.passes.length - 1 - i))
+  const passes = d.passes.map((p, pi) => {
+    const feed = (targets[pi] / R) * k
+    const totalEl = p.stages.reduce((s, st) => s + st.vessels * st.elementsPerVessel, 0)
+    let carry = feed
+    const stages = p.stages.map((st, si) => {
+      const perm = (targets[pi] * k * st.vessels * st.elementsPerVessel) / totalEl
+      const conc = carry - perm
+      const out = {
+        stage: si + 1, vessels: st.vessels, elementsPerVessel: st.elementsPerVessel, elementModel: st.elementModel, backPressure: st.backPressure,
+        boosterPressure: si > 0 ? opt.booster ?? 0 : 0, feedFlow: carry, permeateFlow: perm, concentrateFlow: conc,
+        feedPressure: 55 - si, concentratePressure: 54 - si, permeateTDS: 200 + si * 100, concentrateTDS: 60000 + si * 5000, elements: [],
+      }
+      carry = conc
+      return out
+    })
+    return { pass: pi + 1, feedFlow: feed, permeateFlow: targets[pi] * k, feedPressure: 55, stages }
+  })
+  return {
+    system: {
+      feedFlow: passes[0].feedFlow, permeateFlow: d.permeateFlow, concentrateFlow: passes[0].feedFlow - d.permeateFlow, recoveryPct: d.recoveryPct,
+      totalElements: 14, fluxGfd: 12, fluxLmh: 20, feedPressure: 55, pumpKw: 10, specificEnergy: 3, feedTDS: 35000, permeateTDS: 200, concentrateTDS: 60000,
+      recycleFlow: 0, feedIons: null, permeateIons: null, concentrateIons: null,
+    },
+    passes, messages: [], engineOk: true,
+  } as DesignResult
+}
+
+const build = (d: DesignInput, over: { result?: DesignResult | null; stale?: boolean } = {}): Scene =>
+  buildScene({ design: d, result: over.result ?? null, stale: over.stale ?? true, feedTds: 35000, fmt })
+const pipe = (s: Scene, id: string) => s.pipes.find((p) => p.id === id)!
+const cardValue = (s: Scene, id: string, label: string) => s.cards.find((c) => c.id === id)!.rows.find((r) => r.label === label)!.value
+
+describe('diagram layout follows the design', () => {
+  it('draws a bank per stage, a pump per pass and the cards that go with them', () => {
+    const one = build(design([[stage(5, 7), stage(2, 7)]]))
+    expect(one.banks.map((b) => b.header)).toEqual(['5 PV × 7 ME', '2 PV × 7 ME'])
+    expect(one.pumps.map((p) => p.label)).toEqual(['P-101'])
+    expect(one.cards.map((c) => c.id)).toEqual(['src1', 'conc1', 'product'])
+    expect(one.cards.map((c) => c.title)).toEqual(['RAW WATER FEED', 'FINAL CONCENTRATE', 'PRODUCT WATER'])
+    expect(one.pills.map((p) => p.text)).toEqual(['PASS 1'])
+
+    const two = build(design([[stage(4, 7), stage(2, 7)], [stage(2, 6)]]))
+    expect(two.banks).toHaveLength(3)
+    expect(two.pumps.map((p) => p.label)).toEqual(['P-101', 'P-201'])
+    expect(two.cards.map((c) => c.title)).toEqual(['RAW WATER FEED', 'PASS 1 CONCENTRATE', 'PASS 1 PERMEATE', 'PASS 2 CONCENTRATE', 'PRODUCT WATER'])
+    expect(two.pills.map((p) => p.text)).toEqual(['PASS 1', 'PASS 2'])
+    expect(two.height).toBeGreaterThan(one.height)
+  })
+
+  it('draws at most 8 vessel rows but keeps the real vessel count in the label', () => {
+    const s = build(design([[stage(24, 8)]]))
+    expect(s.banks[0].rows).toBe(8)
+    expect(s.banks[0].rowTops).toHaveLength(8)
+    expect(s.banks[0].header).toBe('24 PV × 8 ME')
+    expect(s.banks[0].title).toContain('8 of 24 vessels are drawn')
+  })
+
+  it('never draws a vessel shorter than five elements, and longer vessels are wider', () => {
+    const w = (el: number) => build(design([[stage(2, el)]])).banks[0].vesselW
+    expect(w(1)).toBe(w(5))
+    expect(w(8)).toBeGreaterThan(w(5))
+  })
+
+  it('stays inside its canvas with no overlapping cards or banks, whatever the design', () => {
+    const designs = [
+      design([[stage(1, 1)]]),
+      design([[stage(8, 8), stage(8, 8), stage(8, 8)]]),
+      design([[stage(5, 7), stage(2, 7)]], { recycle: { enabled: true, flow: 5 } }),
+      design([[stage(6, 7), stage(3, 7)], [stage(3, 7), stage(1, 7)]], { recycle: { enabled: true, flow: 5 } }),
+      design([[stage(5, 7, 1), stage(2, 7, 1)]]),
+    ]
+    for (const d of designs) {
+      const s = build(d, { result: resultFor(d, { booster: 4 }), stale: false })
+      const boxes = [
+        ...s.cards.map((c) => ({ id: c.id, x: c.x, y: c.y, w: c.w, h: c.h })),
+        ...s.banks.map((b) => ({ id: b.id, x: b.x, y: b.y - 4, w: b.w, h: b.h + 8 })),
+      ]
+      for (const b of boxes) {
+        expect(b.x).toBeGreaterThanOrEqual(0)
+        expect(b.y).toBeGreaterThanOrEqual(0)
+        expect(b.x + b.w).toBeLessThanOrEqual(s.width)
+        expect(b.y + b.h).toBeLessThanOrEqual(s.height)
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i]
+          const b = boxes[j]
+          const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+          expect(overlap, `${a.id} overlaps ${b.id}`).toBe(false)
+        }
+      }
+      for (const p of s.pipes) for (const pt of p.pts) {
+        expect(pt.x).toBeGreaterThanOrEqual(0)
+        expect(pt.x).toBeLessThanOrEqual(s.width)
+        expect(pt.y).toBeGreaterThanOrEqual(0)
+        expect(pt.y).toBeLessThanOrEqual(s.height)
+      }
+    }
+  })
+
+  it('connects the cards to the pipes', () => {
+    const s = build(design([[stage(5, 7), stage(2, 7)]]))
+    const ends = s.pipes.flatMap((p) => [p.pts[0], p.pts[p.pts.length - 1]])
+    const has = (x: number, y: number) => ends.some((e) => Math.abs(e.x - x) < 0.01 && Math.abs(e.y - y) < 0.01)
+    const src = s.cards.find((c) => c.id === 'src1')!
+    expect(has(src.x + src.w, src.y + PORT)).toBe(true)
+    for (const id of ['conc1', 'product']) {
+      const c = s.cards.find((x) => x.id === id)!
+      expect(has(c.x, c.y + PORT), id).toBe(true)
+    }
+    // and the first bank is fed at the middle of its left manifold
+    const b = s.banks[0]
+    expect(has(b.x, b.y + b.h / 2)).toBe(true)
+  })
+
+  it('sends the permeate of pass 1 back to the feed card of pass 2', () => {
+    const s = build(design([[stage(4, 7)], [stage(2, 6)]]))
+    const src2 = s.cards.find((c) => c.id === 'src2')!
+    const ret = s.pipes.find((p) => p.id === 'perm1')!
+    const end = ret.pts[ret.pts.length - 1]
+    expect(end.x).toBeCloseTo(src2.x + src2.w / 2)
+    expect(end.y).toBeCloseTo(src2.y)
+    expect(ret.kind).toBe('permeate')
+  })
+})
+
+describe('diagram flows', () => {
+  it('works the flows out from the inputs before there is a calculation', () => {
+    const s = build(design([[stage(5, 7), stage(2, 7)]]))
+    expect(cardValue(s, 'src1', 'FLOW')).toBe('50.00') // 20 / 0.40
+    expect(cardValue(s, 'conc1', 'FLOW')).toBe('30.00')
+    expect(cardValue(s, 'product', 'FLOW')).toBe('20.00')
+    expect(cardValue(s, 'product', 'RECOVERY')).toBe('40.00')
+    // pressures and TDS need a calculation
+    expect(cardValue(s, 'product', 'TDS')).toBe('—')
+    expect(s.gauges.find((g) => g.id === 'pi1-1')!.text).toBe('—')
+  })
+
+  it('uses the same recovery in every pass, like the server', () => {
+    const s = build(design([[stage(4, 7)], [stage(2, 6)]]))
+    expect(cardValue(s, 'src1', 'FLOW')).toBe('125.00') // 20 / 0.4 / 0.4
+    expect(cardValue(s, 'src2', 'FLOW')).toBe('50.00')
+    expect(cardValue(s, 'product', 'FLOW')).toBe('20.00')
+  })
+
+  it('shows the calculated pressures and TDS once there is a current result', () => {
+    const d = design([[stage(5, 7), stage(2, 7)]])
+    const s = build(d, { result: resultFor(d), stale: false })
+    expect(s.gauges.find((g) => g.id === 'pi1-1')!.text).toBe('55.0 bar')
+    expect(s.gauges.find((g) => g.id === 'pi1-2')!.text).toBe('54.0 bar')
+    expect(cardValue(s, 'src1', 'TDS')).toBe('35000')
+    expect(cardValue(s, 'conc1', 'TDS')).toBe('65000')
+    expect(cardValue(s, 'product', 'TDS')).not.toBe('—')
+  })
+
+  it("takes the server's flows only while they describe the current inputs", () => {
+    const d = design([[stage(5, 7), stage(2, 7)]])
+    const r = resultFor(d, { flowScale: 2 }) // the server says twice the flow
+    const fresh = build(d, { result: r, stale: false })
+    const stale = build(d, { result: r, stale: true })
+    expect(pipe(fresh, 'feed1').flow).toBeCloseTo(100)
+    expect(pipe(stale, 'feed1').flow).toBeCloseTo(50)
+  })
+
+  it('ignores a result whose shape no longer matches the design', () => {
+    const before = design([[stage(5, 7)]])
+    const after = design([[stage(5, 7), stage(2, 7)]])
+    const s = build(after, { result: resultFor(before), stale: false })
+    expect(s.gauges.find((g) => g.id === 'pi1-1')!.text).toBe('—')
+    expect(s.banks).toHaveLength(2)
+  })
+
+  it('moves faster where more water flows, and not at all where none does', () => {
+    const s = build(design([[stage(5, 7), stage(2, 7)]]))
+    const feed = pipe(s, 'feed1')
+    const permeate = pipe(s, 'perm1-drop2')
+    expect(feed.flow).toBeGreaterThan(permeate.flow)
+    expect(feed.speed).toBeGreaterThan(permeate.speed)
+    expect(feed.width).toBeGreaterThan(permeate.width)
+    expect(s.pumps[0].spin).toBeGreaterThan(0)
+
+    const idle = build(design([[stage(5, 7)]], { recoveryPct: 0 }))
+    expect(idle.idle).toBe(true)
+    expect(idle.pipes.every((p) => p.flow === 0 && p.speed === 0)).toBe(true)
+    expect(idle.pumps[0].spin).toBe(0)
+    expect(idle.banks[0].speed).toBe(0)
+    expect(cardValue(idle, 'src1', 'FLOW')).toBe('—')
+  })
+
+  it('treats a recovery of 100 % or more, or no permeate flow, as nothing flowing', () => {
+    expect(build(design([[stage(2, 4)]], { recoveryPct: 100 })).idle).toBe(true)
+    expect(build(design([[stage(2, 4)]], { permeateFlow: 0 })).idle).toBe(true)
+    expect(build(design([[stage(2, 4)]])).idle).toBe(false)
+  })
+
+  it('collects the permeate of every stage into one header', () => {
+    const d = design([[stage(5, 7), stage(2, 7)]])
+    const s = build(d, { result: resultFor(d), stale: false })
+    const first = pipe(s, 'perm1-1')
+    const second = pipe(s, 'perm1-drop2')
+    const header = pipe(s, 'perm1-h2')
+    expect(header.flow).toBeCloseTo(first.flow + second.flow)
+    expect(header.flow).toBeCloseTo(20)
+  })
+})
+
+describe('diagram options', () => {
+  it('draws booster pumps only where the calculation reports booster pressure', () => {
+    const d = design([[stage(5, 7), stage(3, 7), stage(2, 7)]])
+    expect(build(d, { result: resultFor(d, { booster: 0 }), stale: false }).pumps.map((p) => p.id)).toEqual(['pump1'])
+    const withBp = build(d, { result: resultFor(d, { booster: 6 }), stale: false })
+    expect(withBp.pumps.map((p) => p.label)).toEqual(['P-101', 'BP-102', 'BP-103'])
+    // room is made for them
+    const without = build(d, { result: resultFor(d, { booster: 0 }), stale: false })
+    expect(withBp.width).toBeGreaterThan(without.width)
+  })
+
+  it('draws the recycle loop only when it is on and has a flow', () => {
+    const base = design([[stage(5, 7), stage(2, 7)]])
+    expect(build(base).pipes.some((p) => p.kind === 'recycle')).toBe(false)
+    expect(build({ ...base, recycle: { enabled: true, flow: 0 } }).pipes.some((p) => p.kind === 'recycle')).toBe(false)
+    expect(build({ ...base, recycle: { enabled: false, flow: 8 } }).pipes.some((p) => p.kind === 'recycle')).toBe(false)
+
+    const s = build({ ...base, recycle: { enabled: true, flow: 8 } })
+    const loop = s.pipes.filter((p) => p.kind === 'recycle')
+    expect(loop).toHaveLength(1)
+    expect(loop[0].flow).toBe(8)
+    expect(s.legend).toContain('recycle')
+    // the pump sees feed plus recycle; the raw feed card and the net concentrate do not
+    expect(pipe(s, 'feed1b').flow).toBeCloseTo(58)
+    expect(cardValue(s, 'src1', 'FLOW')).toBe('50.00')
+    expect(cardValue(s, 'conc1', 'FLOW')).toBe('30.00')
+    expect(pipe(s, 'conc1a').flow).toBeCloseTo(38)
+  })
+
+  it('draws a valve and a label for every stage with permeate back pressure', () => {
+    const none = build(design([[stage(5, 7), stage(2, 7)]]))
+    expect(none.valves.filter((v) => v.id.startsWith('bpv'))).toHaveLength(0)
+    const s = build(design([[stage(5, 7, 1.2), stage(2, 7, 1.2)]]))
+    expect(s.valves.filter((v) => v.id.startsWith('bpv'))).toHaveLength(2)
+    expect(s.notes.filter((n) => n.text.startsWith('back P'))).toHaveLength(2)
+    expect(s.height).toBeGreaterThan(none.height)
+  })
+
+  it('lists only the streams that are drawn in the legend', () => {
+    expect(build(design([[stage(2, 4)]])).legend).toEqual(['feed', 'concentrate', 'permeate'])
+    expect(build(design([[stage(2, 4), stage(1, 4)]])).legend).toEqual(['feed', 'interstage', 'concentrate', 'permeate'])
+  })
+
+  it('numbers every stream once and gives each tag a pipe', () => {
+    const s = build(design([[stage(5, 7), stage(2, 7)]]))
+    const tags = s.pipes.filter((p) => p.tag).map((p) => p.tag!.n)
+    expect(new Set(tags).size).toBe(tags.length)
+    expect(tags[0]).toBe(1)
+  })
+})
+
+describe('gauge needle', () => {
+  it('sits at zero without a reading and inside the dial with one', () => {
+    expect(gaugeFraction(null)).toBe(0)
+    expect(gaugeFraction(0)).toBe(0)
+    for (const bar of [3, 12, 55, 83, 150]) {
+      const f = gaugeFraction(bar)
+      expect(f).toBeGreaterThan(0)
+      expect(f).toBeLessThanOrEqual(1)
+    }
+  })
+})
+
+describe('pipe path', () => {
+  it('rounds the corners and keeps the ends', () => {
+    const d = pathD([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }], 8)
+    expect(d.startsWith('M0 0')).toBe(true)
+    expect(d).toContain('Q40 0 40 8')
+    expect(d.endsWith('L40 30')).toBe(true)
+    expect(pathD([{ x: 1, y: 1 }])).toBe('')
+  })
+
+  it('does not round a corner more than half of its shorter side', () => {
+    expect(pathD([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 100 }], 20)).toContain('Q10 0 10 5')
+  })
+})
+
+describe('ConfigDiagram', () => {
+  const d = design([[stage(5, 7), stage(2, 7)]])
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete (SVGSVGElement.prototype as { pauseAnimations?: unknown }).pauseAnimations
+    delete (SVGSVGElement.prototype as { unpauseAnimations?: unknown }).unpauseAnimations
+  })
+
+  it('describes the configuration for assistive technology and animates the flowing pipes', () => {
+    const { container } = render(<ConfigDiagram design={d} result={resultFor(d)} units={units} />)
+    const svg = container.querySelector('svg')!
+    expect(svg.getAttribute('aria-label')).toBe('System configuration, 1 pass (vessels × elements): pass 1: 5 × 7 + 2 × 7')
+    expect(container.querySelectorAll('.pfd-pipe[data-active="true"]').length).toBeGreaterThan(5)
+    expect(container.querySelectorAll('animateMotion').length).toBeGreaterThan(5) // the moving arrows
+    expect(container.querySelectorAll('.pfd-bank')).toHaveLength(2)
+    expect(screen.getByText('RAW WATER FEED')).toBeInTheDocument()
+    expect(screen.getByText('PRODUCT WATER')).toBeInTheDocument()
+  })
+
+  it('shows values in the selected unit set', () => {
+    const { container, rerender } = render(<ConfigDiagram design={{ ...d, unitSet: 'm3h_bar' }} result={resultFor(d)} units={units} />)
+    expect(container.textContent).toContain('m³/h')
+    expect(container.textContent).toContain('bar')
+    rerender(<ConfigDiagram design={{ ...d, unitSet: 'gpm_psi' }} result={resultFor(d)} units={units} />)
+    expect(container.textContent).toContain('gpm')
+    expect(container.textContent).toContain('psi')
+  })
+
+  it('marks calculated values out of date when the inputs have changed since', () => {
+    const { container, rerender } = render(<ConfigDiagram design={d} result={resultFor(d)} stale={false} units={units} />)
+    expect(container.querySelector('svg')!.getAttribute('data-stale')).toBe('false')
+    rerender(<ConfigDiagram design={d} result={resultFor(d)} stale units={units} />)
+    expect(container.querySelector('svg')!.getAttribute('data-stale')).toBe('true')
+    rerender(<ConfigDiagram design={d} result={null} stale={false} units={units} />) // no result counts as out of date
+    expect(container.querySelector('svg')!.getAttribute('data-stale')).toBe('true')
+  })
+
+  it('redraws when the design changes', () => {
+    const { container, rerender } = render(<ConfigDiagram design={d} units={units} />)
+    expect(container.querySelectorAll('.pfd-bank')).toHaveLength(2)
+    expect(container.querySelectorAll('.pfd-pump')).toHaveLength(1)
+    rerender(<ConfigDiagram design={design([[stage(4, 7), stage(2, 7)], [stage(2, 6)]])} units={units} />)
+    expect(container.querySelectorAll('.pfd-bank')).toHaveLength(3)
+    expect(container.querySelectorAll('.pfd-pump')).toHaveLength(2)
+  })
+
+  it('pauses and resumes every animation from one button', () => {
+    const pause = vi.fn()
+    const resume = vi.fn()
+    ;(SVGSVGElement.prototype as unknown as { pauseAnimations: () => void }).pauseAnimations = pause
+    ;(SVGSVGElement.prototype as unknown as { unpauseAnimations: () => void }).unpauseAnimations = resume
+    const { container } = render(<ConfigDiagram design={d} units={units} />)
+    const svg = container.querySelector('svg')!
+    expect(svg.classList.contains('pfd-paused')).toBe(false)
+    expect(resume).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /pause flow/i }))
+    expect(svg.classList.contains('pfd-paused')).toBe(true)
+    expect(pause).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /play flow/i })).toHaveAttribute('aria-pressed', 'true')
+
+    resume.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /play flow/i }))
+    expect(svg.classList.contains('pfd-paused')).toBe(false)
+    expect(resume).toHaveBeenCalled()
+  })
+
+  it('starts paused for people who asked their system for reduced motion', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q } as MediaQueryList))
+    const { container } = render(<ConfigDiagram design={d} units={units} />)
+    expect(container.querySelector('svg')!.classList.contains('pfd-paused')).toBe(true)
+    expect(screen.getByRole('button', { name: /play flow/i })).toBeInTheDocument()
+  })
+
+  it('says what to enter when nothing can flow', () => {
+    render(<ConfigDiagram design={{ ...d, recoveryPct: 0 }} units={units} />)
+    expect(screen.getByText(/Enter a recovery between 0 and 100/)).toBeInTheDocument()
+  })
+})
+
+it('keeps its geometry constants in step with the cards', () => {
+  expect(PORT).toBe(G.cardHead + G.cardRow / 2)
+})

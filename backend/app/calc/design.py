@@ -464,7 +464,6 @@ def calculate(project: dict) -> dict:
         })
         result["passes"] = passes_out
         result["engineOk"] = True
-        messages.append({"level": "info", "text": "Pressures and permeate quality come from a provisional engine."})
     except EngineError as e:
         messages.append({"level": "error", "text": str(e)})
         # still report the flow split per stage so the limit check and diagram work

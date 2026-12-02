@@ -288,7 +288,6 @@ def calculate(water: dict, scaling: dict) -> dict:
         # fitted to Vontron captures (see README)
         adj_ions, adj_ph, acid_dose, tds_delta = _ph_adjust(feed_ions, feed_ph, scaling.get("phAdjust") or {}, messages)
         adjusted = column(adj_ions, adj_ph, T, tds=feed["TDS"] + tds_delta)
-        messages.append({"level": "info", "text": "pH adjustment is fitted to a limited set of Vontron captures."})
     elif option == "softening":
         # fitted to Vontron captures (see README)
         caf2_scale = _softening_caf2_scale()

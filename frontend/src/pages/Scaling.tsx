@@ -76,7 +76,6 @@ export default function Scaling() {
           <div className="mt-4 flex items-center gap-3">
             <Button onClick={() => run()} disabled={busy}>{busy ? 'Calculating…' : 'Scale Calculation'}</Button>
             {stale && <Badge tone="danger">Out of date</Badge>}
-            {result && <span className="text-sm text-muted tabular">Concentration factor {fmt(result.cf, 4)}</span>}
           </div>
         </Card>
 

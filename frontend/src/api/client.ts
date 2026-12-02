@@ -50,7 +50,6 @@ export const api = {
   calculateAll: (project: Project) => request<AllResults>('/api/calculate-all', stripResults(project)),
   reportData: (project: Project) => request<ReportModel>('/api/report/data', stripResults(project)),
   reportPdf: (project: Project) => download('/api/report/pdf', stripResults(project)),
-  reportXlsx: (project: Project) => download('/api/report/xlsx', stripResults(project)),
   async constants(): Promise<Constants> {
     const [ions, units, elements, waterTypes] = await Promise.all([
       request<IonConstants>('/api/config/ions'),

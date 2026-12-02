@@ -76,3 +76,148 @@ body {
 
 input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------------------------------------
+   System configuration diagram (components/ConfigDiagram.tsx, components/diagram/*)
+   --------------------------------------------------------------------------------------------- */
+.pfd-scope {
+  /* the four streams */
+  --pfd-feed: #0b8c7d;
+  --pfd-interstage: #7a4fd0;
+  --pfd-concentrate: #d4561a;
+  --pfd-permeate: #1581d4;
+  --pfd-recycle: #e39a0b;
+  --pfd-idle: #b4bcc5;
+  /* steelwork and paper */
+  --pfd-wall: #6f7d8b;
+  --pfd-card: #ffffff;
+  --pfd-card-edge: #cdd5dd;
+  --pfd-ink: #1b2531;
+  --pfd-muted: #66727f;
+  --pfd-vessel: #f1f4f7;
+  --pfd-vessel-edge: #5d6b7a;
+  --pfd-metal: #3a4654;
+  --pfd-motor: #45515e;
+  --pfd-pump: #8593a2;
+  --pfd-pass: #0a679f;
+  --pfd-grid: #e4e9ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pfd-scope {
+    --pfd-feed: #2cc1ae;
+    --pfd-interstage: #a483f0;
+    --pfd-concentrate: #f2803f;
+    --pfd-permeate: #4aa8f0;
+    --pfd-recycle: #f0b43c;
+    --pfd-idle: #4a545e;
+    --pfd-wall: #8695a4;
+    --pfd-card: #20262d;
+    --pfd-card-edge: #3a434d;
+    --pfd-ink: #e8edf2;
+    --pfd-muted: #9aa6b2;
+    --pfd-vessel: #2a323a;
+    --pfd-vessel-edge: #8a98a7;
+    --pfd-metal: #8493a2;
+    --pfd-motor: #8c99a6;
+    --pfd-pump: #6f7d8b;
+    --pfd-pass: #2a86c4;
+    --pfd-grid: #262d34;
+  }
+}
+:root[data-theme='dark'] .pfd-scope {
+  --pfd-feed: #2cc1ae;
+  --pfd-interstage: #a483f0;
+  --pfd-concentrate: #f2803f;
+  --pfd-permeate: #4aa8f0;
+  --pfd-recycle: #f0b43c;
+  --pfd-idle: #4a545e;
+  --pfd-wall: #8695a4;
+  --pfd-card: #20262d;
+  --pfd-card-edge: #3a434d;
+  --pfd-ink: #e8edf2;
+  --pfd-muted: #9aa6b2;
+  --pfd-vessel: #2a323a;
+  --pfd-vessel-edge: #8a98a7;
+  --pfd-metal: #8493a2;
+  --pfd-motor: #8c99a6;
+  --pfd-pump: #6f7d8b;
+  --pfd-pass: #2a86c4;
+  --pfd-grid: #262d34;
+}
+
+.pfd text { font-family: inherit; fill: var(--pfd-ink); font-variant-numeric: tabular-nums; }
+.pfd-grid-line { fill: none; stroke: var(--pfd-grid); stroke-width: 0.7; }
+
+/* pipes: wall, water, streaks, arrows */
+.pfd-pipe-wall { fill: none; stroke: var(--pfd-wall); stroke-linejoin: round; stroke-linecap: butt; transition: stroke-width 0.5s ease; }
+.pfd-pipe-water { fill: none; stroke-linejoin: round; stroke-linecap: butt; transition: stroke-width 0.5s ease, stroke 0.5s ease; }
+.pfd-pipe:hover .pfd-pipe-wall { stroke: var(--accent); }
+.pfd-arrow { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+.pfd-junction { stroke: var(--pfd-wall); stroke-width: 1.2; }
+
+/* the water: bright streaks sliding along the path, exactly one dash period per cycle */
+.pfd-flow { fill: none; stroke: #fff; stroke-opacity: 0.5; stroke-dasharray: 9 19; stroke-linecap: round; animation: pfd-dash var(--pfd-dur, 1s) linear infinite; }
+.pfd-flow-sm { stroke-dasharray: 5 9; stroke-opacity: 0.8; stroke-linecap: butt; animation-name: pfd-dash-sm; }
+@keyframes pfd-dash { to { stroke-dashoffset: -28; } }
+@keyframes pfd-dash-sm { to { stroke-dashoffset: -14; } }
+
+/* stream tags, pills, notes */
+.pfd-tag rect { fill: var(--pfd-card); stroke: var(--pfd-tagc); stroke-width: 1.6; }
+.pfd .pfd-tag text { fill: var(--pfd-tagc); font-size: 10px; font-weight: 700; }
+.pfd-pill rect { fill: var(--pfd-pass); }
+.pfd .pfd-pill text { fill: #fff; font-size: 9.6px; font-weight: 700; letter-spacing: 0.08em; }
+.pfd .pfd-note { font-size: 8.8px; font-weight: 700; letter-spacing: 0.05em; }
+.pfd .pfd-label { font-size: 8.8px; font-weight: 600; fill: var(--pfd-muted); }
+
+/* cards */
+.pfd-card { filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.2)); }
+.pfd-card-body { fill: var(--pfd-card); stroke: var(--pfd-card-edge); stroke-width: 1; }
+.pfd .pfd-card-title { fill: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.07em; }
+.pfd .pfd-card-label { fill: var(--pfd-muted); font-size: 7.4px; font-weight: 600; letter-spacing: 0.09em; }
+.pfd .pfd-card-value { font-size: 12.5px; font-weight: 700; }
+.pfd .pfd-card-unit { fill: var(--pfd-muted); font-size: 8.2px; font-weight: 600; }
+.pfd-card-rule { stroke: var(--pfd-card-edge); stroke-width: 0.8; }
+
+/* vessels */
+.pfd-vessel { fill: var(--pfd-vessel); stroke: var(--pfd-vessel-edge); stroke-width: 1.2; }
+.pfd-element-sep { stroke: var(--pfd-vessel-edge); stroke-width: 0.8; stroke-opacity: 0.7; }
+.pfd-manifold { fill: var(--pfd-metal); }
+.pfd .pfd-bank-head { font-size: 10.2px; font-weight: 700; letter-spacing: 0.04em; }
+.pfd .pfd-bank-foot { font-size: 8px; font-weight: 700; letter-spacing: 0.08em; }
+.pfd .pfd-bank-model { font-size: 7.8px; fill: var(--pfd-muted); }
+
+/* pumps and valves */
+.pfd-pump-base { fill: var(--pfd-metal); }
+.pfd-motor { fill: var(--pfd-motor); stroke: var(--pfd-metal); stroke-width: 0.8; }
+.pfd-motor-fin { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1; }
+.pfd-pump-shaft { fill: var(--pfd-metal); }
+.pfd-pump-body { fill: var(--pfd-pump); stroke: var(--pfd-metal); stroke-width: 1.4; }
+.pfd-impeller path { fill: #fff; fill-opacity: 0.92; }
+.pfd-pump-hub { fill: var(--pfd-metal); }
+.pfd-spin { animation: pfd-spin var(--pfd-spin, 1.2s) linear infinite; }
+@keyframes pfd-spin { to { transform: rotate(360deg); } }
+.pfd-valve path { fill: var(--pfd-card); stroke: var(--pfd-metal); stroke-width: 1.4; stroke-linejoin: round; }
+.pfd-valve line { stroke: var(--pfd-metal); stroke-width: 1.4; }
+.pfd-valve rect { fill: var(--pfd-metal); }
+
+/* gauges */
+.pfd-stem { stroke: var(--pfd-metal); stroke-width: 1.3; }
+.pfd-gauge-face { fill: var(--pfd-card); stroke: var(--pfd-metal); stroke-width: 1.4; }
+.pfd-gauge-arc { fill: none; stroke: var(--pfd-card-edge); stroke-width: 1.2; }
+.pfd-needle line { stroke: var(--pfd-concentrate); stroke-width: 1.3; stroke-linecap: round; }
+.pfd-needle { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pfd-gauge-pin { fill: var(--pfd-metal); }
+.pfd .pfd-gauge-tag { font-size: 4.6px; font-weight: 700; fill: var(--pfd-muted); }
+.pfd .pfd-gauge-ai { font-size: 6.4px; font-weight: 700; }
+.pfd .pfd-gauge-value { font-size: 8.6px; font-weight: 700; }
+
+/* values that need a calculation fade once the inputs have changed */
+.pfd .pfd-calc { transition: opacity 0.3s ease; }
+.pfd[data-stale='true'] .pfd-calc { opacity: 0.4; }
+
+/* new or resized banks pop in */
+.pfd-pop { animation: pfd-pop 0.45s ease-out both; }
+@keyframes pfd-pop { from { opacity: 0; } to { opacity: 1; } }
+
+/* the pause switch (and the reduced-motion default) stops every CSS animation; SVG animations are paused from script */
+.pfd-paused .pfd-flow, .pfd-paused .pfd-spin { animation-play-state: paused; }

@@ -38,7 +38,7 @@ Work through the tabs from left to right:
 2. Scaling: choose the recovery and see the scaling indices and warnings.
 3. Design System: choose the element, vessels, stages and the flows, then press Calculation.
 4. Dashboard: a summary of results and warnings.
-5. Report: download the report as a PDF or an Excel file.
+5. Report: download the report as a PDF.
 
 
 SAVE YOUR WORK - IMPORTANT
