@@ -2,7 +2,7 @@
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 import { G } from './scene'
-import type { BankSpec, CardSpec, GaugeSpec, NoteSpec, PipeSpec, PumpSpec, StreamKind, ValveSpec } from './scene'
+import type { BankSpec, CardField, CardSpec, GaugeSpec, NoteSpec, PipeSpec, PumpSpec, StreamKind, ValveSpec } from './scene'
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>
 const kindVar = (k: StreamKind) => `var(--pfd-${k})`
@@ -59,8 +59,8 @@ export function TagView({ pipe }: { pipe: PipeSpec }) {
   return (
     <g className="pfd-tag" transform={`translate(${pipe.tag.at.x} ${pipe.tag.at.y})`} style={{ '--pfd-tagc': kindVar(pipe.kind) } as Vars} data-stream={pipe.tag.n}>
       <title>{pipe.title}</title>
-      <rect x={-10} y={-7.5} width={20} height={15} rx={3.5} />
-      <text y={3.7} textAnchor="middle">{pipe.tag.n}</text>
+      <rect x={-12.5} y={-9.5} width={25} height={19} rx={4.5} />
+      <text y={4.4} textAnchor="middle">{pipe.tag.n}</text>
     </g>
   )
 }
@@ -82,7 +82,7 @@ export function PumpView({ pump }: { pump: PumpSpec }) {
         {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} d={BLADE} transform={`rotate(${a})`} />)}
       </g>
       <circle r={2.3} className="pfd-pump-hub" />
-      <text y={r + 15.5} textAnchor="middle" className="pfd-label">{pump.label}</text>
+      <text y={r + 18} textAnchor="middle" className="pfd-label">{pump.label}</text>
     </g>
   )
 }
@@ -103,19 +103,21 @@ export function GaugeView({ gauge }: { gauge: GaugeSpec }) {
   return (
     <g className="pfd-gauge" transform={`translate(${gauge.x} ${gauge.y})`} data-gauge={gauge.id}>
       <title>{gauge.title}</title>
-      <line x1={0} y1={8} x2={dx} y2={dy} className="pfd-stem" />
-      <circle r={8.2} className="pfd-gauge-face" />
-      {gauge.kind === 'PI' ? (
-        <>
-          <path d="M-5.6 3.9 A6.9 6.9 0 1 1 5.6 3.9" className="pfd-gauge-arc" />
-          <g className="pfd-needle" style={{ transform: `rotate(${(-135 + 270 * gauge.frac).toFixed(1)}deg)` }}><line x1={0} y1={1} x2={0} y2={-5.6} /></g>
-          <circle r={1.2} className="pfd-gauge-pin" />
-          <text y={7.6} textAnchor="middle" className="pfd-gauge-tag">PI</text>
-        </>
-      ) : (
-        <text y={2.6} textAnchor="middle" className="pfd-gauge-ai">AI</text>
-      )}
-      <text y={-12.5} textAnchor="middle" className={clsx('pfd-gauge-value', gauge.calc && 'pfd-calc')}>{gauge.text}</text>
+      <line x1={0} y1={11.6} x2={dx} y2={dy} className="pfd-stem" />
+      <g transform="scale(1.45)">
+        <circle r={8.2} className="pfd-gauge-face" />
+        {gauge.kind === 'PI' ? (
+          <>
+            <path d="M-5.6 3.9 A6.9 6.9 0 1 1 5.6 3.9" className="pfd-gauge-arc" />
+            <g className="pfd-needle" style={{ transform: `rotate(${(-135 + 270 * gauge.frac).toFixed(1)}deg)` }}><line x1={0} y1={1} x2={0} y2={-5.6} /></g>
+            <circle r={1.2} className="pfd-gauge-pin" />
+            <text y={7.6} textAnchor="middle" className="pfd-gauge-tag">PI</text>
+          </>
+        ) : (
+          <text y={2.6} textAnchor="middle" className="pfd-gauge-ai">AI</text>
+        )}
+        <text y={-12.5} textAnchor="middle" className={clsx('pfd-gauge-value', gauge.calc && 'pfd-calc')}>{gauge.text}</text>
+      </g>
     </g>
   )
 }
@@ -124,24 +126,43 @@ export function NoteView({ note }: { note: NoteSpec }) {
   return <text x={note.x} y={note.y} textAnchor={note.anchor} className="pfd-note" style={note.kind ? { fill: kindVar(note.kind) } : undefined}>{note.text}</text>
 }
 
-export function CardView({ card }: { card: CardSpec }) {
+/** Dashed hit area of an editable value (hidden from the exported picture). Opens the editor on click / Enter / Space. */
+function EditHit({ x, y, w, h, label, onOpen }: { x: number; y: number; w: number; h: number; label: string; onOpen: (el: SVGGElement) => void }) {
+  return (
+    <g className="pfd-edit" role="button" tabIndex={0} aria-label={label}
+      onClick={(e) => onOpen(e.currentTarget)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(e.currentTarget) } }}>
+      <title>{label}</title>
+      <rect x={x} y={y} width={w} height={h} rx={4} className="pfd-edit-hit" />
+      {/* pencil: says "this is an input" */}
+      <path className="pfd-edit-pen" transform={`translate(${x + w - 12} ${y + h / 2 - 4.5}) scale(0.375)`}
+        d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+    </g>
+  )
+}
+
+export function CardView({ card, onEdit, canEdit }: { card: CardSpec; onEdit?: (card: CardSpec, field: CardField, anchor: SVGGElement) => void; canEdit?: (field: CardField) => boolean }) {
   const { w, h } = card
   const head = G.cardHead
   return (
     <g className="pfd-card" transform={`translate(${card.x} ${card.y})`} data-card={card.id}>
       <rect width={w} height={h} rx={4.5} className="pfd-card-body" />
       <path d={`M0 ${head} V4.5 Q0 0 4.5 0 H${w - 4.5} Q${w} 0 ${w} 4.5 V${head} Z`} style={{ fill: `var(--pfd-${card.tone === 'feed' ? 'feed' : card.tone})` }} />
-      <text x={9} y={12.4} className="pfd-card-title">{card.title}</text>
+      <text x={10} y={17.2} className="pfd-card-title">{card.title}</text>
       {card.rows.map((row, i) => {
         const y = head + i * G.cardRow
         return (
           <g key={row.label}>
             {i > 0 && <line x1={0} x2={w} y1={y} y2={y} className="pfd-card-rule" />}
-            <text x={9} y={y + 8.3} className="pfd-card-label">{row.label}</text>
-            <text x={9} y={y + 19.2} className={clsx('pfd-card-value', row.calc && 'pfd-calc')}>
+            <text x={10} y={y + 11.5} className="pfd-card-label">{row.label}</text>
+            <text x={10} y={y + 28} className={clsx('pfd-card-value', row.calc && 'pfd-calc')}>
               {row.value}
               {row.unit && <tspan dx={4} className="pfd-card-unit">{row.unit}</tspan>}
             </text>
+            {onEdit && row.edit && (canEdit?.(row.edit.field) ?? true) && (
+              <EditHit x={5} y={y + 13.5} w={w - 10} h={17} label={`Edit ${card.title.toLowerCase()} ${row.label.toLowerCase()}`}
+                onOpen={(el) => onEdit(card, row.edit!.field, el)} />
+            )}
           </g>
         )
       })}
@@ -150,7 +171,7 @@ export function CardView({ card }: { card: CardSpec }) {
 }
 
 /** A bank of pressure vessels between two manifolds, with the water moving through the elements. */
-export function BankView({ bank, gradId }: { bank: BankSpec; gradId: string }) {
+export function BankView({ bank, gradId, onEdit }: { bank: BankSpec; gradId: string; onEdit?: (bank: BankSpec, anchor: SVGGElement) => void }) {
   const { vesselX, vesselW, rowTops } = bank
   const active = bank.speed > 0
   const inner = G.capW
@@ -181,9 +202,13 @@ export function BankView({ bank, gradId }: { bank: BankSpec; gradId: string }) {
         </g>
       ))}
       {bars.map((bx) => <rect key={bx} x={bx} y={bank.y - 4} width={G.manifoldW} height={bank.h + 8} rx={2.6} className="pfd-manifold" />)}
-      <text x={bank.x + bank.w / 2} y={bank.y - 8} textAnchor="middle" className="pfd-bank-head">{bank.header}</text>
-      <text x={bank.x + bank.w / 2 - 4} y={bank.y + bank.h + 16} textAnchor="middle" className="pfd-bank-foot">{bank.footer}</text>
-      <text x={bank.x + bank.w / 2 - 4} y={bank.y + bank.h + 27} textAnchor="middle" className="pfd-bank-model">{bank.model}</text>
+      <text x={bank.x + bank.w / 2} y={bank.y - 9} textAnchor="middle" className="pfd-bank-head">{bank.header}</text>
+      {onEdit && (
+        <EditHit x={bank.x + bank.w / 2 - 66} y={bank.y - 26} w={132} h={21} label={`Edit pass ${bank.pass} stage ${bank.stage} vessels and elements`}
+          onOpen={(el) => onEdit(bank, el)} />
+      )}
+      <text x={bank.x + bank.w / 2 - 4} y={bank.y + bank.h + 19} textAnchor="middle" className="pfd-bank-foot">{bank.footer}</text>
+      <text x={bank.x + bank.w / 2 - 4} y={bank.y + bank.h + 33} textAnchor="middle" className="pfd-bank-model">{bank.model}</text>
     </g>
   )
 }

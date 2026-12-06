@@ -4,9 +4,9 @@ import { api } from '../api/client'
 import { ConfigDiagram } from '../components/ConfigDiagram'
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
-import { Badge, Button } from '../components/ui'
-import { recalculateAll, useAction } from '../hooks'
-import { isStale, useProjectStore } from '../store/projectStore'
+import { Button } from '../components/ui'
+import { recalculateAll } from '../hooks'
+import { useProjectStore } from '../store/projectStore'
 import type { ReportCell, ReportModel, ReportPass, ReportTable } from '../types'
 import { fileName, fmt, saveBlob } from '../utils/format'
 import { diagramToPng } from '../utils/diagramImage'
@@ -146,17 +146,15 @@ function Warnings({ model }: { model: ReportModel }) {
 }
 
 export default function Report() {
-  const { project, signatures, constants } = useProjectStore()
+  const { project, constants, calcError } = useProjectStore()
   const [dlError, setDlError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [model, setModel] = useState<ReportModel | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
-  const recalc = useAction(recalculateAll)
   const diagramRef = useRef<HTMLDivElement>(null)
   const U = constants!.units
   const r = project.results
   const info = project.project
-  const stale = (['water', 'scaling', 'design'] as const).some((k) => isStale(project, signatures, k))
 
   // the report body is calculated by the server from the current inputs, so it is never out of date
   const inputKey = JSON.stringify([project.project, project.water, project.scaling, project.design])
@@ -172,11 +170,9 @@ export default function Report() {
     setBusy(true)
     setDlError(null)
     try {
-      // the picture must show the current numbers, so recalculate first when the inputs changed
-      if (stale) {
-        await recalculateAll().catch(() => undefined)
-        await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
-      }
+      // the picture must show the current numbers: make sure the last input change has been calculated and drawn
+      await recalculateAll().catch(() => undefined)
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
       // the system configuration picture is drawn in the browser; if that fails the report is still produced
       let picture: string | undefined
       const svg = diagramRef.current?.querySelector<SVGSVGElement>('svg.pfd')
@@ -193,15 +189,9 @@ export default function Report() {
     <div className="space-y-4">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
         <Button onClick={downloadPdf} disabled={busy}>{busy ? 'Preparing…' : 'Download PDF'}</Button>
-        {stale && (
-          <>
-            <Badge tone="danger">Charts out of date</Badge>
-            <Button variant="secondary" onClick={() => recalc.run()} disabled={recalc.busy}>Recalculate all</Button>
-          </>
-        )}
-        <span className="text-xs text-muted">The PDF is calculated fresh from the current inputs and includes the system configuration picture.</span>
+        <span className="text-xs text-muted">The PDF includes the system configuration picture.</span>
       </div>
-      {(dlError || recalc.error || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || recalc.error || modelError)! }]} />}
+      {(dlError || calcError || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || calcError || modelError)! }]} />}
 
       <article className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-border bg-panel shadow-card">
         <header className="app-header relative overflow-hidden px-5 py-6 text-white sm:px-8">
@@ -216,7 +206,7 @@ export default function Report() {
             </span>
             <div className="leading-tight">
               <h1 className="text-xl font-semibold tracking-wide sm:text-2xl">RO System Design Report</h1>
-              <p className="mt-1 text-xs text-white/75">Reverse osmosis system design · calculated from the current inputs</p>
+              <p className="mt-1 text-xs text-white/75">Reverse osmosis system design</p>
             </div>
           </div>
         </header>
@@ -253,8 +243,8 @@ export default function Report() {
 
           <Block title="System Configuration" tone="violet">
             <div ref={diagramRef} className="rounded-xl border border-border bg-panel p-3">
-              <ConfigDiagram design={project.design} result={r.design} stale={stale || !r.design} units={U}
-                feedTds={(!stale && r.design?.system.feedTDS) || r.water?.tds || null} />
+              <ConfigDiagram design={project.design} result={r.design} units={U}
+                feedTds={r.design?.system.feedTDS || r.water?.tds || null} />
             </div>
           </Block>
 
@@ -306,9 +296,7 @@ export default function Report() {
               <ul className="list-disc space-y-1.5 rounded-xl border border-border bg-surface py-3 pl-8 pr-4 text-sm text-muted">
                 <li>Water Analysis and the core Scaling formulas reproduce Vontron RO Design Software 6.1 (verified by golden tests).</li>
                 <li>Provisional (not yet confirmed against Vontron): the design engine (pressures, permeate quality, energy), pH adjustment, softening,
-                  antiscalant limits, the CaCO₃ (LSI) warning threshold, the general Ksp form, S&DSI above I = 0.13, the SrSO₄ step at TDS 4000 and the design limits per water type.</li>
-                <li>Missing element datasheet values are reported as errors, not guessed.</li>
-              </ul>
+                  antiscalant limits, the CaCO₃ (LSI) warning threshold, the general Ksp form, S&DSI above I = 0.13, the SrSO₄ step at TDS 4000 and the design limits per water type.</li>              </ul>
             </Block>
           </section>
         </div>

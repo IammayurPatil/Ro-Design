@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
@@ -8,23 +8,13 @@ import type { InputUnit, IonKey, Message } from '../types'
 import { fmt } from '../utils/format'
 
 export default function WaterAnalysis() {
-  const { project, constants, setWater, setIon, setProjectInfo, setWaterResult } = useProjectStore()
+  const { project, constants, setWater, setIon, setProjectInfo, setWaterResult, calcError } = useProjectStore()
   const water = project.water
   const analysis = project.results.water
   const [apiError, setApiError] = useState<string | null>(null)
   const [balancing, setBalancing] = useState(false)
 
-  // Recalculate (debounced) whenever the water changes. All maths runs in the backend.
-  const waterKey = JSON.stringify(water)
-  useEffect(() => {
-    const t = setTimeout(() => {
-      api.analyzeWater(water)
-        .then((r) => { setWaterResult(r); setApiError(null) })
-        .catch((e: Error) => setApiError(e.message))
-    }, 250)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waterKey])
+  // The results update live (see useLiveCalculation in App): nothing to press, nothing to wait for here.
 
   const order = constants!.ions.order
   const cations = useMemo(() => order.filter((k) => constants!.ions.ions[k].group === 'cation'), [order, constants])
@@ -50,7 +40,7 @@ export default function WaterAnalysis() {
   }
 
   const messages: Message[] = [
-    ...(apiError ? [{ level: 'error' as const, text: apiError }] : []),
+    ...((apiError || calcError) ? [{ level: 'error' as const, text: (apiError || calcError)! }] : []),
     ...(analysis?.messages ?? []),
   ]
 

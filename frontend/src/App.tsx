@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api/client'
 import { Button } from './components/ui'
-import { recalculateAll } from './hooks'
+import { useLiveCalculation } from './hooks'
 import Dashboard from './pages/Dashboard'
 import DesignSystem from './pages/DesignSystem'
 import Report, { downloadProject } from './pages/Report'
@@ -37,16 +37,13 @@ export default function App() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const location = useLocation()
+  useLiveCalculation()
   const projectName = useProjectStore((s) => s.project.project.name)
 
   const boot = () => {
     setStartupError(null)
     api.constants()
-      .then((c) => {
-        setConstants(c)
-        // results are a cache: always recalculate after a refresh
-        return recalculateAll().catch(() => undefined)
-      })
+      .then(setConstants) // the live calculation starts as soon as the constants are in
       .catch((e: Error) => setStartupError(e.message))
   }
   useEffect(boot, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,8 +56,7 @@ export default function App() {
   const onOpen = async (file: File) => {
     try {
       const data = await decodeProject(await file.arrayBuffer())
-      loadProject(data)
-      await recalculateAll()
+      loadProject(data) // the live calculation recalculates everything
       flash('ok', `Opened ${file.name}.`)
     } catch (e) {
       flash('error', `Could not open ${file.name}: ${(e as Error).message}`)
@@ -120,7 +116,6 @@ export default function App() {
             <Button variant="secondary" onClick={() => {
               if (window.confirm('Start a new project? Unsaved changes will be lost.')) {
                 newProject()
-                recalculateAll().catch(() => undefined)
               }
             }}><Icon d="M12 5v14M5 12h14" />New</Button>
             <Button variant="secondary" onClick={() => fileRef.current?.click()}><Icon d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />Open project</Button>

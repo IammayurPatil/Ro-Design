@@ -25,7 +25,6 @@ DISCLAIMER = [
     "PROVISIONAL logic (not yet confirmed against Vontron): the design engine (pressures, permeate quality, "
     "energy), pH adjustment, softening, antiscalant limits, the CaCO3 (LSI) warning threshold, the general "
     "Ksp form, S&DSI above I = 0.13, the SrSO4 step at TDS 4000 and all design limits per water type.",
-    "Element datasheet values that are still missing are reported as errors instead of being guessed.",
 ]
 
 # Printed under the Array Details table of the last pass. Wording supplied by the client; keep it as given.

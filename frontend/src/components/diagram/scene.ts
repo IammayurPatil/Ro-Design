@@ -18,6 +18,8 @@ export interface Formatters {
   pressureUnit: string
   tds: (mgL: number | null | undefined) => string
   percent: (v: number | null | undefined) => string
+  /** A flow as a plain number in the displayed unit; needed to edit flows in the diagram. */
+  flowValue?: (m3h: number) => number | null
 }
 
 export interface SceneInput {
@@ -46,7 +48,10 @@ export interface PipeSpec {
   title: string
 }
 
-export interface CardRow { label: string; value: string; unit?: string; calc?: boolean }
+/** An input shown on a card: the diagram lets the user type a new value there. */
+export type CardField = 'feedTemp' | 'feedTds' | 'permeateFlow' | 'recovery'
+export interface CardEdit { field: CardField; value: number | null; dp: number; min?: number; max?: number }
+export interface CardRow { label: string; value: string; unit?: string; calc?: boolean; edit?: CardEdit }
 export interface CardSpec {
   id: string
   x: number
@@ -140,11 +145,11 @@ export const G = {
   capW: 6,
   manifoldW: 7,
   maxRows: 8,
-  /** A vessel is never drawn shorter than 5 elements, so small designs still read as vessels. */
-  minDrawnElements: 5,
-  cardW: 138,
-  cardHead: 18,
-  cardRow: 22,
+  /** A vessel is never drawn shorter than 7 elements, so small designs still read as vessels. */
+  minDrawnElements: 7,
+  cardW: 172,
+  cardHead: 25,
+  cardRow: 32,
   pumpR: 12,
   bankGap: 84,
   boosterGap: 124,
@@ -321,13 +326,13 @@ export function buildScene(inp: SceneInput): Scene {
     const cy = laneTop + (c.passes[pi].recycle > 0 ? 56 : 30) + aboveCy
     // a stage with permeate back pressure draws a valve and a label on its drop, which needs a longer drop
     const backRoom = c.passes[pi].stages.some((s) => s.backPressure > 0) ? 22 : 0
-    const yHeader = cy + Math.max(tallest / 2 + 46 + backRoom, 82)
+    const yHeader = cy + Math.max(tallest / 2 + 46 + backRoom, cardHeight(2) + 10)
     const lane: Lane = { rows, bankH, bankW, vesselW, tallest, booster, endX: x, top: laneTop, cy, yHeader }
     laneTop = yHeader + 32 // room for the pipe that carries this permeate to the next pass
     return lane
   })
   // x of the right-hand cards; a recycle loop needs a longer run for its tee, tags and analyzer
-  const XR = Math.max(...lanes.map((l) => l.endX)) + (c.passes[0].recycle > 0 ? 128 : 76)
+  const XR = Math.max(...lanes.map((l) => l.endX)) + (c.passes[0].recycle > 0 ? 176 : 122)
   const width = XR + G.cardW + M
 
   // ---------- outputs ----------
@@ -381,8 +386,8 @@ export function buildScene(inp: SceneInput): Scene {
     const srcRows: CardRow[] = pi === 0
       ? [
         { label: 'FLOW', value: c.ok ? fmt.flow(c.rawFeed) : '—', unit: fmt.flowUnit },
-        { label: 'TDS', value: fmt.tds(inp.feedTds), unit: 'mg/L' },
-        { label: 'TEMP', value: String(design.feedTempC), unit: '°C' },
+        { label: 'TDS', value: fmt.tds(inp.feedTds), unit: 'mg/L', edit: { field: 'feedTds', value: inp.feedTds, dp: 2, min: 0 } },
+        { label: 'TEMP', value: String(design.feedTempC), unit: '°C', edit: { field: 'feedTemp', value: design.feedTempC, dp: 1, min: 1, max: 45 } },
       ]
       : [
         { label: 'FLOW', value: c.ok ? fmt.flow(prevPermeate.flow) : '—', unit: fmt.flowUnit },
@@ -533,9 +538,12 @@ export function buildScene(inp: SceneInput): Scene {
     // ---- the last pass ends in the product card ----
     if (!toNext) {
       const rows: CardRow[] = [
-        { label: 'FLOW', value: c.ok ? fmt.flow(info.permeateFlow) : '—', unit: fmt.flowUnit },
+        { label: 'FLOW', value: c.ok ? fmt.flow(info.permeateFlow) : '—', unit: fmt.flowUnit,
+          edit: fmt.flowValue ? { field: 'permeateFlow', value: fmt.flowValue(design.permeateFlow), dp: 2, min: 0 } : undefined },
         { label: 'TDS', value: fmt.tds(info.permeateTds), unit: 'mg/L', calc: true },
-        { label: 'RECOVERY', value: c.ok ? fmt.percent(c.recovery) : '—', unit: '%' },
+        { label: 'RECOVERY', value: c.ok ? fmt.percent(c.recovery) : '—', unit: '%',
+          // the system recovery: every pass runs at the same recovery R, so it is R^passes
+          edit: { field: 'recovery', value: 100 * (design.recoveryPct / 100) ** nPass, dp: 2, min: 1, max: 99 } },
       ]
       cards.push({ id: 'product', x: XR, y: yHeader - PORT, w: G.cardW, h: cardHeight(rows.length), title: 'PRODUCT WATER', tone: 'permeate', rows })
       gauges.push({ id: 'ai-perm', kind: 'AI', x: aiX, y: yHeader - 30, stemTo: { x: aiX, y: yHeader }, text: 'TDS', frac: 0, calc: false, title: 'Product water TDS analyzer' })

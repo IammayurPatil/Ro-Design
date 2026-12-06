@@ -3,8 +3,10 @@ import { api } from '../api/client'
 import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
 import Report, { reportCellText } from '../pages/Report'
-import { defaultProject, isStale, normalizeProject, signature, useProjectStore } from '../store/projectStore'
+import { normalizeProject, useProjectStore } from '../store/projectStore'
 import type { IonConstants, IonKey, ReportModel } from '../types'
+import { ElementSpecDialog, elementSpecRows } from '../components/ElementSpecs'
+import { offeredElementOptions } from '../utils/elements'
 import { fileName, fmt } from '../utils/format'
 import { flowFromDisplay, flowToDisplay, fromMgL, toMgL } from '../utils/units'
 
@@ -53,14 +55,6 @@ describe('units', () => {
 })
 
 describe('project store', () => {
-  it('detects stale results', () => {
-    const p = defaultProject()
-    const sig = { water: signature(p, 'water') }
-    p.results.water = {} as never
-    expect(isStale(p, sig, 'water')).toBe(false)
-    p.water.pH = 8
-    expect(isStale(p, sig, 'water')).toBe(true)
-  })
   it('normalizes an uploaded file and drops cached results', () => {
     const p = normalizeProject({ water: { pH: 7.6, ions: { Na: 150 } }, design: { recoveryPct: 50 }, results: { water: { tds: 1 } } })
     expect(p.water.ions.Na).toBe(150)
@@ -154,5 +148,42 @@ describe('report page', () => {
     expect(screen.getByText('813.0')).toBeInTheDocument()
     expect(screen.getByText(/CaCO3 Saturation limits/)).toBeInTheDocument()
     expect(screen.getByText('16-11-2026')).toBeInTheDocument()
+  })
+})
+
+describe('element products', () => {
+  it('offers the seven LX elements of the client sheet and no Vontron model', () => {
+    const models = ['XLP12-8040', 'SW8040LE-400', 'LX-8040-BW-HR', 'LX-8040-BW-FR', 'LX-8040-SW-LE', 'LX-8040-SW-HRLE',
+      'LX-8040-SW-XHR', 'LX-8040-SW-XHR Plus', 'LX-8040-SW-HR PLUS']
+    const values = offeredElementOptions(models.map((model) => ({ model }))).map((o) => o.value)
+    expect(values).toEqual(models.slice(2))
+    expect(values).toHaveLength(7)
+  })
+
+  const BW = { model: 'LX-8040-BW-HR', areaFt2: 400, testFlowGpd: 11703, testRejectionPct: 99.7, minRejectionPct: 99.5, boronRejectionPct: null }
+  const SW = { model: 'LX-8040-SW-LE', areaFt2: 400, testFlowGpd: 8982, testRejectionPct: 99.8, minRejectionPct: 99.6, boronRejectionPct: 92 }
+
+  it('lists the specification like the client sheet: area, rejections, boron, flux', () => {
+    expect(elementSpecRows(BW).map((r) => [r.label, r.value])).toEqual([
+      ['Area (ft²)', '400'], ['Salt Rejection (%)', '99.7'], ['Min. Salt Rejection (%)', '99.5'], ['Boron Rejection (%)', 'NA'], ['Flux (m²/day)', '44.3']])
+    expect(elementSpecRows(SW).map((r) => r.value)).toEqual(['400', '99.8', '99.6', '92', '34.0'])
+    expect(elementSpecRows(undefined).map((r) => r.value)).toEqual(['—', '—', '—', 'NA', '—'])
+  })
+
+  it('opens the specification as a pop-up with the sheet columns, and closes it again', () => {
+    const onClose = vi.fn()
+    render(<ElementSpecDialog model="LX-8040-SW-LE" spec={SW} onClose={onClose} />)
+    const dialog = screen.getByRole('dialog', { name: /LX-8040-SW-LE/ })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(
+      ['Area (ft²)', 'Salt Rejection (%)', 'Min. Salt Rejection (%)', 'Boron Rejection (%)', 'Flux (m²/day)'])
+    expect(screen.getAllByRole('cell').map((c) => c.textContent)).toEqual(['400', '99.8', '99.6', '92', '34.0'])
+    expect(screen.getByRole('button', { name: 'Close specification' })).toHaveFocus() // the cross takes the focus
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.mouseDown(dialog.parentElement!) // the backdrop
+    expect(onClose).toHaveBeenCalledTimes(2)
+    fireEvent.mouseDown(dialog) // inside the pop-up: stays open
+    expect(onClose).toHaveBeenCalledTimes(2)
   })
 })

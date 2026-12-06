@@ -53,15 +53,6 @@ export function defaultProject(): Project {
   }
 }
 
-type Section = 'water' | 'scaling' | 'design'
-
-/** What each section's result depends on. Used for the "Out of date" badge. */
-export function signature(p: Project, section: Section): string {
-  if (section === 'water') return JSON.stringify(p.water)
-  if (section === 'scaling') return JSON.stringify([p.water, p.scaling])
-  return JSON.stringify([p.water, p.scaling, p.design])
-}
-
 /**
  * Vontron capture files (backend/tests/vontron_cases/scaling/*.json) keep their inputs under "input" and have no
  * design section. Turn one into a project so it can be opened directly; anything else is returned unchanged.
@@ -106,7 +97,9 @@ export function normalizeProject(input: unknown): Project {
 
 interface State {
   project: Project
-  signatures: Partial<Record<Section, string>>
+  /** Live calculation status (not saved). */
+  calcError: string | null
+  setCalcError: (e: string | null) => void
   constants: Constants | null
   setConstants: (c: Constants) => void
   setProjectInfo: (p: Partial<Project['project']>) => void
@@ -130,7 +123,8 @@ export const useProjectStore = create<State>()(
   persist(
     (set) => ({
       project: defaultProject(),
-      signatures: {},
+      calcError: null,
+      setCalcError: (calcError) => set({ calcError }),
       constants: null,
       setConstants: (constants) => set({ constants }),
       setProjectInfo: (p) => set((s) => ({ project: { ...s.project, project: { ...s.project.project, ...p } } })),
@@ -180,39 +174,31 @@ export const useProjectStore = create<State>()(
       setWaterResult: (r) =>
         set((s) => ({
           project: { ...s.project, results: { ...s.project.results, water: r } },
-          signatures: { ...s.signatures, water: signature(s.project, 'water') },
         })),
       setScalingResult: (r) =>
         set((s) => ({
           project: { ...s.project, results: { ...s.project.results, scaling: r } },
-          signatures: { ...s.signatures, scaling: signature(s.project, 'scaling') },
         })),
       setDesignResult: (r) =>
         set((s) => ({
           project: { ...s.project, results: { ...s.project.results, design: r } },
-          signatures: { ...s.signatures, design: signature(s.project, 'design') },
         })),
       setAllResults: (r) =>
         set((s) => ({
           project: { ...s.project, results: r },
-          signatures: {
-            water: signature(s.project, 'water'),
-            scaling: signature(s.project, 'scaling'),
-            design: signature(s.project, 'design'),
-          },
         })),
-      newProject: () => set({ project: defaultProject(), signatures: {} }),
-      loadProject: (raw) => set({ project: normalizeProject(raw), signatures: {} }),
+      newProject: () => set({ project: defaultProject() }),
+      loadProject: (raw) => set({ project: normalizeProject(raw) }),
     }),
     {
       name: 'ro-design-project',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ project: s.project, signatures: s.signatures }),
+      partialize: (s) => ({ project: s.project }),
       merge: (persisted, current) => {
         const p = persisted as Partial<State> | undefined
         if (!p?.project) return current
         try {
-          return { ...current, project: normalizeProject(p.project), signatures: p.signatures ?? {} }
+          return { ...current, project: normalizeProject(p.project) }
         } catch {
           return current
         }
@@ -220,8 +206,3 @@ export const useProjectStore = create<State>()(
     },
   ),
 )
-
-export function isStale(project: Project, signatures: Partial<Record<Section, string>>, section: Section): boolean {
-  const hasResult = !!project.results[section]
-  return !hasResult || signatures[section] !== signature(project, section)
-}

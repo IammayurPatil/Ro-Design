@@ -84,7 +84,7 @@ GOOD TO KNOW ABOUT THE RESULTS
 ------------------------------
 - Water Analysis and Scaling reproduce Vontron RO Design Software 6.1.
 - The Design System calculation (pressures, permeate quality, energy) is based on measured Vontron reports for
-  brackish and seawater elements. The LX-8040-BW-HR and LX-8040-SW-LE results are estimates worked out from the
+  brackish and seawater elements. The results for the seven LX-8040 elements (BW-HR, BW-FR, SW-LE, SW-HRLE, SW-XHR, SW-XHR Plus, SW-HR PLUS) are estimates worked out from the
   datasheet values; treat them as provisional until they are confirmed against LX data.
 - The program listens on your own computer only (address 127.0.0.1). Other computers on your network cannot open it.
 

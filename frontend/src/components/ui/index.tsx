@@ -1,6 +1,6 @@
 // Small shadcn-style primitives built on Tailwind.
 import clsx from 'clsx'
-import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { num, parseNum } from '../../utils/format'
 
 export function Button({ variant = 'primary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'glass' }) {
@@ -73,7 +73,7 @@ const inputCls =
  * so values are not reformatted under the cursor.
  */
 export function NumberInput({
-  value, onCommit, dp = 2, disabled, min, max, className, ariaLabel, readOnly,
+  value, onCommit, dp = 2, disabled, min, max, className, ariaLabel, readOnly, autoFocus,
 }: {
   value: number | null | undefined
   onCommit?: (v: number) => void
@@ -84,8 +84,17 @@ export function NumberInput({
   max?: number
   className?: string
   ariaLabel?: string
+  /** Focus the field when it appears and select its text, so typing replaces the value. */
+  autoFocus?: boolean
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!autoFocus) return
+    ref.current?.focus()
+    const t = setTimeout(() => ref.current?.select(), 0)
+    return () => clearTimeout(t)
+  }, [autoFocus])
   const shown = draft ?? num(value ?? null, dp)
   const outOfRange = value !== null && value !== undefined && ((min !== undefined && value < min) || (max !== undefined && value > max))
   useEffect(() => {
@@ -99,6 +108,7 @@ export function NumberInput({
   }
   return (
     <input
+      ref={ref}
       type="text"
       inputMode="decimal"
       aria-label={ariaLabel}

@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react'
-import { api } from '../api/client'
+import { useState } from 'react'
 import { ConfigDiagram } from '../components/ConfigDiagram'
+import { ElementSpecDialog, SpecToggle } from '../components/ElementSpecs'
 import { MessagesPanel } from '../components/MessagesPanel'
-import { Badge, Button, Card, Checkbox, Field, NumberInput, Select } from '../components/ui'
-import { useAction } from '../hooks'
-import { isStale, useProjectStore } from '../store/projectStore'
+import { Card, Checkbox, Field, NumberInput, Select } from '../components/ui'
+import { useProjectStore } from '../store/projectStore'
 import type { Message, UnitSet } from '../types'
 import { fmt } from '../utils/format'
 import { FLOW_LABEL, flowFromDisplay, flowToDisplay, pressureFromDisplay, pressureToDisplay, unitsFor } from '../utils/units'
+import { offeredElementOptions } from '../utils/elements'
 
 const UNIT_SETS: { value: UnitSet; label: string }[] = [
   { value: 'gpd_psi', label: 'gpd / psi' },
@@ -21,14 +21,14 @@ function Calculated({ value }: { value: string }) {
 }
 
 export default function DesignSystem() {
-  const { project, signatures, constants, setDesign, setPassCount, setStageCount, updatePass, updateStage, setDesignResult } = useProjectStore()
+  const { project, constants, setWater, setDesign, setPassCount, setStageCount, updatePass, updateStage, calcError: error } = useProjectStore() // results update live
   const d = project.design
   const U = constants!.units
   const { flow: fu, pressure: pu } = unitsFor(U, d.unitSet)
   const result = project.results.design
-  const stale = result && isStale(project, signatures, 'design')
   const [passIdx, setPassIdx] = useState(0)
   const [stageIdx, setStageIdx] = useState(0)
+  const [showSpec, setShowSpec] = useState(false)
   const pi = Math.min(passIdx, d.passes.length - 1)
   const pass = d.passes[pi]
   const si = Math.min(stageIdx, pass.stages.length - 1)
@@ -36,25 +36,20 @@ export default function DesignSystem() {
   const stageRes = result?.passes?.[pi]?.stages?.[si]
   const passRes = result?.passes?.[pi]
 
-  const calc = useCallback(async () => {
-    setDesignResult(await api.calculateDesign(useProjectStore.getState().project))
-  }, [setDesignResult])
-  const { run, busy, error } = useAction(calc)
-
   const flow = (m3h: number | null | undefined, dp = 2) => fmt(flowToDisplay(U, m3h, fu), dp, '—')
   const pres = (bar: number | null | undefined) => fmt(pressureToDisplay(U, bar, pu), 2, '—')
   const totalElements = d.passes.reduce((a, p) => a + p.stages.reduce((b, s) => b + s.vessels * s.elementsPerVessel, 0), 0)
   const sys = result?.system
-  // Only these two LX elements are offered for now (one BW, one SW). Add a model name here to offer more; all models stay in the backend.
-  const OFFERED_ELEMENTS = ['LX-8040-BW-HR', 'LX-8040-SW-LE']
-  const elementOptions = constants!.elements.filter((e) => OFFERED_ELEMENTS.includes(e.model)).map((e) => ({ value: e.model, label: e.model }))
+  const shownModel = pass.sameElementInPass ? pass.stages[0].elementModel : stage.elementModel
+  const elementOptions = offeredElementOptions(constants!.elements)
   const messages: Message[] = [...(error ? [{ level: 'error' as const, text: error }] : []), ...(result?.messages ?? [])]
   const flowDp = fu === 'gpd' || fu === 'm3/d' ? 1 : 3
 
   return (
+    <div className="space-y-4">
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-4">
-        <Card tone="blue" tinted title="System" actions={stale ? <Badge tone="danger">Out of date</Badge> : undefined}>
+        <Card tone="blue" tinted title="System">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Unit set">
               <Select value={d.unitSet} options={UNIT_SETS} onChange={(unitSet) => setDesign({ unitSet })} />
@@ -118,10 +113,18 @@ export default function DesignSystem() {
                 onCommit={(v) => updateStage(pi, si, { elementsPerVessel: Math.min(8, Math.max(1, Math.round(v))) })} ariaLabel="Elements per vessel" />
             </Field>
             <Field label="Select product" hint={pass.sameElementInPass && si > 0 ? 'Same as stage 1.' : undefined}>
-              <Select value={pass.sameElementInPass ? pass.stages[0].elementModel : stage.elementModel} options={elementOptions}
-                disabled={pass.sameElementInPass && si > 0}
-                onChange={(elementModel) => (pass.sameElementInPass ? pass.stages.forEach((_, j) => updateStage(pi, j, { elementModel })) : updateStage(pi, si, { elementModel }))} />
+              <div className="flex items-stretch gap-2">
+                <div className="min-w-0 flex-1">
+                  <Select value={shownModel} options={elementOptions} ariaLabel="Select product"
+                    disabled={pass.sameElementInPass && si > 0}
+                    onChange={(elementModel) => (pass.sameElementInPass ? pass.stages.forEach((_, j) => updateStage(pi, j, { elementModel })) : updateStage(pi, si, { elementModel }))} />
+                </div>
+                <SpecToggle open={showSpec} onClick={() => setShowSpec((v) => !v)} />
+              </div>
             </Field>
+            {showSpec && (
+              <ElementSpecDialog model={shownModel} spec={constants!.elements.find((e) => e.model === shownModel)} onClose={() => setShowSpec(false)} />
+            )}
             <Field label={`Back pressure (${pu})`} hint={pass.sameBackPressure && si > 0 ? 'Same as stage 1.' : undefined}>
               <NumberInput value={pressureToDisplay(U, pass.sameBackPressure ? pass.stages[0].backPressure : stage.backPressure, pu)} min={0}
                 disabled={pass.sameBackPressure && si > 0}
@@ -153,19 +156,28 @@ export default function DesignSystem() {
             </div>
           </div>
         </Card>
-
-        <Card tone="violet" tinted title="System configuration">
-          <ConfigDiagram design={d} result={result} stale={!!stale} units={U}
-            feedTds={(!stale && result?.system.feedTDS) || project.results.water?.tds || null} />
-          <div className="mt-4 flex items-center gap-3">
-            <Button onClick={() => run()} disabled={busy}>{busy ? 'Calculating…' : 'Calculation'}</Button>
-            {stale && <span className="text-sm text-danger">Inputs changed since the last calculation.</span>}
-          </div>
-        </Card>
-
-        {result && <DesignResults />}
       </div>
       <MessagesPanel messages={messages} />
+    </div>
+
+    <Card tone="violet" tinted title="System configuration">
+      <ConfigDiagram design={d} result={result} units={U}
+        feedTds={result?.system.feedTDS || project.results.water?.tds || null}
+        edit={{
+          onFeedTemp: (feedTempC) => setDesign({ feedTempC }),
+          // with individual ions the TDS is calculated from them, so it can only be typed in the TDS-only mode
+          onFeedTds: project.water.specifyIndividualSolutes ? undefined : (tdsInput) => setWater({ tdsInput }),
+          onPermeateFlow: (v) => setDesign({ permeateFlow: flowFromDisplay(U, v, fu) }),
+          // every pass runs at the same recovery R and the system recovery is R^passes (see design.py)
+          onRecovery: (sys) => setDesign({ recoveryPct: Math.min(99, Math.max(1, 100 * (sys / 100) ** (1 / d.passes.length))) }),
+          onStage: (p, s, patch) => updateStage(p, s, patch),
+          onModel: (p, s, elementModel) => (d.passes[p].sameElementInPass
+            ? d.passes[p].stages.forEach((_, j) => updateStage(p, j, { elementModel })) : updateStage(p, s, { elementModel })),
+          models: elementOptions,
+        }} />
+    </Card>
+
+    {result && <DesignResults />}
     </div>
   )
 }

@@ -402,3 +402,116 @@ describe('ConfigDiagram', () => {
 it('keeps its geometry constants in step with the cards', () => {
   expect(PORT).toBe(G.cardHead + G.cardRow / 2)
 })
+
+describe('editing in the diagram', () => {
+  const d = design([[stage(5, 7), stage(2, 7)]])
+  const handlers = () => ({
+    onFeedTemp: vi.fn(), onFeedTds: vi.fn(), onPermeateFlow: vi.fn(), onRecovery: vi.fn(), onStage: vi.fn(), onModel: vi.fn(),
+    models: [{ value: 'LX-8040-SW-LE', label: 'LX-8040-SW-LE' }, { value: 'LX-8040-BW-HR', label: 'LX-8040-BW-HR' }],
+  })
+  const typeAndEnter = (label: string | RegExp, text: string) => {
+    const input = screen.getByRole('textbox', { name: label })
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: text } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.blur(input) // Enter blurs the field, like a browser (nothing else gets focus)
+  }
+
+  it('is read-only without the edit prop', () => {
+    const { container } = render(<ConfigDiagram design={d} result={resultFor(d)} units={units} />)
+    expect(container.querySelector('.pfd-edit')).toBeNull()
+  })
+
+  it('edits the feed temperature, permeate flow and recovery on the cards', () => {
+    const h = handlers()
+    render(<ConfigDiagram design={d} result={resultFor(d)} units={units} edit={h} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /edit raw water feed temp/i }))
+    typeAndEnter(/raw water feed temp/i, '31.5')
+    expect(h.onFeedTemp).toHaveBeenCalledWith(31.5)
+
+    fireEvent.click(screen.getByRole('button', { name: /edit product water recovery/i }))
+    typeAndEnter(/product water recovery/i, '55')
+    expect(h.onRecovery).toHaveBeenCalledWith(55)
+
+    fireEvent.click(screen.getByRole('button', { name: /edit product water flow/i }))
+    typeAndEnter(/product water flow/i, '12.5')
+    expect(h.onPermeateFlow).toHaveBeenCalledWith(12.5)
+  })
+
+  it('keeps typed values inside their limits', () => {
+    const h = handlers()
+    render(<ConfigDiagram design={d} result={resultFor(d)} units={units} edit={h} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit raw water feed temp/i }))
+    typeAndEnter(/raw water feed temp/i, '90')
+    expect(h.onFeedTemp).toHaveBeenCalledWith(45)
+  })
+
+  it('edits the vessels, elements and product of a stage', () => {
+    const h = handlers()
+    render(<ConfigDiagram design={d} result={resultFor(d)} units={units} edit={h} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit pass 1 stage 2 vessels/i }))
+    typeAndEnter('Pressure vessels', '3')
+    expect(h.onStage).toHaveBeenCalledWith(0, 1, { vessels: 3 })
+    typeAndEnter('Elements per vessel', '12')
+    expect(h.onStage).toHaveBeenCalledWith(0, 1, { elementsPerVessel: 8 })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Element product' }), { target: { value: 'LX-8040-BW-HR' } })
+    expect(h.onModel).toHaveBeenCalledWith(0, 1, 'LX-8040-BW-HR')
+  })
+
+  it('lets the feed TDS be typed only when the page allows it', () => {
+    const h = handlers()
+    const { onFeedTds: _unused, ...withoutTds } = h
+    const { unmount } = render(<ConfigDiagram design={d} result={resultFor(d)} units={units} edit={withoutTds} feedTds={35000} />)
+    expect(screen.queryByRole('button', { name: /edit raw water feed tds/i })).toBeNull() // calculated from the ions: not editable
+    unmount()
+    render(<ConfigDiagram design={d} result={resultFor(d)} units={units} edit={h} feedTds={35000} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit raw water feed tds/i }))
+    typeAndEnter(/raw water feed tds/i, '40000')
+    expect(h.onFeedTds).toHaveBeenCalledWith(40000)
+  })
+
+  it('closes the editor on Escape', () => {
+    render(<ConfigDiagram design={d} result={resultFor(d)} units={units} edit={handlers()} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit raw water feed temp/i }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('zoom', () => {
+  const d = design([[stage(5, 7), stage(2, 7)]])
+  beforeEach(() => localStorage.removeItem('ro-diagram-zoom'))
+  const width = (c: HTMLElement) => parseFloat((c.querySelector('svg.pfd') as SVGElement).style.width)
+  const sceneWidth = (c: HTMLElement) => Number((c.querySelector('svg.pfd') as SVGElement).getAttribute('viewBox')!.split(' ')[2])
+
+  it('starts below life size and zooms in and out in steps of 10 %', () => {
+    const { container } = render(<ConfigDiagram design={d} result={resultFor(d)} units={units} />)
+    const w = sceneWidth(container)
+    expect(width(container)).toBeCloseTo(w * 0.8, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(width(container)).toBeCloseTo(w * 0.9, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
+    expect(width(container)).toBeCloseTo(w * 0.7, 1)
+    expect(screen.getByRole('button', { name: /reset zoom/i })).toHaveTextContent('70%')
+  })
+
+  it('resets to 100 %, fits the width, and remembers the choice', () => {
+    const { container, unmount } = render(<ConfigDiagram design={d} result={resultFor(d)} units={units} />)
+    fireEvent.click(screen.getByRole('button', { name: /reset zoom/i }))
+    expect(width(container)).toBeCloseTo(sceneWidth(container), 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Fit to width' }))
+    expect((container.querySelector('svg.pfd') as SVGElement).style.width).toBe('100%')
+    unmount()
+    const again = render(<ConfigDiagram design={d} result={resultFor(d)} units={units} />)
+    expect(screen.getByRole('button', { name: /reset zoom/i })).toHaveTextContent('Fit')
+    again.unmount()
+  })
+
+  it('stops at the limits', () => {
+    localStorage.setItem('ro-diagram-zoom', '0.4')
+    render(<ConfigDiagram design={d} result={resultFor(d)} units={units} />)
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
+  })
+})

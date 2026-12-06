@@ -1,8 +1,7 @@
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
-import { Badge, Button, Card } from '../components/ui'
-import { recalculateAll, useAction } from '../hooks'
-import { isStale, useProjectStore } from '../store/projectStore'
+import { Card } from '../components/ui'
+import { useProjectStore } from '../store/projectStore'
 import type { IndexStatus, Message, Project } from '../types'
 import { fmt } from '../utils/format'
 import { FLOW_LABEL, flowToDisplay, pressureToDisplay, unitsFor } from '../utils/units'
@@ -35,13 +34,11 @@ function Kpi({ label, value, unit }: { label: string; value: string; unit?: stri
 }
 
 export default function Dashboard() {
-  const { project, signatures, constants } = useProjectStore()
-  const { run, busy, error } = useAction(recalculateAll)
+  const { project, constants, calcError: error } = useProjectStore()
   const U = constants!.units
   const { flow: fu, pressure: pu } = unitsFor(U, project.design.unitSet)
   const r = project.results
   const s = r.design?.system
-  const stale = (['water', 'scaling', 'design'] as const).some((k) => isStale(project, signatures, k))
   const flow = (v?: number | null) => fmt(flowToDisplay(U, v, fu), 2, '—')
   const messages = [...(error ? [{ level: 'error' as const, text: error }] : []), ...allMessages(project)]
   const warnings = messages.filter((m) => m.level !== 'info')
@@ -50,8 +47,6 @@ export default function Dashboard() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">{project.project.name || 'Untitled project'}</h1>
-        {stale ? <Badge tone="danger">Out of date</Badge> : <Badge>Up to date</Badge>}
-        <Button className="ml-auto" onClick={() => run()} disabled={busy}>{busy ? 'Recalculating…' : 'Recalculate all'}</Button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -85,7 +80,7 @@ export default function Dashboard() {
               )
             })}
           </ul>
-        ) : <p className="text-sm text-muted">Run the scale calculation (or Recalculate all).</p>}
+        ) : <p className="text-sm text-muted">Calculating…</p>}
         <p className="mt-2 text-xs text-muted">Green: below 80% of the limit · Amber: 80–100% · Red: over the limit.</p>
       </Card>
 

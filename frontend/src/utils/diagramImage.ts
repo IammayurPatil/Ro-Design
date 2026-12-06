@@ -30,7 +30,7 @@ export async function diagramToPng(svg: SVGSVGElement, scale = 2): Promise<strin
   const h = vb.height || svg.clientHeight
 
   const clone = svg.cloneNode(true) as SVGSVGElement
-  clone.querySelectorAll('.pfd-arrow, title').forEach((n) => n.remove())
+  clone.querySelectorAll('.pfd-arrow, .pfd-edit, title').forEach((n) => n.remove())
   clone.removeAttribute('style')
   clone.removeAttribute('class')
   clone.setAttribute('class', 'pfd pfd-scope')

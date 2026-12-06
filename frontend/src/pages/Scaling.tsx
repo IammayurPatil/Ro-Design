@@ -1,10 +1,7 @@
-import { useCallback } from 'react'
-import { api } from '../api/client'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { ResultTable } from '../components/ResultTable'
-import { Badge, Button, Card, Field, NumberInput, Radio, Select } from '../components/ui'
-import { useAction } from '../hooks'
-import { isStale, useProjectStore } from '../store/projectStore'
+import { Card, Field, NumberInput, Radio, Select } from '../components/ui'
+import { useProjectStore } from '../store/projectStore'
 import type { Message, ScalingOption } from '../types'
 import { fmt } from '../utils/format'
 
@@ -16,15 +13,9 @@ const OPTIONS: { value: ScalingOption; label: string }[] = [
 ]
 
 export default function Scaling() {
-  const { project, signatures, setScaling, setScalingResult } = useProjectStore()
+  const { project, setScaling, calcError: error } = useProjectStore() // results update live as the inputs change
   const sc = project.scaling
   const result = project.results.scaling
-  const calc = useCallback(async () => {
-    const p = useProjectStore.getState().project
-    setScalingResult(await api.calculateScaling(p.water, p.scaling))
-  }, [setScalingResult])
-  const { run, busy, error } = useAction(calc)
-  const stale = result && isStale(project, signatures, 'scaling')
 
   const messages: Message[] = [
     ...(error ? [{ level: 'error' as const, text: error }] : []),
@@ -58,8 +49,8 @@ export default function Scaling() {
               <Field label="Target pH">
                 <NumberInput value={sc.phAdjust.targetPH} min={1} max={13} onCommit={(targetPH) => setScaling({ phAdjust: { ...sc.phAdjust, targetPH } })} ariaLabel="Target pH" />
               </Field>
-              <Field label="Chemical dose">
-                <span className="py-1 text-sm tabular">{result?.acidDose ? `${fmt(result.acidDose.mgL, 2)} mg/L` : '—'}</span>
+              <Field label="Chemical dose (mg/L)" hint="Calculated from the target pH.">
+                <NumberInput value={result?.acidDose?.mgL ?? null} disabled ariaLabel="Chemical dose" />
               </Field>
             </div>
           )}
@@ -73,14 +64,10 @@ export default function Scaling() {
               </Field>
             </div>
           )}
-          <div className="mt-4 flex items-center gap-3">
-            <Button onClick={() => run()} disabled={busy}>{busy ? 'Calculating…' : 'Scale Calculation'}</Button>
-            {stale && <Badge tone="danger">Out of date</Badge>}
-          </div>
         </Card>
 
         <Card tone="green" title="Results">
-          {result ? <ResultTable result={result} /> : <p className="text-sm text-muted">Press “Scale Calculation” to see the results.</p>}
+          {result ? <ResultTable result={result} /> : <p className="text-sm text-muted">Calculating…</p>}
         </Card>
       </div>
       <MessagesPanel messages={messages} />
