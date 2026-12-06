@@ -379,7 +379,6 @@ def calculate(project: dict) -> dict:
     system["concentrateFlow"] = pass_feeds[0] - qp_target
     if n_passes > 1:
         system["recoveryPct"] = qp_target / pass_feeds[0] * 100
-        messages.append({"level": "info", "text": "Two-pass design: both passes use the same recovery (provisional)."})
 
     total_elements, area_ft2, pass1_area = 0, 0.0, 0.0
     for pi, ps in enumerate(d["passes"]):
@@ -411,8 +410,6 @@ def calculate(project: dict) -> dict:
     ff = float(d.get("foulingFactor", CFG["foulingFactor"]["default"]))
     # Vontron applies 80% even when the Pump Efficiency box is unchecked (PROVISIONAL, see design.json "pump")
     eta = ((d.get("pumpEfficiencyPct", 100) if d.get("pumpEfficiencyEnabled") else CFG["pump"]["defaultEfficiencyPct"]) / 100.0)
-    if d.get("intakeBothEnds"):
-        messages.append({"level": "info", "text": "'Intake on both ends' is not modelled yet (open item)."})
 
     # ---- provisional engine (6.3) ----
     try:

@@ -293,7 +293,6 @@ def calculate(water: dict, scaling: dict) -> dict:
         caf2_scale = _softening_caf2_scale()
         adjusted = column(_soften(feed_ions, scaling.get("softening") or {}), feed_ph, T, tds=feed["TDS"],  # TDS unchanged
                           caf2_ca_scale=caf2_scale)
-        messages.append({"level": "info", "text": "Softening is fitted to a limited set of Vontron captures."})
     else:
         adjusted = column(feed_ions, feed_ph, T)
 
@@ -304,10 +303,6 @@ def calculate(water: dict, scaling: dict) -> dict:
     # CO2 passes through the membrane: concentrate CO2 = adjusted CO2
     concentrate = column(conc_ions, adjusted["pH"] + math.log10(cf), T, co2=adjusted["CO2"], tds=feed_tds * cf, cf=cf,
                            caf2_ca_scale=_softening_caf2_scale() if option == "softening" else 1.0)
-
-    if concentrate["ionicStrength"] > CFG["sdsi"]["confirmedMaxIonicStrength"]:
-        messages.append({"level": "info",
-                         "text": f"Ionic strength is above {CFG['sdsi']['confirmedMaxIonicStrength']} (seawater range): S&DSI is provisional."})
 
     lsi_thr, sat = _limits(option)
     exceeded = []
