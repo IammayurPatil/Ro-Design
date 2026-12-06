@@ -54,7 +54,7 @@ export default function DesignSystem() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-4">
-        <Card title="System" actions={stale ? <Badge tone="danger">Out of date</Badge> : undefined}>
+        <Card tone="blue" tinted title="System" actions={stale ? <Badge tone="danger">Out of date</Badge> : undefined}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Unit set">
               <Select value={d.unitSet} options={UNIT_SETS} onChange={(unitSet) => setDesign({ unitSet })} />
@@ -78,7 +78,7 @@ export default function DesignSystem() {
           </div>
         </Card>
 
-        <Card title="Passes and stages">
+        <Card tone="teal" tinted title="Passes and stages">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Number of passes">
               <Select value={String(d.passes.length)} options={[{ value: '1', label: '1' }, { value: '2', label: '2' }]}
@@ -132,7 +132,7 @@ export default function DesignSystem() {
           </div>
         </Card>
 
-        <Card title="Options">
+        <Card tone="amber" tinted title="Options">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Checkbox label="Pump efficiency" checked={d.pumpEfficiencyEnabled} onChange={(pumpEfficiencyEnabled) => setDesign({ pumpEfficiencyEnabled })} />
@@ -154,7 +154,7 @@ export default function DesignSystem() {
           </div>
         </Card>
 
-        <Card title="System configuration">
+        <Card tone="violet" tinted title="System configuration">
           <ConfigDiagram design={d} result={result} stale={!!stale} units={U}
             feedTds={(!stale && result?.system.feedTDS) || project.results.water?.tds || null} />
           <div className="mt-4 flex items-center gap-3">
@@ -191,7 +191,7 @@ function DesignResults() {
     ['Concentrate TDS (mg/L)', fmt(s.concentrateTDS, 2, '—')],
   ]
   return (
-    <Card title="Results">
+    <Card tone="green" title="Results">
       <dl className="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm tabular sm:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between border-b border-border py-1"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
@@ -199,7 +199,7 @@ function DesignResults() {
       </dl>
       {r.engineOk && (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm tabular">
+          <table className="zebra zebra-green w-full min-w-[640px] text-sm tabular">
             <thead>
               <tr className="text-muted">
                 {['Pass', 'Stage', 'Element', `Feed (${FLOW_LABEL[fu]})`, `Permeate (${FLOW_LABEL[fu]})`, `Feed P (${pu})`, `ΔP (${pu})`, 'Recovery %', 'Flux (gfd)', 'Permeate TDS'].map((h) => (
@@ -209,8 +209,8 @@ function DesignResults() {
             </thead>
             <tbody>
               {r.passes.flatMap((ps) => ps.stages.flatMap((st) => st.elements.map((e) => (
-                <tr key={`${ps.pass}-${st.stage}-${e.position}`} className="border-t border-border text-right">
-                  <td className="px-2 py-1 text-left">{ps.pass}</td><td className="px-2">{st.stage}</td><td className="px-2">{e.position}</td>
+                <tr key={`${ps.pass}-${st.stage}-${e.position}`} className="text-right">
+                  <td className="px-2 py-1 text-left">{ps.pass}</td><td className="px-2 py-1">{st.stage}</td><td className="px-2 py-1">{e.position}</td>
                   <td className="px-2">{f(e.feedFlow)}</td><td className="px-2">{f(e.permeateFlow, 3)}</td>
                   <td className="px-2">{p(e.feedPressure)}</td><td className="px-2">{fmt(pressureToDisplay(U, e.pressureDrop, pu), 3)}</td>
                   <td className="px-2">{fmt(e.recoveryPct, 2)}</td><td className="px-2">{fmt(e.fluxGfd, 2)}</td><td className="px-2">{fmt(e.permeateTDS, 2)}</td>

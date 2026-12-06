@@ -16,7 +16,7 @@ const TOOLTIP_STYLE = {
 
 function Frame({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
-    <figure className="rounded-lg border border-border bg-panel p-3">
+    <figure className="rounded-2xl border border-border bg-panel p-3 shadow-card">
       <figcaption className="mb-2 text-sm font-semibold">{title}</figcaption>
       <div className="h-64 w-full">{children}</div>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}
@@ -26,7 +26,7 @@ function Frame({ title, children, note }: { title: string; children: React.React
 
 export function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <figure className="rounded-lg border border-dashed border-border bg-panel p-3">
+    <figure className="rounded-2xl border border-dashed border-border bg-panel p-3">
       <figcaption className="mb-2 text-sm font-semibold">{title}</figcaption>
       <div className="flex h-64 items-center justify-center text-center text-sm text-muted">{text}</div>
     </figure>
@@ -142,7 +142,7 @@ export function ElementProfileCharts({ design, units, unitSet }: { design: Desig
     data.push({ name: `${design.passes.length > 1 ? `P${p.pass}-` : ''}S${s.stage}-E${e.position}`, flux: e.fluxGfd, pressure: pressureToDisplay(units, e.feedPressure, pu) })
   }
   return (
-    <figure className="rounded-lg border border-border bg-panel p-3">
+    <figure className="rounded-2xl border border-border bg-panel p-3 shadow-card">
       <figcaption className="mb-2 text-sm font-semibold">{title}</figcaption>
       <div className="grid gap-2 sm:grid-cols-2">
         {([

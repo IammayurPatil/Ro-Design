@@ -33,12 +33,12 @@ export function IonGrid({
   onChange: (ion: IonKey, mgL: number) => void
 }) {
   return (
-    <table className="w-full text-sm tabular">
+    <table className="zebra w-full text-sm tabular">
       <thead>
         <tr className="text-left text-muted">
-          <th className="py-1 pr-2 font-medium">{title}</th>
+          <th className="py-2 pr-2 font-semibold">{title}</th>
           {COLS.map((c) => (
-            <th key={c.unit} className="px-1 py-1 text-right font-medium">{c.label}</th>
+            <th key={c.unit} className="px-1 py-2 text-right font-semibold">{c.label}</th>
           ))}
         </tr>
       </thead>
@@ -46,7 +46,7 @@ export function IonGrid({
         {ions.map((ion) => {
           const neutral = constants.ions[ion].eqWt === null
           return (
-            <tr key={ion} className="border-t border-border">
+            <tr key={ion}>
               <th scope="row" className="py-1 pr-2 text-left font-medium">{ION_LABEL[ion] ?? ion}</th>
               {COLS.map((c) => {
                 const notApplicable = neutral && c.unit !== 'mg/L'

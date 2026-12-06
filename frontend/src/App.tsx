@@ -1,12 +1,13 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api/client'
 import { Button } from './components/ui'
 import { recalculateAll } from './hooks'
 import Dashboard from './pages/Dashboard'
 import DesignSystem from './pages/DesignSystem'
-import Report, { downloadProjectJson } from './pages/Report'
+import Report, { downloadProject } from './pages/Report'
+import { PROJECT_EXT, decodeProject } from './utils/projectFile'
 import Scaling from './pages/Scaling'
 import WaterAnalysis from './pages/WaterAnalysis'
 import { useProjectStore } from './store/projectStore'
@@ -19,6 +20,14 @@ const TABS = [
   { to: '/report', label: 'Report' },
 ]
 
+function Icon({ d }: { d: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  )
+}
+
 export default function App() {
   const constants = useProjectStore((s) => s.constants)
   const setConstants = useProjectStore((s) => s.setConstants)
@@ -27,6 +36,8 @@ export default function App() {
   const [startupError, setStartupError] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const location = useLocation()
+  const projectName = useProjectStore((s) => s.project.project.name)
 
   const boot = () => {
     setStartupError(null)
@@ -47,7 +58,7 @@ export default function App() {
 
   const onOpen = async (file: File) => {
     try {
-      const data = JSON.parse(await file.text())
+      const data = await decodeProject(await file.arrayBuffer())
       loadProject(data)
       await recalculateAll()
       flash('ok', `Opened ${file.name}.`)
@@ -58,39 +69,69 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-border bg-panel/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-          <span className="font-semibold">RO Design</span>
+      {/* tall water header: the top block scrolls away, the tab row stays pinned (top = -76px) */}
+      <header className="app-header sticky -top-[76px] z-10 overflow-hidden text-white">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="wave wave-1" />
+          <span className="wave wave-2" />
+          <span className="wave wave-3" />
+            <span className="bubble" style={{ left: '6%', width: 10, height: 10, animationDelay: '0.0s' }} />
+            <span className="bubble" style={{ left: '14%', width: 6, height: 6, animationDelay: '3.2s' }} />
+            <span className="bubble" style={{ left: '27%', width: 8, height: 8, animationDelay: '6.1s' }} />
+            <span className="bubble" style={{ left: '46%', width: 5, height: 5, animationDelay: '1.7s' }} />
+            <span className="bubble" style={{ left: '63%', width: 9, height: 9, animationDelay: '4.4s' }} />
+            <span className="bubble" style={{ left: '78%', width: 6, height: 6, animationDelay: '7.3s' }} />
+            <span className="bubble" style={{ left: '90%', width: 8, height: 8, animationDelay: '2.5s' }} />
+        </div>
+
+        <div className="relative mx-auto flex h-[76px] max-w-7xl items-center gap-3.5 px-4">
+          <span aria-hidden className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur">
+            <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-cyan-100 to-sky-400 shadow-[0_0_14px_rgba(125,211,252,0.8)]" />
+          </span>
+          <div className="leading-tight">
+            <div className="text-xl font-semibold tracking-wide">RO Design</div>
+            <div className="text-xs text-white/70">Reverse osmosis system design</div>
+          </div>
+        </div>
+
+        <nav className="relative mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 pb-[26px] pt-4">
+          {TABS.map((t) => (
+            <NavLink key={t.to} to={t.to}
+              className={({ isActive }) => clsx('flex items-center whitespace-nowrap rounded-full px-4 py-2 text-sm transition',
+                isActive ? 'bg-white/20 font-semibold text-white shadow-sm ring-1 ring-white/30 backdrop-blur' : 'text-white/80 hover:bg-white/10 hover:text-white')}>
+              {t.label}
+            </NavLink>
+          ))}
+        </nav>
+        <span aria-hidden className="wave-edge" />
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-5">
+        {/* project actions: kept out of the header so the header stays calm */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-2 text-sm text-muted">
+            <span>Project</span>
+            <span className="truncate rounded-full border border-border bg-panel px-3 py-0.5 font-medium text-ink shadow-sm">{projectName || 'Untitled'}</span>
+            {notice && (
+              <span role="status" className={clsx('ml-2', notice.tone === 'error' ? 'text-danger' : 'text-muted')}>{notice.text}</span>
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => {
               if (window.confirm('Start a new project? Unsaved changes will be lost.')) {
                 newProject()
                 recalculateAll().catch(() => undefined)
               }
-            }}>New</Button>
-            <Button variant="secondary" onClick={() => fileRef.current?.click()}>Open project (.json)</Button>
-            <Button variant="secondary" onClick={downloadProjectJson}>Save project (.json)</Button>
-            <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" aria-label="Open project file"
+            }}><Icon d="M12 5v14M5 12h14" />New</Button>
+            <Button variant="secondary" onClick={() => fileRef.current?.click()}><Icon d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />Open project</Button>
+            <Button variant="secondary" onClick={() => downloadProject().catch((e: Error) => flash('error', `Could not save the project: ${e.message}`))}><Icon d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />Save project</Button>
+            <input ref={fileRef} type="file" accept={`.${PROJECT_EXT}`} className="hidden" aria-label="Open project file"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) onOpen(f); e.target.value = '' }} />
           </div>
-          {notice && (
-            <span role="status" className={clsx('text-sm', notice.tone === 'error' ? 'text-danger' : 'text-muted')}>{notice.text}</span>
-          )}
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4">
-          {TABS.map((t) => (
-            <NavLink key={t.to} to={t.to}
-              className={({ isActive }) => clsx('whitespace-nowrap border-b-2 px-3 py-2 text-sm',
-                isActive ? 'border-accent font-semibold text-ink' : 'border-transparent text-muted hover:text-ink')}>
-              {t.label}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-4">
         {startupError ? (
-          <div className="rounded-lg border border-danger/40 bg-panel p-6 text-center">
+          <div className="rounded-2xl border border-danger/40 bg-panel p-6 text-center shadow-card">
             <p className="font-medium text-danger">{startupError}</p>
             <p className="mt-1 text-sm text-muted">Start the backend (see README), then try again.</p>
             <Button className="mt-4" onClick={boot}>Try again</Button>
@@ -98,6 +139,7 @@ export default function App() {
         ) : !constants ? (
           <p className="text-sm text-muted">Loading…</p>
         ) : (
+          <div key={location.pathname} className="page-enter">
           <Routes>
             <Route path="/water" element={<WaterAnalysis />} />
             <Route path="/scaling" element={<Scaling />} />
@@ -106,6 +148,7 @@ export default function App() {
             <Route path="/report" element={<Report />} />
             <Route path="*" element={<Navigate to="/water" replace />} />
           </Routes>
+          </div>
         )}
       </main>
     </div>

@@ -220,4 +220,6 @@ export interface ReportModel {
   errors: string[]
   warnings: { passCount: number; solubility: string[] | null; design: string[] }
   scaling: (ReportTable & { caption: string }) | null
+  /** Flux basis and disclaimer, printed under the last pass's Array Details table. */
+  note?: string[]
 }

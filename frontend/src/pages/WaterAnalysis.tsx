@@ -57,7 +57,7 @@ export default function WaterAnalysis() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-4">
-        <Card title="Project">
+        <Card tone="violet" tinted title="Project">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Project name"><TextInput value={project.project.name} onChange={(e) => setProjectInfo({ name: e.target.value })} /></Field>
             <Field label="Date"><TextInput type="date" value={project.project.date} onChange={(e) => setProjectInfo({ date: e.target.value })} /></Field>
@@ -66,7 +66,7 @@ export default function WaterAnalysis() {
           </div>
         </Card>
 
-        <Card title="Feed water">
+        <Card tone="blue" tinted title="Feed water">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Water type">
               <Select value={water.waterType} onChange={(waterType) => setWater({ waterType })}
@@ -107,7 +107,7 @@ export default function WaterAnalysis() {
           </div>
         </Card>
 
-        <Card title="Ions" actions={<Button onClick={autoBalance} disabled={balancing || !analysis || Math.abs(analysis.balance) < 0.05}>{balancing ? 'Balancing…' : 'Auto Balance'}</Button>}>
+        <Card tone="teal" title="Ions" actions={<Button onClick={autoBalance} disabled={balancing || !analysis || Math.abs(analysis.balance) < 0.05}>{balancing ? 'Balancing…' : 'Auto Balance'}</Button>}>
           <div className="grid gap-6 xl:grid-cols-2">
             <IonGrid title="Cations" ions={cations} mgL={shownIons} analysis={analysis} constants={constants!.ions}
               inputUnit={water.inputUnit} locked={locked} onChange={setIon} />
@@ -118,7 +118,7 @@ export default function WaterAnalysis() {
       </div>
 
       <div className="space-y-4">
-        <Card title="Summary">
+        <Card tone="green" title="Summary">
           <dl className="grid grid-cols-2 gap-y-2 text-sm tabular">
             <dt className="text-muted">TDS (mg/L)</dt><dd className="text-right font-semibold">{fmt(analysis?.tds, 2, '—')}</dd>
             <dt className="text-muted">Cations (meq/L)</dt><dd className="text-right">{fmt(analysis?.cations, 1, '—')}</dd>

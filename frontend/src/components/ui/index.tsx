@@ -3,14 +3,16 @@ import clsx from 'clsx'
 import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { num, parseNum } from '../../utils/format'
 
-export function Button({ variant = 'primary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' }) {
+export function Button({ variant = 'primary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'glass' }) {
   return (
     <button
       {...props}
       className={clsx(
-        'inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
-        variant === 'primary' && 'bg-accent text-accent-ink hover:brightness-110',
-        variant === 'secondary' && 'border border-border bg-panel text-ink hover:bg-surface',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50',
+        variant === 'primary' && 'bg-accent text-accent-ink shadow-sm hover:brightness-110',
+        variant === 'secondary' && 'border border-border bg-panel text-ink hover:border-accent/50 hover:bg-surface',
+        // for use on the dark header
+        variant === 'glass' && 'border border-white/25 bg-white/10 text-white hover:bg-white/20',
         variant === 'ghost' && 'text-ink hover:bg-surface',
         className,
       )}
@@ -18,12 +20,33 @@ export function Button({ variant = 'primary', className, ...props }: ButtonHTMLA
   )
 }
 
-export function Card({ title, children, className, actions }: { title?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode }) {
+/** Section colours: blue = inputs, violet = project info, teal = more inputs, amber = options, green = results. */
+export type CardTone = 'blue' | 'violet' | 'teal' | 'amber' | 'green'
+
+export function Card({ title, children, className, actions, tone, tinted }: { title?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode; tone?: CardTone; tinted?: boolean }) {
+  // `tinted` washes the card with a light version of its section colour (inputs stay white and stand out).
+  const tint = tinted && tone ? {
+    background: `color-mix(in srgb, var(--tone-${tone}) 7%, var(--panel))`,
+    borderColor: `color-mix(in srgb, var(--tone-${tone}) 22%, var(--border))`,
+  } : undefined
   return (
-    <section className={clsx('rounded-lg border border-border bg-panel p-4', className)}>
+    <section style={tint} className={clsx('rounded-2xl border border-border bg-panel p-4 shadow-card', className)}>
       {(title || actions) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{title}</h2>}
+        <div className={clsx('mb-3 flex items-center justify-between gap-2', tone && 'border-b pb-3', tone && !tint && 'border-border')}
+          style={tint && { borderColor: tint.borderColor }}>
+          {title && (
+            <h2 className="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-wide text-ink">
+              {tone && (
+                // a small chip tinted with the section colour, like the reference design
+                <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
+                  style={{ background: `color-mix(in srgb, var(--tone-${tone}) 16%, var(--panel))` }}>
+                  {/* water drop */}
+                  <span className="h-2.5 w-2.5 rotate-45 rounded-full rounded-tl-none" style={{ background: `var(--tone-${tone})` }} />
+                </span>
+              )}
+              {title}
+            </h2>
+          )}
           {actions}
         </div>
       )}
@@ -35,7 +58,7 @@ export function Card({ title, children, className, actions }: { title?: ReactNod
 export function Field({ label, children, hint }: { label: ReactNode; children: ReactNode; hint?: ReactNode }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="text-muted">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</span>
       {children}
       {hint && <span className="text-xs text-muted">{hint}</span>}
     </label>
@@ -43,7 +66,7 @@ export function Field({ label, children, hint }: { label: ReactNode; children: R
 }
 
 const inputCls =
-  'w-full rounded-md border border-border bg-panel px-2 py-1 text-sm text-ink tabular disabled:bg-surface disabled:text-muted focus:outline-none focus:ring-2 focus:ring-accent/50'
+  'w-full rounded-lg border border-border bg-panel px-2.5 py-1.5 text-sm text-ink tabular transition hover:border-accent/40 disabled:bg-surface disabled:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30'
 
 /**
  * Number input that keeps the user's draft while focused and commits on blur / Enter,

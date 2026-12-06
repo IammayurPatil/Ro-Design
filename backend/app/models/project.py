@@ -86,6 +86,11 @@ class Project(_Base):
     results: dict = Field(default_factory=dict)
 
 
+class PdfRequest(Project):
+    """The project plus the System configuration picture (PNG, base64) drawn by the browser; the picture is optional."""
+    diagramPng: Optional[str] = None
+
+
 class WaterScalingRequest(_Base):
     water: Water
     scaling: Scaling

@@ -34,7 +34,7 @@ export default function Scaling() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-4">
-        <Card title="Scaling inputs">
+        <Card tone="blue" tinted title="Scaling inputs">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Recovery (%)">
               <NumberInput value={sc.recoveryPct} min={0} max={99} dp={1} onCommit={(recoveryPct) => setScaling({ recoveryPct })} ariaLabel="Recovery" />
@@ -50,7 +50,7 @@ export default function Scaling() {
             <Radio name="scalingOption" value={sc.option} options={OPTIONS} onChange={(option) => setScaling({ option })} />
           </div>
           {sc.option === 'ph_adjust' && (
-            <div className="mt-4 grid gap-3 rounded-md border border-border p-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-3">
               <Field label="Dosing chemical">
                 <Select value={sc.phAdjust.chemical} onChange={(chemical) => setScaling({ phAdjust: { ...sc.phAdjust, chemical } })}
                   options={[{ value: 'H2SO4', label: 'H₂SO₄ (sulfuric acid)' }, { value: 'HCl', label: 'HCl (hydrochloric acid)' }, { value: 'NaOH', label: 'NaOH (sodium hydroxide)' }]} />
@@ -64,7 +64,7 @@ export default function Scaling() {
             </div>
           )}
           {sc.option === 'softening' && (
-            <div className="mt-4 grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-2">
               <Field label="Ca leakage (mg/L)">
                 <NumberInput value={sc.softening.caLeakage} min={0} onCommit={(caLeakage) => setScaling({ softening: { ...sc.softening, caLeakage } })} ariaLabel="Ca leakage" />
               </Field>
@@ -79,7 +79,7 @@ export default function Scaling() {
           </div>
         </Card>
 
-        <Card title="Results">
+        <Card tone="green" title="Results">
           {result ? <ResultTable result={result} /> : <p className="text-sm text-muted">Press “Scale Calculation” to see the results.</p>}
         </Card>
       </div>

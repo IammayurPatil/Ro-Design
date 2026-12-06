@@ -3,6 +3,7 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      boxShadow: { card: 'var(--shadow-card)' },
       colors: {
         surface: 'var(--surface)',
         panel: 'var(--panel)',

@@ -153,3 +153,44 @@ def test_xlsx_report_sheet_keeps_numbers_as_numbers():
     assert value.value == 25.0 and value.number_format == "0.0"
     tds = ws.cell(cells["Feed TDS"].row, cells["Feed TDS"].column + 1)
     assert isinstance(tds.value, float) and abs(tds.value - 813.05) < 1e-6  # stored exactly, shown as 813.0
+
+
+def _png(w=600, h=300):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), (20, 130, 190)).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def test_pdf_includes_the_system_configuration_picture():
+    import base64
+    p = project_from_case()
+    plain = pdf_report.build(p)
+    with_img = pdf_report.build(p, "data:image/png;base64," + base64.b64encode(_png()).decode())
+    assert with_img[:5] == b"%PDF-" and len(with_img) > len(plain)
+    import fitz
+    assert sum(len(pg.get_images()) for pg in fitz.open(stream=with_img)) == 1
+    assert sum(len(pg.get_images()) for pg in fitz.open(stream=plain)) == 0
+
+
+@pytest.mark.parametrize("bad", ["", "not base64 at all!!", "data:image/png;base64,AAAA", None])
+def test_pdf_ignores_a_bad_picture(bad):
+    p = project_from_case()
+    assert pdf_report.decode_diagram(bad) is None
+    assert pdf_report.build(p, bad)[:5] == b"%PDF-"
+
+
+def test_pdf_route_accepts_the_picture():
+    import base64
+    body = {**project_from_case(), "diagramPng": base64.b64encode(_png()).decode()}
+    r = TestClient(app).post("/api/report/pdf", json=body)
+    assert r.status_code == 200 and r.content[:5] == b"%PDF-"
+
+
+def test_client_note_sits_under_the_last_array_details_table():
+    from app.reports.common import REPORT_NOTE
+    m = report_model(project_from_case())
+    assert m["note"] == REPORT_NOTE and REPORT_NOTE[0].startswith("Permeate Flux reported by LX")
+    import fitz
+    text = "".join(pg.get_text() for pg in fitz.open(stream=pdf_report.build(project_from_case())))
+    assert "ACTIVE membrane area" in text and text.index("Array Details") < text.index("ACTIVE membrane area") < text.index("Pass RO System Warnings")

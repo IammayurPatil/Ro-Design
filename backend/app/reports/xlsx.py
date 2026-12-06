@@ -76,6 +76,10 @@ def _report_sheet(ws, m):
         r = _table(ws, r, b["ions"])
         r = _title(ws, r + 1, f"Array Details -- Pass {n}", unit)
         r = _table(ws, r, b["elements"])
+        if b is m["passes"][-1]:  # the client's flux note and disclaimer, once, under the last Array Details table
+            for t in m.get("note", []):
+                ws.cell(r, 1, t).font = Font(size=8, color="4A6272")
+                r += 1
     w = m["warnings"]
     n = w["passCount"]
     r = _title(ws, r + 1, f"{n} Pass RO System Warnings")

@@ -4,14 +4,29 @@
 
 :root {
   color-scheme: light;
-  --surface: #f6f6f4;
-  --panel: #fcfcfb;
-  --border: #dddcd7;
-  --ink: #0b0b0b;
-  --muted: #52514e;
-  --accent: #2a78d6;
+  /* water theme: section colours stay distinguishable but sit in one cool family */
+  --tone-blue: #1479c9;
+  --tone-violet: #6f5ccf;
+  --tone-teal: #0f9d9a;
+  --tone-amber: #e39a0b;
+  --tone-green: #2a9d6f;
+  --surface: #eaf4f9;
+  --panel: #ffffff;
+  --border: #d3e3ec;
+  --ink: #0a1f2c;
+  --muted: #476071;
+  --accent: #0b70b5;
   --accent-ink: #ffffff;
   --danger: #c42b2b;
+  /* app chrome */
+  --hdr-from: #052a40;
+  --hdr-via: #0a4f6e;
+  --hdr-to: #0e7c8f;
+  --wave-edge: #e7f3f9;
+  --bg-water: radial-gradient(1100px 420px at 12% -8%, rgba(34, 172, 214, 0.16), transparent 70%),
+              radial-gradient(900px 380px at 100% 0%, rgba(15, 157, 154, 0.12), transparent 70%),
+              linear-gradient(180deg, #e6f3f9 0%, #f1f8fb 55%, #f6fafc 100%);
+  --shadow-card: 0 1px 2px rgba(6, 60, 90, 0.06), 0 10px 28px -14px rgba(6, 60, 90, 0.22);
   /* chart roles (dataviz reference palette, light steps) */
   --series-1: #2a78d6;
   --series-2: #eb6834;
@@ -30,14 +45,25 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --surface: #121211;
-    --panel: #1a1a19;
-    --border: #383835;
-    --ink: #f0efec;
-    --muted: #c3c2b7;
-    --accent: #3987e5;
-    --accent-ink: #ffffff;
+    --tone-blue: #4aa6f0;
+    --tone-violet: #9b8cf0;
+    --tone-teal: #2cc1be;
+    --tone-amber: #f0b43c;
+    --tone-green: #4cc58f;
+    --surface: #07161f;
+    --panel: #0e2330;
+    --border: #214456;
+    --ink: #e6f2f7;
+    --muted: #a8c2cf;
+    --accent: #3aa9ee;
+    --accent-ink: #04202f;
     --danger: #f07070;
+    --hdr-from: #03121b;
+    --hdr-via: #072f44;
+    --hdr-to: #0a4f5e;
+    --wave-edge: #061922;
+    --bg-water: radial-gradient(1000px 400px at 10% -10%, rgba(34, 172, 214, 0.14), transparent 70%), linear-gradient(180deg, #061922 0%, #07161f 60%);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
@@ -52,13 +78,25 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --surface: #121211;
-  --panel: #1a1a19;
-  --border: #383835;
-  --ink: #f0efec;
-  --muted: #c3c2b7;
-  --accent: #3987e5;
+  --tone-blue: #4aa6f0;
+  --tone-violet: #9b8cf0;
+  --tone-teal: #2cc1be;
+  --tone-amber: #f0b43c;
+  --tone-green: #4cc58f;
+  --surface: #07161f;
+  --panel: #0e2330;
+  --border: #214456;
+  --ink: #e6f2f7;
+  --muted: #a8c2cf;
+  --accent: #3aa9ee;
+  --accent-ink: #04202f;
   --danger: #f07070;
+  --hdr-from: #03121b;
+  --hdr-via: #072f44;
+  --hdr-to: #0a4f5e;
+  --wave-edge: #061922;
+  --bg-water: radial-gradient(1000px 400px at 10% -10%, rgba(34, 172, 214, 0.14), transparent 70%), linear-gradient(180deg, #061922 0%, #07161f 60%);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
@@ -70,12 +108,74 @@
 
 body {
   background: var(--surface);
+  background-image: var(--bg-water);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* App header: deep-water gradient, drifting waves and rising bubbles */
+.app-header {
+  background-color: var(--hdr-via);
+  background-image:
+    radial-gradient(520px 170px at 82% -10%, rgba(110, 220, 240, 0.35), transparent 70%),
+    radial-gradient(420px 150px at 8% 110%, rgba(20, 130, 170, 0.45), transparent 70%),
+    linear-gradient(105deg, var(--hdr-from) 0%, var(--hdr-via) 52%, var(--hdr-to) 100%);
+}
+.wave {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background-repeat: repeat-x; background-position: 0 100%;
+  will-change: background-position;
+}
+.wave-1 { height: 64px; background-size: 1200px 64px; opacity: 0.55; animation: wave-drift 26s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='64' viewBox='0 0 1200 64'%3E%3Cpath d='M0 30 Q300 -6 600 30 T1200 30 V64 H0Z' fill='white' fill-opacity='0.10'/%3E%3C/svg%3E"); }
+.wave-2 { height: 52px; background-size: 800px 52px; opacity: 0.7; animation: wave-drift-rev 18s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='52' viewBox='0 0 800 52'%3E%3Cpath d='M0 26 Q200 0 400 26 T800 26 V52 H0Z' fill='white' fill-opacity='0.12'/%3E%3C/svg%3E"); }
+.wave-3 { height: 40px; background-size: 600px 40px; animation: wave-drift 12s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='40' viewBox='0 0 600 40'%3E%3Cpath d='M0 20 Q150 2 300 20 T600 20 V40 H0Z' fill='white' fill-opacity='0.16'/%3E%3C/svg%3E"); }
+/* the page colour rising into the header as a soft wavy edge */
+.wave-edge {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 16px; background: var(--wave-edge);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='16' viewBox='0 0 900 16'%3E%3Cpath d='M0 9 Q225 -1 450 9 T900 9 V16 H0Z'/%3E%3C/svg%3E") repeat-x 0 100% / 900px 16px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='16' viewBox='0 0 900 16'%3E%3Cpath d='M0 9 Q225 -1 450 9 T900 9 V16 H0Z'/%3E%3C/svg%3E") repeat-x 0 100% / 900px 16px;
+}
+.bubble {
+  position: absolute; bottom: -12px; border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.10);
+  animation: bubble-rise 9s ease-in infinite; opacity: 0;
+}
+@keyframes wave-drift { to { background-position-x: 1200px; } }
+@keyframes wave-drift-rev { to { background-position-x: -800px; } }
+@keyframes bubble-rise {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-120px) scale(1.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .wave, .bubble { animation: none; } .bubble { display: none; } }
+
+/* gentle entrance when switching tabs */
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: page-in 0.28s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
 
 input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Zebra tables: tinted header, alternating (odd / even) rows, hover. Colour comes from --z (default teal). */
+.zebra { --z: var(--tone-teal); border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+.zebra-green { --z: var(--tone-green); }
+.zebra-blue { --z: var(--tone-blue); }
+.zebra-violet { --z: var(--tone-violet); }
+.zebra-amber { --z: var(--tone-amber); }
+.zebra thead tr { background: color-mix(in srgb, var(--z) 14%, var(--panel)); }
+.zebra thead th { padding-top: 0.5rem; padding-bottom: 0.5rem; font-weight: 600; }
+.zebra tbody tr:nth-child(odd) { background: var(--panel); }
+.zebra tbody tr:nth-child(even) { background: color-mix(in srgb, var(--z) 8%, var(--panel)); }
+.zebra tbody tr:hover { background: color-mix(in srgb, var(--z) 16%, var(--panel)); }
+.zebra tr > :first-child { padding-left: 0.75rem; }
+.zebra tr > :last-child { padding-right: 0.75rem; }
 
 /* ---------------------------------------------------------------------------------------------
    System configuration diagram (components/ConfigDiagram.tsx, components/diagram/*)

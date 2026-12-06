@@ -28,6 +28,16 @@ DISCLAIMER = [
     "Element datasheet values that are still missing are reported as errors instead of being guessed.",
 ]
 
+# Printed under the Array Details table of the last pass. Wording supplied by the client; keep it as given.
+REPORT_NOTE = [
+    "Permeate Flux reported by LX ( NAME OF SOFTWAR)  is calculated based on ACTIVE membrane area.",
+    "DISCLAIMER: NO WARRANTY, EXPRESSED OR IMPLIED,AND NO WARRANTY OF MERCHANTABILITY OR FITNESS, IS GIVEN. "
+    "Neither LX INDIA nor LX INDIA Company assume liability for results obtained or damages incurred from the "
+    "application of this information. LX INDIA Chemical Company assume no liability, if, as a result of customer's "
+    "use of the LX DESIGN SOFTWAR membrane design software, the customer should be sued for alleged infringement "
+    "of any patent not owned or controlled by the LX INDIA  nor LX INDIA.",
+]
+
 # Vontron prints the scaling table with these row names
 SCALING_ROWS = [("pH", "pH"), ("TDS", "TDS"), ("HCO3", "HCO3"), ("CO3", "CO3"), ("CO2", "CO2"),
                 ("LSI", "LSI"), ("SDSI", "Stiff&Davis Index"),
@@ -238,4 +248,5 @@ def report_model(project: dict, res: dict | None = None) -> dict:
                      "solubility": [m["text"] for m in sc["messages"] if m["level"] == "warning"] if n_passes == 1 else None,
                      "design": design_warnings},
         "scaling": scaling,
+        "note": REPORT_NOTE,
     }

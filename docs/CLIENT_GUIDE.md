@@ -48,8 +48,8 @@ The program keeps your current project in the browser. That is convenient, but i
 - it belongs to the address (a different port number, for example :8011, shows an empty project),
 - clearing the browser data deletes it.
 
-So, regularly click  "Save project (.json)"  at the top of the page and keep the file.
-Later, click  "Open project (.json)"  to continue where you stopped.
+So, regularly click  "Save project"  (below the blue header) and keep the file (it ends in .rodx).
+Later, click  "Open project"  to continue where you stopped.
 
 
 IF SOMETHING GOES WRONG
@@ -66,7 +66,7 @@ The browser shows "This site can't be reached" or the page says "Cannot reach th
 
 The black window says another program already uses the port:
     Nothing to do: the program picks the next free port and prints the address to use. Open that address.
-    (Your last project appears only at the address where you saved it, so use "Open project (.json)".)
+    (Your last project appears only at the address where you saved it, so use "Open project".)
 
 After you replaced the program with a newer version the page looks old or odd:
     Press Ctrl+F5 in the browser.
@@ -77,18 +77,14 @@ The black window shows "RO Design could not start":
 
 UPDATING
 --------
-Delete the old folder, unzip the new version in its place. Project files (.json) you saved stay valid.
+Delete the old folder, unzip the new version in its place. Project files (.rodx) you saved stay valid.
 
 
 GOOD TO KNOW ABOUT THE RESULTS
 ------------------------------
 - Water Analysis and Scaling reproduce Vontron RO Design Software 6.1.
-- The Design System calculation (pressures, permeate quality, energy) is based on measured Vontron reports and has
-  been checked for the LP22-8040 element only. For other elements the program shows which datasheet values are
-  still missing instead of guessing.
+- The Design System calculation (pressures, permeate quality, energy) is based on measured Vontron reports for
+  brackish and seawater elements. The LX-8040-BW-HR and LX-8040-SW-LE results are estimates worked out from the
+  datasheet values; treat them as provisional until they are confirmed against LX data.
 - The program listens on your own computer only (address 127.0.0.1). Other computers on your network cannot open it.
 
-
-SUPPORT
--------
-[Add your contact details here before you send this file.]

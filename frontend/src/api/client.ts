@@ -49,7 +49,8 @@ export const api = {
   calculateDesign: (project: Project) => request<DesignResult>('/api/design/calculate', stripResults(project)),
   calculateAll: (project: Project) => request<AllResults>('/api/calculate-all', stripResults(project)),
   reportData: (project: Project) => request<ReportModel>('/api/report/data', stripResults(project)),
-  reportPdf: (project: Project) => download('/api/report/pdf', stripResults(project)),
+  /** `diagramPng`: the System configuration picture (PNG data URL) to print in the report; optional. */
+  reportPdf: (project: Project, diagramPng?: string) => download('/api/report/pdf', { ...stripResults(project), ...(diagramPng ? { diagramPng } : {}) }),
   async constants(): Promise<Constants> {
     const [ions, units, elements, waterTypes] = await Promise.all([
       request<IonConstants>('/api/config/ions'),

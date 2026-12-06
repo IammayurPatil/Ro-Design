@@ -27,7 +27,7 @@ export function ResultTable({ result }: { result: ScalingResult }) {
   const flagged = new Set(result.messages.filter((m) => m.level === 'warning').map((m) => m.text.split(' ')[0]))
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] text-sm tabular">
+      <table className="zebra zebra-green w-full min-w-[480px] text-sm tabular">
         <thead>
           <tr className="text-muted">
             <th className="py-1.5 text-left font-medium"></th>
@@ -38,7 +38,7 @@ export function ResultTable({ result }: { result: ScalingResult }) {
           {SCALING_ROWS.map((r) => {
             const warnKey = r.key === 'LSI' ? 'CaCO3' : r.key
             return (
-              <tr key={r.key} className="border-t border-border">
+              <tr key={r.key}>
                 <th scope="row" className="py-1.5 text-left font-normal">{r.label}</th>
                 {cols.map((c) => {
                   const v = result.columns[c.key][r.key] as number | null

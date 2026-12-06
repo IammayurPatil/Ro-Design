@@ -8,7 +8,7 @@ from app.calc import design as design_calc
 from app.calc import scaling as scaling_calc
 from app.calc import water as water_calc
 from app.config import load, strip_notes
-from app.models.project import Project, Water, WaterScalingRequest
+from app.models.project import PdfRequest, Project, Water, WaterScalingRequest
 from app.reports import pdf as pdf_report
 from app.reports import xlsx as xlsx_report
 from app.reports.common import calculate_all, report_model
@@ -55,8 +55,8 @@ def report_data(project: Project):
 
 
 @router.post("/report/pdf")
-def report_pdf(project: Project):
-    data = pdf_report.build(project.model_dump())
+def report_pdf(project: PdfRequest):
+    data = pdf_report.build(project.model_dump(exclude={"diagramPng"}), project.diagramPng)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{_filename(project, "pdf")}"'})
 
