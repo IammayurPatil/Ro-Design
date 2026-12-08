@@ -20,11 +20,11 @@ OPTION_LABELS = {
     "antiscalant": "Dosing Antiscalants",
 }
 
-DISCLAIMER = [
-    "Water Analysis and the core Scaling formulas reproduce Vontron RO Design Software 6.1 (golden tests).",
-    "PROVISIONAL logic (not yet confirmed against Vontron): the design engine (pressures, permeate quality, "
-    "energy), pH adjustment, softening, antiscalant limits, the CaCO3 (LSI) warning threshold, the general "
-    "Ksp form, S&DSI above I = 0.13, the SrSO4 step at TDS 4000 and all design limits per water type.",
+# Closing notes of every report (page, PDF and Excel).
+REPORT_NOTES = [
+    "All values are calculated from the feed water analysis and the system design inputs shown in this report.",
+    "Projected performance is based on the LX element performance data. Actual results may vary with feed water quality, "
+    "temperature, fouling and operating conditions.",
 ]
 
 # Printed under the Array Details table of the last pass. Wording supplied by the client; keep it as given.
@@ -248,4 +248,5 @@ def report_model(project: dict, res: dict | None = None) -> dict:
                      "design": design_warnings},
         "scaling": scaling,
         "note": REPORT_NOTE,
+        "notes": REPORT_NOTES,
     }

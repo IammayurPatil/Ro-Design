@@ -113,7 +113,7 @@ def build(c):
     }
     project = {
         "version": "1.0",
-        "project": {"name": c["case"], "date": "2026-11-15", "designedBy": "Vontron check", "company": "Untitled"},
+        "project": {"name": c["case"], "date": "2026-11-15", "designedBy": "LX INDIA", "company": "Untitled"},
         "water": water,
         # The app's "Open project" requires both "water" and "design"; these mirror the app defaults.
         "scaling": {"recoveryPct": 15, "temperatureC": c["temp"], "option": "none",

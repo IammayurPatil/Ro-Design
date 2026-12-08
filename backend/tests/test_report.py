@@ -194,3 +194,20 @@ def test_client_note_sits_under_the_last_array_details_table():
     import fitz
     text = "".join(pg.get_text() for pg in fitz.open(stream=pdf_report.build(project_from_case())))
     assert "ACTIVE membrane area" in text and text.index("Array Details") < text.index("ACTIVE membrane area") < text.index("Pass RO System Warnings")
+
+
+def test_reports_carry_the_closing_notes_and_never_name_the_reference_software():
+    """Page model, PDF and Excel end with the same neutral notes; no report output names the reference software."""
+    import fitz
+    import openpyxl
+    from app.reports.common import REPORT_NOTES
+    project = project_from_case()
+    model = report_model(project)
+    assert model["notes"] == REPORT_NOTES
+    pdf_text = " ".join(p.get_text() for p in fitz.open(stream=pdf_report.build(project), filetype="pdf"))
+    assert REPORT_NOTES[0][:60] in " ".join(pdf_text.split())
+    wb = openpyxl.load_workbook(io.BytesIO(xlsx_report.build(project)))
+    xlsx_text = " ".join(str(v) for ws in wb for row in ws.iter_rows(values_only=True) for v in row if v)
+    assert REPORT_NOTES[0] in xlsx_text
+    for text in (json.dumps(model), pdf_text, xlsx_text):
+        assert "vontron" not in text.lower()

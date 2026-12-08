@@ -62,3 +62,10 @@ def test_xlsx_report():
     assert {"Report", "Water Analysis", "Element Detail", "Notes"} <= set(wb.sheetnames)
     ws = wb["Water Analysis"]
     assert isinstance(ws["B2"].value, (int, float))  # numbers stored as numbers
+
+
+def test_project_details_never_carry_the_reference_name():
+    """Name / designed by / company: the reference name becomes "LX" in every report; numbers are untouched."""
+    from app.models.project import Project
+    p = Project.model_validate({"project": {"name": "VONTRON test", "designedBy": "Vontron check", "company": "x vontron y"}})
+    assert (p.project.name, p.project.designedBy, p.project.company) == ("LX test", "LX check", "x LX y")

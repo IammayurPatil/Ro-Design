@@ -86,6 +86,8 @@ export interface BankSpec {
   /** Travel speed of the water inside the vessels, px per second. 0 when idle. */
   speed: number
   title: string
+  /** A feed pipe enters the rear end from above, so the header takes less room. */
+  rearIntake: boolean
 }
 
 export interface PumpSpec {
@@ -306,6 +308,9 @@ export function buildScene(inp: SceneInput): Scene {
   const valveX = cardRight + 66
   const pumpX = valveX + 46
   const firstBankX = pumpX + G.pumpR + 76
+  // "intake on both ends": the raw feed splits before the first stage of pass 1
+  const bothEnds = design.intakeBothEnds
+  const splitX = firstBankX - 20
 
   // ---------- each lane: sizes first, then vertical position ----------
   let laneTop = 6
@@ -323,7 +328,11 @@ export function buildScene(inp: SceneInput): Scene {
     })
     const tallest = Math.max(...bankH)
     const aboveCy = Math.max(tallest / 2 + 12, 52)
-    const cy = laneTop + (c.passes[pi].recycle > 0 ? 56 : 30) + aboveCy
+    const usual = laneTop + (c.passes[pi].recycle > 0 ? 56 : 30) + aboveCy
+    // the rear intake and its label run above the first bank (below the recycle loop, if any): the taller the bank, the
+    // further down the lane has to start
+    const rearNeeds = bothEnds && pi === 0 ? laneTop + bankH[0] / 2 + (c.passes[pi].recycle > 0 ? 104 : 66) : 0
+    const cy = Math.max(usual, rearNeeds)
     // a stage with permeate back pressure draws a valve and a label on its drop, which needs a longer drop
     const backRoom = c.passes[pi].stages.some((s) => s.backPressure > 0) ? 22 : 0
     const yHeader = cy + Math.max(tallest / 2 + 46 + backRoom, cardHeight(2) + 10)
@@ -388,6 +397,8 @@ export function buildScene(inp: SceneInput): Scene {
         { label: 'FLOW', value: c.ok ? fmt.flow(c.rawFeed) : '—', unit: fmt.flowUnit },
         { label: 'TDS', value: fmt.tds(inp.feedTds), unit: 'mg/L', edit: { field: 'feedTds', value: inp.feedTds, dp: 2, min: 0 } },
         { label: 'TEMP', value: String(design.feedTempC), unit: '°C', edit: { field: 'feedTemp', value: design.feedTempC, dp: 1, min: 1, max: 45 } },
+        // the same reading as the gauge after the high-pressure pump
+        { label: 'PRESSURE', value: info.feedPressure !== null ? fmt.pressure(info.feedPressure) : '—', unit: fmt.pressureUnit, calc: true },
       ]
       : [
         { label: 'FLOW', value: c.ok ? fmt.flow(prevPermeate.flow) : '—', unit: fmt.flowUnit },
@@ -402,13 +413,29 @@ export function buildScene(inp: SceneInput): Scene {
     const feedTitle = pi === 0 ? 'Raw water feed' : `Pass ${pi} permeate, the feed of pass ${p}`
     const tagAt = { x: cardRight + 16, y: cy }
     const recX = cardRight + 42 // where the recycle joins the feed
+    const split = bothEnds && pi === 0
+    const feedEnd = split ? splitX : firstBankX
     if (hasRec) {
       addPipe(`feed${p}a`, feedKind, [{ x: cardRight, y: cy }, { x: recX, y: cy }], c.rawFeed, `${feedTitle}: ${flowText(c.rawFeed)}`, { at: tagAt })
-      addPipe(`feed${p}b`, feedKind, [{ x: recX, y: cy }, { x: firstBankX, y: cy }], info.pumpFlow, `Feed plus recycle to the pump: ${flowText(info.pumpFlow)}`, false)
+      addPipe(`feed${p}b`, feedKind, [{ x: recX, y: cy }, { x: feedEnd, y: cy }], info.pumpFlow, `Feed plus recycle to the pump: ${flowText(info.pumpFlow)}`, false)
       junctions.push({ x: recX, y: cy, kind: 'recycle' })
     } else {
-      addPipe(`feed${p}`, feedKind, [{ x: cardRight, y: cy }, { x: firstBankX, y: cy }], info.pumpFlow, `${feedTitle}: ${flowText(info.pumpFlow)}`,
+      addPipe(`feed${p}`, feedKind, [{ x: cardRight, y: cy }, { x: feedEnd, y: cy }], info.pumpFlow, `${feedTitle}: ${flowText(info.pumpFlow)}`,
         { at: tagAt, n: pi > 0 ? prevPermeate.tag : undefined })
+    }
+    if (split) {
+      const pct = clamp(design.frontEndPct, 0, 100)
+      const front = (info.pumpFlow * pct) / 100
+      const rear = info.pumpFlow - front
+      const yRear = cy - lane.bankH[0] / 2 - 38
+      const rearX = firstBankX + lane.bankW[0] - G.manifoldW / 2
+      const share = (v: number) => `${Math.round(v * 10) / 10}%`
+      addPipe(`intake${p}-front`, feedKind, [{ x: splitX, y: cy }, { x: firstBankX, y: cy }], front,
+        `Front-end intake, ${share(pct)}: ${flowText(front)}`, false)
+      addPipe(`intake${p}-rear`, feedKind, [{ x: splitX, y: cy }, { x: splitX, y: yRear }, { x: rearX, y: yRear }, { x: rearX, y: cy - lane.bankH[0] / 2 - 4 }], rear,
+        `Rear-end intake, ${share(100 - pct)}: ${flowText(rear)}`, false)
+      junctions.push({ x: splitX, y: cy, kind: feedKind })
+      notes.push({ id: `intake${p}-note`, x: (splitX + rearX) / 2, y: yRear - 9, text: `FRONT ${share(pct)} · REAR ${share(100 - pct)}`, anchor: 'middle', kind: feedKind })
     }
     valves.push({ id: `valve${p}`, x: valveX, y: cy, rotate: 0 })
     pumps.push({
@@ -469,6 +496,7 @@ export function buildScene(inp: SceneInput): Scene {
         header: `${st.vessels} PV × ${st.elements} ME`, footer: `PASS ${p} STAGE ${si + 1}`, model: st.model,
         recovery: st.feedFlow > 0 && st.permeateFlow > 0 ? clamp(st.permeateFlow / st.feedFlow, 0, 1) : null,
         speed: speedOf(st.feedFlow),
+        rearIntake: bothEnds && pi === 0 && si === 0,
         title: `Pass ${p}, stage ${si + 1}: ${st.vessels} pressure vessel${st.vessels === 1 ? '' : 's'} × ${st.elements} element${st.elements === 1 ? '' : 's'} (${st.model})`
           + (st.vessels > rows ? `. ${rows} of ${st.vessels} vessels are drawn` : '')
           + (c.ok ? `. Feed ${flowText(st.feedFlow)}, permeate ${flowText(st.permeateFlow)}, concentrate ${flowText(st.concentrateFlow)}` : ''),

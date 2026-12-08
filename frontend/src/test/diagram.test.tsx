@@ -515,3 +515,44 @@ describe('zoom', () => {
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
   })
 })
+
+describe('intake on both ends', () => {
+  const scene = (intakeBothEnds: boolean, frontEndPct = 50) => {
+    const design = { ...defaultProject().design, intakeBothEnds, frontEndPct }
+    const text = (v: number | null | undefined) => String(v ?? '')
+    return buildScene({ design, result: null, stale: true, feedTds: 1000, fmt: { flow: text, flowUnit: 'm3/h', pressure: text, pressureUnit: 'bar', tds: text, percent: text } })
+  }
+  const pipe = (s: ReturnType<typeof scene>, id: string) => s.pipes.find((p) => p.id === id)!
+
+  it('splits the feed by the front-end percentage', () => {
+    expect(scene(false).pipes.some((p) => p.id.startsWith('intake'))).toBe(false)
+    const s = scene(true, 70)
+    const total = pipe(s, 'feed1').flow
+    expect(pipe(s, 'intake1-front').flow).toBeCloseTo(total * 0.7)
+    expect(pipe(s, 'intake1-rear').flow).toBeCloseTo(total * 0.3)
+    expect(pipe(s, 'intake1-front').speed).toBeGreaterThan(pipe(s, 'intake1-rear').speed)
+  })
+
+  it('stops the side that gets no water', () => {
+    expect(pipe(scene(true, 100), 'intake1-rear').speed).toBe(0)
+    expect(pipe(scene(true, 0), 'intake1-front').speed).toBe(0)
+  })
+
+  it('keeps the split label inside the drawing, below the recycle loop, for any number of vessels', () => {
+    const text = (v: number | null | undefined) => String(v ?? '')
+    const fmt = { flow: text, flowUnit: 'm3/h', pressure: text, pressureUnit: 'bar', tds: text, percent: text }
+    for (const vessels of [1, 3, 6, 8, 20]) {
+      for (const recycle of [false, true]) {
+        const base = defaultProject().design
+        const design = {
+          ...base, intakeBothEnds: true, recycle: { enabled: recycle, flow: 1 },
+          passes: [{ ...base.passes[0], stages: [{ ...base.passes[0].stages[0], vessels }] }],
+        }
+        const s = buildScene({ design, result: null, stale: true, feedTds: 1000, fmt })
+        const labelTop = s.notes.find((n) => n.id === 'intake1-note')!.y - 10
+        const loop = s.pipes.find((p) => p.id === 'recycle1')
+        expect(labelTop).toBeGreaterThan(loop ? Math.min(...loop.pts.map((p) => p.y)) + 4 : 0)
+      }
+    }
+  })
+})

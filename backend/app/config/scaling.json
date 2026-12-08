@@ -51,8 +51,8 @@
       "SrSO4_highTDS": { "K": 6.553e-07,  "n": 0.4416, "E": 634,  "cation": "Sr", "anion": "SO4", "anionPower": 1 },
       "CaF2":          { "K": 4.313e-10, "n": 0.4785, "E": 1312, "cation": "Ca", "anion": "F",   "anionPower": 2 }
     },
-    "replicateVontronSrSO4Jump": true,
-    "_replicateVontronSrSO4Jump": "PROVISIONAL / TODO-CONFIRM: awaiting client decision. When false, the low-TDS SrSO4 constants are always used.",
+    "replicateSrSO4Jump": true,
+    "_replicateSrSO4Jump": "PROVISIONAL / TODO-CONFIRM: awaiting client decision. When false, the low-TDS SrSO4 constants are always used.",
     "srso4TdsThreshold": 4000
   },
   "warnings": {

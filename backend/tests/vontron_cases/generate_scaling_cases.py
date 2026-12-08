@@ -172,7 +172,7 @@ def main():
             made += 1
         project = {
             "version": "1.0",
-            "project": {"name": c["case"], "date": "2026-11-15", "designedBy": "Vontron check", "company": "Untitled"},
+            "project": {"name": c["case"], "date": "2026-11-15", "designedBy": "LX INDIA", "company": "Untitled"},
             "water": c["water"], "scaling": c["scaling"],
             "design": {"unitSet": "gpm_psi", "recoveryPct": 15, "permeateFlow": 1.1355, "feedTempC": 25,
                        "foulingFactor": 0.85,

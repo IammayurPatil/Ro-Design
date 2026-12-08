@@ -202,9 +202,9 @@ export function BankView({ bank, gradId, onEdit }: { bank: BankSpec; gradId: str
         </g>
       ))}
       {bars.map((bx) => <rect key={bx} x={bx} y={bank.y - 4} width={G.manifoldW} height={bank.h + 8} rx={2.6} className="pfd-manifold" />)}
-      <text x={bank.x + bank.w / 2} y={bank.y - 9} textAnchor="middle" className="pfd-bank-head">{bank.header}</text>
+      <text x={bank.x + bank.w / 2 - (bank.rearIntake ? 7 : 0)} y={bank.y - 9} textAnchor="middle" className="pfd-bank-head">{bank.header}</text>
       {onEdit && (
-        <EditHit x={bank.x + bank.w / 2 - 66} y={bank.y - 26} w={132} h={21} label={`Edit pass ${bank.pass} stage ${bank.stage} vessels and elements`}
+        <EditHit x={bank.x + bank.w / 2 - (bank.rearIntake ? 61 : 66)} y={bank.y - 26} w={bank.rearIntake ? 110 : 132} h={21} label={`Edit pass ${bank.pass} stage ${bank.stage} vessels and elements`}
           onOpen={(el) => onEdit(bank, el)} />
       )}
       <text x={bank.x + bank.w / 2 - 4} y={bank.y + bank.h + 19} textAnchor="middle" className="pfd-bank-foot">{bank.footer}</text>

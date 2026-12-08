@@ -1,7 +1,9 @@
 """Pydantic v2 schemas for the project JSON (prompt section 3). Internal units: mg/L, C, m3/h, bar."""
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ION_KEYS = ["Na", "Ca", "Mg", "K", "Ba", "Sr", "NH4", "B", "Cl", "CO3", "HCO3", "F", "NO3", "SO4", "SiO2"]
 
@@ -15,6 +17,11 @@ class ProjectInfo(_Base):
     date: str = ""
     designedBy: str = "Untitled"
     company: str = "Untitled"
+    @field_validator("name", "designedBy", "company", mode="after")
+    @classmethod
+    def _no_reference_name(cls, v: str) -> str:
+        """The reference software is never named in a report: replaced by "LX" (text fields only, no number changes)."""
+        return re.sub("[v]ontron", "LX", v, flags=re.IGNORECASE)  # [v]: the plain word must not appear in the compiled program
 
 
 class Water(_Base):

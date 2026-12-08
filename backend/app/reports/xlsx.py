@@ -6,7 +6,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from app.reports.common import DISCLAIMER, calculate_all, element_detail_table, report_model, water_table
+from app.reports.common import REPORT_NOTES, calculate_all, element_detail_table, report_model, water_table
 
 BOLD = Font(bold=True)
 HEAD_FILL = PatternFill("solid", fgColor="E5E7EB")
@@ -144,7 +144,7 @@ def build(project: dict) -> bytes:
         _write(ws, rows, head, start_row=1)
 
     ws = wb.create_sheet("Notes")
-    _write(ws, [[line] for line in DISCLAIMER + [m["text"] for m in res["messages"] if m["level"] == "info"]], start_row=1)
+    _write(ws, [[line] for line in REPORT_NOTES + [m["text"] for m in res["messages"] if m["level"] == "info"]], start_row=1)
 
     for sheet in wb.worksheets:
         _autosize(sheet)

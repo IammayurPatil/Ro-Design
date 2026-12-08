@@ -16,10 +16,10 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import (HRFlowable, Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer,
-                                Table, TableStyle)
+from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate,
+                                Spacer, Table, TableStyle)
 
-from app.reports.common import (DISCLAIMER, REPORT_NOTE, calculate_all, cell_text, element_detail_table, report_model,
+from app.reports.common import (REPORT_NOTE, REPORT_NOTES, calculate_all, cell_text, element_detail_table, report_model,
                                 water_table)
 
 # water theme (same family as the program's header and cards)
@@ -28,16 +28,18 @@ AQUA, ZEBRA, RULE = colors.HexColor("#dff0f7"), colors.HexColor("#f1f8fb"), colo
 INK = colors.HexColor("#0a1f2c")
 
 STYLES = getSampleStyleSheet()
-BODY = STYLES["BodyText"]
-H2 = STYLES["Heading2"].clone("h2w", textColor=NAVY, fontName="Helvetica-Bold")
-H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold")
-SMALL = BODY.clone("small", fontSize=8, leading=10)
+BODY = STYLES["BodyText"].clone("bodyw", fontSize=8, leading=10, spaceBefore=3)
+H2 = STYLES["Heading2"].clone("h2w", textColor=NAVY, fontName="Helvetica-Bold",
+                              fontSize=11, leading=13, spaceBefore=6, spaceAfter=2)
+H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold",
+                              fontSize=9, leading=11, spaceBefore=5, spaceAfter=3)
+SMALL = BODY.clone("small", fontSize=7, leading=8.6)
 RED = BODY.clone("red", textColor=colors.HexColor("#b91c1c"))
 FEED_C, CONC_C = colors.HexColor("#1479c9"), colors.HexColor("#ea580c")
 LINE_C = RULE
 
 # report text styles (Vontron uses plain 9 pt Arial)
-T = ParagraphStyle("t", parent=BODY, fontName="Helvetica", fontSize=8.5, leading=10.5, spaceBefore=0, spaceAfter=0,
+T = ParagraphStyle("t", parent=BODY, fontName="Helvetica", fontSize=7.5, leading=9, spaceBefore=0, spaceAfter=0,
                    textColor=INK)
 TB = T.clone("tb", fontName="Helvetica-Bold")
 TC = T.clone("tc", alignment=TA_CENTER)
@@ -45,8 +47,9 @@ TH = TB.clone("th", textColor=NAVY)
 THC = TH.clone("thc", alignment=TA_CENTER)
 WARN = T.clone("warn", leftIndent=2)
 WARN_ITEM = T.clone("warnItem", leftIndent=10)
-NOTE = T.clone("note", fontSize=7, leading=8.6, textColor=colors.HexColor("#4a6272"), spaceAfter=2)
-GAP = 7 * mm
+NOTE = T.clone("note", fontSize=6.5, leading=7.8, textColor=colors.HexColor("#4a6272"), spaceAfter=2)
+GAP = 3 * mm
+WIDTH = 180 * mm  # printable width of the A4 page
 
 
 def _p(text, style=T):
@@ -67,7 +70,9 @@ def _table(head, rows, col_widths=None, font=8):
     style = [("FONTSIZE", (0, 0), (-1, -1), font), ("TEXTCOLOR", (0, 0), (-1, -1), INK),
              ("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE), ("BOX", (0, 0), (-1, -1), 0.6, RULE),
              ("ROWBACKGROUNDS", (0, 1 if head else 0), (-1, -1), [colors.white, ZEBRA]),
-             ("ALIGN", (1, 0), (-1, -1), "RIGHT"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]
+             ("ALIGN", (1, 0), (-1, -1), "RIGHT"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+             ("LEADING", (0, 0), (-1, -1), font * 1.2),
+             ("TOPPADDING", (0, 0), (-1, -1), 1.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8)]
     if head:
         style += [("BACKGROUND", (0, 0), (-1, 0), AQUA), ("TEXTCOLOR", (0, 0), (-1, 0), NAVY),
                   ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold")]
@@ -75,7 +80,7 @@ def _table(head, rows, col_widths=None, font=8):
     return t
 
 
-def _lined(rows, widths_mm, head=None, style=T, head_style=None, bold_first=False):
+def _lined(rows, widths_mm, head=None, style=T, head_style=None, bold_first=False, full_width=True):
     """Vontron's table look: no vertical lines, a thin rule under every row."""
     data = []
     if head:
@@ -83,10 +88,11 @@ def _lined(rows, widths_mm, head=None, style=T, head_style=None, bold_first=Fals
         data.append([_p(h, hs) for h in head])
     for r in rows:
         data.append([Paragraph(escape(cell_text(c)), TB if (bold_first and i == 0) else style) for i, c in enumerate(r)])
-    t = Table(data, colWidths=[w * mm for w in widths_mm], repeatRows=1 if head else 0, hAlign="LEFT")
+    scale = WIDTH / (sum(widths_mm) * mm) if full_width else 1  # the widths give the proportions of the columns
+    t = Table(data, colWidths=[w * mm * scale for w in widths_mm], repeatRows=1 if head else 0, hAlign="LEFT")
     st = [("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
           ("ROWBACKGROUNDS", (0, 1 if head else 0), (-1, -1), [colors.white, ZEBRA]),
-          ("TOPPADDING", (0, 0), (-1, -1), 2.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.2),
+          ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.6),
           ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3)]
     if head:
         st += [("BACKGROUND", (0, 0), (-1, 0), AQUA), ("LINEBELOW", (0, 0), (-1, 0), 1, TEAL)]
@@ -98,8 +104,8 @@ def _heading(text, unit_text=None):
     """Bold block title, with the unit line to its right like Vontron."""
     cells = [[_p(text, TH)] + ([_p(unit_text, TB)] if unit_text else [])]
     t = Table(cells, colWidths=[72 * mm, 108 * mm] if unit_text else [180 * mm], hAlign="LEFT")
-    t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                           ("TOPPADDING", (0, 0), (-1, -1), 3), ("BACKGROUND", (0, 0), (-1, -1), AQUA),
+    t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                           ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BACKGROUND", (0, 0), (-1, -1), AQUA),
                            ("LINEBEFORE", (0, 0), (0, 0), 3, TEAL), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     return t
 
@@ -124,29 +130,36 @@ def _summary_block(pass_no, items):
 
 def _array_block(array):
     n = len(array["rows"][0]) - 1
-    return [_lined(array["rows"], [42] + [26] * n)]
+    return [_lined(array["rows"], [42] + [26] * n, full_width=False)]
+
+
+def _titled(title, table, rows):
+    """A block title and its table. A short table stays whole; a long one may continue on the next page (its column
+    heads repeat), so that no large gap is left at the foot of a page."""
+    if rows <= 10:
+        return [Spacer(1, GAP), KeepTogether([title, table])]
+    return [Spacer(1, GAP), CondPageBreak(30 * mm), title, table]
 
 
 def _pass_page(model, block):
     n = block["pass"]
-    story = _project_block(model["project"])
+    story = _project_block(model["project"]) if block is model["passes"][0] else [Spacer(1, GAP), CondPageBreak(60 * mm)]
     story += [Spacer(1, GAP)] + _summary_block(n, block["summary"])
     if block["array"]:
         story += [Spacer(1, GAP)] + _array_block(block["array"])
     unit = _unit_line(model["units"])
-    story += [Spacer(1, GAP), KeepTogether([
-        _heading(f"Summary of All Stages -- Pass {n}", unit),
-        _lined(block["stages"]["rows"], [14, 28, 12, 14, 18.7, 18.7, 18.7, 18.7, 18.7, 18.7],
-               head=block["stages"]["head"], style=TC)])]
+    stages = block["stages"]
+    story += _titled(_heading(f"Summary of All Stages -- Pass {n}", unit),
+                     _lined(stages["rows"], [14, 28, 12, 14, 18.7, 18.7, 18.7, 18.7, 18.7, 18.7], head=stages["head"], style=TC),
+                     len(stages["rows"]))
     ions = block["ions"]
-    story += [Spacer(1, GAP), KeepTogether([_heading(f"Ionic Summary -- Pass {n}(ppm)"),
-                                            _lined(ions["rows"], [28, 32, 38, 32, 38], head=ions["head"])])]
+    story += _titled(_heading(f"Ionic Summary -- Pass {n}(ppm)"),
+                     _lined(ions["rows"], [28, 32, 38, 32, 38], head=ions["head"]), len(ions["rows"]))
     el = block["elements"]
-    story += [Spacer(1, GAP), KeepTogether([
-        _heading(f"Array Details -- Pass {n}", unit),
-        _lined(el["rows"], [22] + [26] * 6, head=el["head"], style=TC)])]
+    story += _titled(_heading(f"Array Details -- Pass {n}", unit),
+                     _lined(el["rows"], [22] + [26] * 6, head=el["head"], style=TC), len(el["rows"]))
     if block is model["passes"][-1]:  # the client's flux note and disclaimer, once, under the last Array Details table
-        story += [Spacer(1, 2.5 * mm)] + [Paragraph(escape(t), NOTE) for t in model.get("note", REPORT_NOTE)]
+        story += [Spacer(1, 1.5 * mm)] + [Paragraph(escape(t), NOTE) for t in model.get("note", REPORT_NOTE)]
     return story
 
 
@@ -157,16 +170,16 @@ def _warnings_block(model):
     if w["solubility"] is not None:
         lines.append(Paragraph(f"{n} pass RO system Solubility Warnings", WARN))
         lines += [Paragraph(escape(t), WARN) for t in w["solubility"]] or [Paragraph("None", WARN_ITEM)]
-        lines.append(Spacer(1, 4 * mm))
+        lines.append(Spacer(1, 2 * mm))
     lines.append(Paragraph(f"{n} pass RO system Design Warnings", WARN))
     lines += [Paragraph(escape("Warning: " + t), WARN_ITEM) for t in w["design"]] or [Paragraph("None", WARN_ITEM)]
     return lines
 
 
 def _scaling_block(scaling):
-    return [HRFlowable(width="100%", thickness=0.5, color=LINE_C, spaceBefore=4 * mm, spaceAfter=1.5 * mm),
-            KeepTogether([_heading("Scaling Calculations"), _p(scaling["caption"], T), Spacer(1, 1.5 * mm),
-                          _lined(scaling["rows"], [42, 33, 33, 33], head=scaling["head"])])]
+    return [HRFlowable(width="100%", thickness=0.5, color=LINE_C, spaceBefore=2 * mm, spaceAfter=1.5 * mm),
+            _heading("Scaling Calculations"), _p(scaling["caption"], T), Spacer(1, 1.5 * mm),
+            _lined(scaling["rows"], [42, 33, 33, 33], head=scaling["head"])]
 
 
 MAX_DIAGRAM_BYTES = 8 * 1024 * 1024
@@ -195,18 +208,18 @@ def decode_diagram(data) -> bytes | None:
 
 
 def _diagram_block(png: bytes):
-    """Own page: the System configuration drawing, as the program shows it, in a framed box."""
+    """The System configuration drawing, as the program shows it, in a framed box."""
     iw, ih = ImageReader(io.BytesIO(png)).getSize()
     w = 176 * mm
     h = w * ih / iw
-    if h > 205 * mm:  # very tall systems: fit the height instead
-        h = 205 * mm
+    if h > 130 * mm:  # very tall systems: fit the height instead
+        h = 130 * mm
         w = h * iw / ih
     frame = Table([[Image(io.BytesIO(png), width=w, height=h)]], colWidths=[180 * mm], hAlign="LEFT")
     frame.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.8, RULE), ("BACKGROUND", (0, 0), (-1, -1), colors.white),
                                ("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                                ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
-    return [PageBreak(), _heading("System Configuration"), Spacer(1, 3 * mm), frame]
+    return [Spacer(1, GAP), KeepTogether([_heading("System Configuration"), Spacer(1, 2 * mm), frame])]
 
 
 def _saturation_chart(res):
@@ -214,9 +227,9 @@ def _saturation_chart(res):
     names = ["CaSO4", "BaSO4", "SrSO4", "CaF2", "SiO2"]
     feed = [cols["feed"][n] or 0 for n in names]
     conc = [cols["concentrate"][n] or 0 for n in names]
-    d = Drawing(170 * mm, 70 * mm)
+    d = Drawing(170 * mm, 56 * mm)
     ch = VerticalBarChart()
-    ch.x, ch.y, ch.width, ch.height = 15 * mm, 10 * mm, 140 * mm, 50 * mm
+    ch.x, ch.y, ch.width, ch.height = 15 * mm, 7 * mm, 140 * mm, 40 * mm
     ch.data = [feed, conc]
     ch.categoryAxis.categoryNames = names
     top = max(feed + conc + [100]) * 1.1
@@ -227,11 +240,11 @@ def _saturation_chart(res):
     d.add(Line(ch.x, y100, ch.x + ch.width, y100, strokeColor=colors.red, strokeDashArray=[3, 2]))
     d.add(String(ch.x + ch.width + 2, y100 - 3, "100%", fontSize=7, fillColor=colors.red))
     lg = Legend()
-    lg.x, lg.y = 20 * mm, 67 * mm
+    lg.x, lg.y = 40 * mm, 54 * mm
     lg.alignment, lg.columnMaximum, lg.fontSize = "right", 1, 7
     lg.colorNamePairs = [(FEED_C, "Feed"), (CONC_C, "Concentrate")]
     d.add(lg)
-    d.add(String(0, 67 * mm, "Saturation %", fontSize=8))
+    d.add(String(0, 52 * mm, "Saturation %", fontSize=8))
     return d
 
 
@@ -246,40 +259,43 @@ def _profile_chart(res):
                 pts_p.append((i, e["feedPressure"]))
     if len(pts_flux) < 2:
         return None
-    d = Drawing(170 * mm, 65 * mm)
+    d = Drawing(170 * mm, 52 * mm)
     lp = LinePlot()
-    lp.x, lp.y, lp.width, lp.height = 15 * mm, 10 * mm, 140 * mm, 45 * mm
+    lp.x, lp.y, lp.width, lp.height = 15 * mm, 7 * mm, 140 * mm, 36 * mm
     lp.data = [pts_flux, pts_p]
     lp.lines[0].strokeColor, lp.lines[1].strokeColor = FEED_C, CONC_C
     d.add(lp)
     lg = Legend()
-    lg.x, lg.y = 20 * mm, 62 * mm
+    lg.x, lg.y = 40 * mm, 50 * mm
     lg.alignment, lg.columnMaximum, lg.fontSize = "right", 1, 7
     lg.colorNamePairs = [(FEED_C, "Flux (gfd)"), (CONC_C, "Feed pressure (bar)")]
     d.add(lg)
-    d.add(String(0, 62 * mm, "Per-element profile", fontSize=8))
+    d.add(String(0, 48 * mm, "Per-element profile", fontSize=8))
     return d
 
 
+# column widths of the 12 element detail columns (180 mm in total), wider where the column title is long
+ELEMENT_DETAIL_MM = [9, 10, 12, 17, 21, 16, 13, 16, 18, 13, 19, 16]
+
+
 def _appendix(project, res):
-    s = [PageBreak(), Paragraph("Appendix", H2), Paragraph("Water analysis", H3)]
     head, rows, totals = water_table(res)
-    s.append(_table(head, rows, [30 * mm, 35 * mm, 35 * mm, 35 * mm]))
-    s.append(Spacer(1, 3 * mm))
-    s.append(_table(None, totals, [45 * mm, 35 * mm], 9))
-    s.append(Paragraph(f"Temperature {project['water']['temperatureC']} °C, pH {project['water']['pH']}", BODY))
-    for m in res["water"]["messages"]:
-        s.append(Paragraph(escape(m["text"]), RED if m["level"] != "info" else BODY))
-    s.append(Spacer(1, 4 * mm))
+    side = [_table(None, totals, [38 * mm, 30 * mm], 7.5),
+            Paragraph(f"Temperature {project['water']['temperatureC']} °C, pH {project['water']['pH']}", BODY)]
+    side += [Paragraph(escape(m["text"]), RED if m["level"] != "info" else BODY) for m in res["water"]["messages"]]
+    both = Table([[_table(head, rows, [22 * mm, 28 * mm, 28 * mm, 24 * mm], 7), side]], colWidths=[108 * mm, 72 * mm], hAlign="LEFT")
+    both.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                              ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0)]))
+    s = [CondPageBreak(95 * mm), Paragraph("Appendix", H2), Paragraph("Water analysis", H3), both]
     s.append(KeepTogether([Paragraph("Scaling charts", H3), _saturation_chart(res)]))
     if res["design"]["engineOk"]:
         head, rows = element_detail_table(project, res)
-        s += [Paragraph("Element detail", H3), _table(head, rows, font=6.5)]
+        s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
         chart = _profile_chart(res)
         if chart:
-            s.append(KeepTogether([Spacer(1, 4 * mm), chart]))
-    s.append(Paragraph("Notes and disclaimer", H3))
-    for line in DISCLAIMER + [m["text"] for m in res["messages"] if m["level"] == "info"]:
+            s.append(KeepTogether([Spacer(1, 2 * mm), chart]))
+    s.append(Paragraph("Notes", H3))
+    for line in REPORT_NOTES + [m["text"] for m in res["messages"] if m["level"] == "info"]:
         s.append(Paragraph(escape(line), SMALL))
     return s
 
@@ -362,16 +378,13 @@ def build(project: dict, diagram_png=None) -> bytes:
                             bottomMargin=18 * mm, title=f"RO Design Report - {info.get('name') or 'Project'}")
     story = []
     if model["passes"]:
-        for i, block in enumerate(model["passes"]):
-            if i:
-                story.append(PageBreak())
+        for block in model["passes"]:
             story += _pass_page(model, block)
     else:  # the engine could not run: say why instead of printing empty tables
         story += _project_block(model["project"]) + [Spacer(1, GAP), _heading("System Summary")]
         story += [Paragraph(escape(t), RED) for t in model["errors"]] or [Paragraph("The design was not calculated.", RED)]
-    story += [Spacer(1, GAP)] + _warnings_block(model)
-    if model["scaling"]:
-        story += _scaling_block(model["scaling"])
+    closing = _warnings_block(model) + (_scaling_block(model["scaling"]) if model["scaling"] else [])
+    story += [Spacer(1, GAP), KeepTogether(closing)]  # short blocks: warnings and the scaling table stay on one page
     if diagram:
         story += _diagram_block(diagram)
     story += _appendix(project, res)

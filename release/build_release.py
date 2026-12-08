@@ -168,7 +168,7 @@ def assemble(dist_program: Path, ver: str) -> Path:
     shutil.copy2(RELEASE / "templates" / template, target / template)
     if not IS_WINDOWS:
         (target / template).chmod(0o755)
-    shutil.copy2(ROOT / "docs" / "CLIENT_GUIDE.md", target / "README - how to run.txt")
+    shutil.copy2(ROOT / "docs" / "CLIENT_GUIDE.md", target / "INSTALLATION GUIDE.txt")
     (target / "THIRD-PARTY-PACKAGES.txt").write_text(licence_list(), encoding="utf-8")
     (target / "VERSION.txt").write_text(f"RO Design {ver}\nbuilt {time.strftime('%Y-%m-%d')}\n", encoding="utf-8")
     safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in ver)
@@ -199,6 +199,11 @@ def audit(folder: Path):
     leaked = [m.decode() for m in (b"TODO-CONFIRM", b"polarisation factor", b"Brent's method") if m in data]
     if leaked:
         sys.exit(f"The program still contains internal notes: {leaked}")
+    # the reference software the engine was calibrated against must not be named anywhere in the release
+    named = [p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in (".exe", ".js", ".html", ".css", ".txt", ".bat")
+             and b"vontron" in p.read_bytes().lower()]
+    if named:
+        sys.exit(f"The release still names the reference software in: {named}")
     print(f"audit OK: no project source or config file in {folder.name}/, no internal notes in {EXE}")
 
 
@@ -234,7 +239,7 @@ def smoke_test(folder: Path):
         result = json.loads(body)
         assert result["engineOk"], result["messages"]
         feed_psi = result["system"]["feedPressure"] * 14.504
-        assert 150 < feed_psi < 162, f"unexpected feed pressure {feed_psi}"  # Vontron: 155.9 psi
+        assert 150 < feed_psi < 162, f"unexpected feed pressure {feed_psi}"  # reference value: 155.9 psi
         status, body = http(base + "/api/report/pdf", json.dumps(project).encode())
         assert status == 200 and body[:5] == b"%PDF-", "the PDF report failed"
         status, body = http(base + "/api/report/xlsx", json.dumps(project).encode())

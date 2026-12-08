@@ -146,7 +146,7 @@ export default function DesignSystem() {
               <Checkbox label="Intake on both ends" checked={d.intakeBothEnds} onChange={(intakeBothEnds) => setDesign({ intakeBothEnds })} />
               <NumberInput value={d.frontEndPct} dp={1} min={0} max={100} disabled={!d.intakeBothEnds}
                 onCommit={(frontEndPct) => setDesign({ frontEndPct })} ariaLabel="Front-end %" />
-              <p className="text-xs text-muted">Front-end %. Not modelled yet.</p>
+              <p className="text-xs text-muted">Front-end %. Shown in the diagram; not in the calculation yet.</p>
             </div>
             <div className="space-y-2">
               <Checkbox label="Recirculation" checked={d.recycle.enabled} onChange={(enabled) => setDesign({ recycle: { ...d.recycle, enabled } })} />

@@ -1,7 +1,7 @@
 # RO Design - developer guide
 
 For the person who builds and maintains the project. The client has a separate, shorter guide
-(`docs/CLIENT_GUIDE.md`, shipped inside the release as `README - how to run.txt`).
+(`docs/CLIENT_GUIDE.md`, shipped inside the release as `INSTALLATION GUIDE.txt`).
 
 ## 1. What you need
 

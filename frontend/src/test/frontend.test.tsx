@@ -187,3 +187,18 @@ describe('element products', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('reference name', () => {
+  it('is replaced by LX in the project details of a saved or opened project, and nothing else changes', () => {
+    const raw = { project: { name: 'Vontron run', designedBy: 'Vontron check', company: 'VONTRON' }, water: { pH: 7.6 }, design: { recoveryPct: 42 } }
+    const p = normalizeProject(raw)
+    expect(p.project).toMatchObject({ name: 'LX run', designedBy: 'LX check', company: 'LX' })
+    expect(p.water.pH).toBe(7.6)
+    expect(p.design.recoveryPct).toBe(42)
+  })
+
+  it('is replaced while typing the project details', () => {
+    useProjectStore.getState().setProjectInfo({ designedBy: 'Vontron check' })
+    expect(useProjectStore.getState().project.project.designedBy).toBe('LX check')
+  })
+})

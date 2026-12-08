@@ -5,6 +5,7 @@ import type {
   WaterResult,
 } from '../types'
 import { ION_KEYS } from '../types'
+import { scrubProjectInfo } from '../utils/brand'
 
 export const DEFAULT_ELEMENT = 'LX-8040-BW-HR'
 
@@ -53,6 +54,16 @@ export function defaultProject(): Project {
   }
 }
 
+/** The project has one feed temperature; water analysis, scaling and design each carry a copy for the calculations. */
+function withTemperature(p: Project, t: number): Project {
+  return {
+    ...p,
+    water: { ...p.water, temperatureC: t },
+    scaling: { ...p.scaling, temperatureC: t },
+    design: { ...p.design, feedTempC: t },
+  }
+}
+
 /**
  * Vontron capture files (backend/tests/vontron_cases/scaling/*.json) keep their inputs under "input" and have no
  * design section. Turn one into a project so it can be opened directly; anything else is returned unchanged.
@@ -80,9 +91,9 @@ export function normalizeProject(input: unknown): Project {
     ...p,
     stages: (p.stages?.length ? p.stages : [defaultStage()]).map((s) => ({ ...defaultStage(), ...s })),
   }))
-  return {
+  const project: Project = {
     version: r.version ?? d.version,
-    project: { ...d.project, ...r.project },
+    project: scrubProjectInfo({ ...d.project, ...r.project }),
     // Rule 6: TDS is never stored separately; it is recomputed from the ions.
     water: { ...d.water, ...r.water, ions: { ...d.water.ions, ...(r.water.ions ?? {}) } },
     scaling: {
@@ -93,6 +104,10 @@ export function normalizeProject(input: unknown): Project {
     design: { ...d.design, ...r.design, passes, recycle: { ...d.design.recycle, ...r.design.recycle } },
     results: { water: null, scaling: null, design: null }, // a cache: always recalculated on load
   }
+  // Older files may hold different temperatures. Keep the one that was changed from the default,
+  // water analysis first, so a value entered on only one page is not lost.
+  const temps = [project.water.temperatureC, project.design.feedTempC, project.scaling.temperatureC]
+  return withTemperature(project, temps.find((t) => t !== d.water.temperatureC) ?? d.water.temperatureC)
 }
 
 interface State {
@@ -127,14 +142,26 @@ export const useProjectStore = create<State>()(
       setCalcError: (calcError) => set({ calcError }),
       constants: null,
       setConstants: (constants) => set({ constants }),
-      setProjectInfo: (p) => set((s) => ({ project: { ...s.project, project: { ...s.project.project, ...p } } })),
-      setWater: (w) => set((s) => ({ project: { ...s.project, water: { ...s.project.water, ...w } } })),
+      setProjectInfo: (p) => set((s) => ({ project: { ...s.project, project: scrubProjectInfo({ ...s.project.project, ...p }) } })),
+      setWater: (w) =>
+        set((s) => {
+          const project = { ...s.project, water: { ...s.project.water, ...w } }
+          return { project: w.temperatureC === undefined ? project : withTemperature(project, w.temperatureC) }
+        }),
       setIon: (ion, mgL) =>
         set((s) => ({
           project: { ...s.project, water: { ...s.project.water, ions: { ...s.project.water.ions, [ion]: mgL } } },
         })),
-      setScaling: (sc) => set((s) => ({ project: { ...s.project, scaling: { ...s.project.scaling, ...sc } } })),
-      setDesign: (d) => set((s) => ({ project: { ...s.project, design: { ...s.project.design, ...d } } })),
+      setScaling: (sc) =>
+        set((s) => {
+          const project = { ...s.project, scaling: { ...s.project.scaling, ...sc } }
+          return { project: sc.temperatureC === undefined ? project : withTemperature(project, sc.temperatureC) }
+        }),
+      setDesign: (d) =>
+        set((s) => {
+          const project = { ...s.project, design: { ...s.project.design, ...d } }
+          return { project: d.feedTempC === undefined ? project : withTemperature(project, d.feedTempC) }
+        }),
       setPassCount: (n) =>
         set((s) => {
           const passes = [...s.project.design.passes]

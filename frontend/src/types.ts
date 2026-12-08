@@ -222,4 +222,6 @@ export interface ReportModel {
   scaling: (ReportTable & { caption: string }) | null
   /** Flux basis and disclaimer, printed under the last pass's Array Details table. */
   note?: string[]
+  /** Closing notes of the report. */
+  notes?: string[]
 }

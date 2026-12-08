@@ -50,7 +50,7 @@ def _filename(project: Project, ext: str) -> str:
 
 @router.post("/report/data")
 def report_data(project: Project):
-    """The report as data (Vontron's block order). The Report page draws it; the PDF and Excel use the same model."""
+    """The report as data (in report block order). The Report page draws it; the PDF and Excel use the same model."""
     return report_model(project.model_dump())
 
 
@@ -76,15 +76,15 @@ def elements():
 @router.get("/water-types")
 def water_types():
     wt = strip_notes(load("water_types"))
-    return [{"name": t["name"], "limits": design_calc.water_type_limits(t["name"])} for t in wt["types"]]
+    return [{"name": t["name"], "limits": strip_notes(design_calc.water_type_limits(t["name"]))} for t in wt["types"]]
 
 
 @router.get("/config/ions")
 def ion_constants():
     """Ion constants so the UI can convert typed ppm CaCO3 / meq values to mg/L for entry."""
     cfg = load("ions")
-    return {"ions": cfg["ions"], "order": cfg["order"], "rounding": cfg["rounding"],
-            "validation": cfg["validation"]}
+    return strip_notes({"ions": cfg["ions"], "order": cfg["order"], "rounding": cfg["rounding"],
+                        "validation": cfg["validation"]})
 
 
 @router.get("/config/units")

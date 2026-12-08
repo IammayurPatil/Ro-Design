@@ -104,8 +104,8 @@ def ksp(salt_key: str, I: float, T: float) -> float:
 
 def _sr_key(tds: float) -> str:
     k = CFG["ksp"]
-    # TODO-CONFIRM: replicateVontronSrSO4Jump awaits a client decision
-    if k["replicateVontronSrSO4Jump"] and tds > k["srso4TdsThreshold"]:
+    # TODO-CONFIRM: replicateSrSO4Jump awaits a client decision
+    if k["replicateSrSO4Jump"] and tds > k["srso4TdsThreshold"]:
         return "SrSO4_highTDS"
     return "SrSO4"
 

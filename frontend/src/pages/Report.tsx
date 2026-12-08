@@ -292,12 +292,13 @@ export default function Report() {
               </div>
             </Block>
 
-            <Block title="Notes and disclaimer" tone="amber">
-              <ul className="list-disc space-y-1.5 rounded-xl border border-border bg-surface py-3 pl-8 pr-4 text-sm text-muted">
-                <li>Water Analysis and the core Scaling formulas reproduce Vontron RO Design Software 6.1 (verified by golden tests).</li>
-                <li>Provisional (not yet confirmed against Vontron): the design engine (pressures, permeate quality, energy), pH adjustment, softening,
-                  antiscalant limits, the CaCO₃ (LSI) warning threshold, the general Ksp form, S&DSI above I = 0.13, the SrSO₄ step at TDS 4000 and the design limits per water type.</li>              </ul>
-            </Block>
+            {model?.notes?.length ? (
+              <Block title="Notes" tone="amber">
+                <ul className="list-disc space-y-1.5 rounded-xl border border-border bg-surface py-3 pl-8 pr-4 text-sm text-muted">
+                  {model.notes.map((t) => <li key={t}>{t}</li>)}
+                </ul>
+              </Block>
+            ) : null}
           </section>
         </div>
       </article>

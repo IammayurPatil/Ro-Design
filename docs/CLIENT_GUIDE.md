@@ -1,5 +1,5 @@
-RO DESIGN - HOW TO RUN IT ON YOUR COMPUTER
-==========================================
+RO DESIGN - INSTALLATION AND USER GUIDE
+=======================================
 
 RO Design calculates water analysis, scaling and an RO system design, and prints a report.
 It runs completely on your own computer. Nothing is installed, nothing is sent over the internet.
@@ -34,11 +34,18 @@ Work through the tabs from left to right:
 
   Water Analysis  ->  Scaling  ->  Design System  ->  Dashboard  ->  Report
 
+There is no Calculate button: every result updates by itself as soon as you change an input.
+
 1. Water Analysis: enter the ions of your feed water, the pH and the temperature.
 2. Scaling: choose the recovery and see the scaling indices and warnings.
-3. Design System: choose the element, vessels, stages and the flows, then press Calculation.
+3. Design System: choose the number of passes and stages, the vessels, the elements per vessel and the product.
+   Click "Specs" next to "Select product" to see the specification of the product (area, salt rejection,
+   minimum salt rejection, boron rejection, flux).
+   The "System configuration" picture is editable: click a highlighted field (feed temperature, feed TDS, permeate flow,
+   recovery, the number of vessels x elements of a stage, the product of a stage) and type the new value.
+   Use the zoom buttons (-, +, Fit) above the picture to make it smaller or larger; the size is remembered.
 4. Dashboard: a summary of results and warnings.
-5. Report: download the report as a PDF.
+5. Report: shows the full report, including the System configuration picture, and downloads it as a PDF.
 
 
 SAVE YOUR WORK - IMPORTANT
@@ -50,6 +57,7 @@ The program keeps your current project in the browser. That is convenient, but i
 
 So, regularly click  "Save project"  (below the blue header) and keep the file (it ends in .rodx).
 Later, click  "Open project"  to continue where you stopped.
+The .rodx file can only be opened with RO Design.
 
 
 IF SOMETHING GOES WRONG
@@ -82,9 +90,8 @@ Delete the old folder, unzip the new version in its place. Project files (.rodx)
 
 GOOD TO KNOW ABOUT THE RESULTS
 ------------------------------
-- Water Analysis and Scaling reproduce Vontron RO Design Software 6.1.
-- The Design System calculation (pressures, permeate quality, energy) is based on measured Vontron reports for
-  brackish and seawater elements. The results for the seven LX-8040 elements (BW-HR, BW-FR, SW-LE, SW-HRLE, SW-XHR, SW-XHR Plus, SW-HR PLUS) are estimates worked out from the
-  datasheet values; treat them as provisional until they are confirmed against LX data.
+- The Design System results for the seven LX-8040 elements (BW-HR, BW-FR, SW-LE, SW-HRLE, SW-XHR, SW-XHR Plus,
+  SW-HR PLUS) are estimates worked out from the element performance sheet; treat them as provisional until they
+  are confirmed against LX test data.
 - The program listens on your own computer only (address 127.0.0.1). Other computers on your network cannot open it.
 
