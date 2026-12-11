@@ -62,9 +62,23 @@ export interface Message {
   level: 'info' | 'warning' | 'error'
   text: string
   page?: string
+  index?: string
 }
 
 export interface IonRow { mgL: number; ppmCaCO3: number | null; meq: number | null; group: string }
+/** What Auto Balance changed: the one ion that was topped up to make cations equal anions. */
+export interface BalanceAdjustment {
+  ion: IonKey
+  group: string
+  fromMgL: number
+  toMgL: number
+  addedMgL: number
+  addedMeq: number
+  cationsBefore: number
+  anionsBefore: number
+  balanceBefore: number
+}
+
 export interface WaterResult {
   rows: Record<IonKey, IonRow>
   order: IonKey[]

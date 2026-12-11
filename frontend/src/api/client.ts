@@ -1,5 +1,5 @@
 import type {
-  Constants, DesignResult, ElementSpec, IonConstants, Message, Project, ScalingInput, ScalingResult,
+  BalanceAdjustment, Constants, DesignResult, ElementSpec, IonConstants, Message, Project, ScalingInput, ScalingResult,
   ReportModel, UnitConstants, Water, WaterResult, WaterTypeInfo,
 } from '../types'
 
@@ -44,13 +44,13 @@ export interface AllResults { water: WaterResult; scaling: ScalingResult; design
 
 export const api = {
   analyzeWater: (water: Water) => request<WaterResult>('/api/water/analyze', water),
-  autoBalance: (water: Water) => request<{ water: Water; analysis: WaterResult }>('/api/water/auto-balance', water),
+  autoBalance: (water: Water) => request<{ water: Water; analysis: WaterResult; adjustment: BalanceAdjustment | null }>('/api/water/auto-balance', water),
   calculateScaling: (water: Water, scaling: ScalingInput) => request<ScalingResult>('/api/scaling/calculate', { water, scaling }),
   calculateDesign: (project: Project) => request<DesignResult>('/api/design/calculate', stripResults(project)),
   calculateAll: (project: Project) => request<AllResults>('/api/calculate-all', stripResults(project)),
   reportData: (project: Project) => request<ReportModel>('/api/report/data', stripResults(project)),
   /** `diagramPng`: the System configuration picture (PNG data URL) to print in the report; optional. */
-  reportPdf: (project: Project, diagramPng?: string) => download('/api/report/pdf', { ...stripResults(project), ...(diagramPng ? { diagramPng } : {}) }),
+  reportPdf: (project: Project, diagramPng?: string) => download('/api/report/pdf', { ...stripResults(project), downloadedAt: localTimestamp(), ...(diagramPng ? { diagramPng } : {}) }),
   async constants(): Promise<Constants> {
     const [ions, units, elements, waterTypes] = await Promise.all([
       request<IonConstants>('/api/config/ions'),
@@ -60,6 +60,12 @@ export const api = {
     ])
     return { ions, units, elements, waterTypes }
   },
+}
+
+/** The user's own date and time, without a time zone: the PDF footer prints it as it is. */
+export function localTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
 }
 
 function stripResults(p: Project) {

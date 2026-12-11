@@ -121,3 +121,26 @@ def test_co3_is_always_zero_like_vontron():
     a = W.analyze(w)
     assert a["rows"]["CO3"]["mgL"] == 0 and a["rows"]["CO3"]["meq"] == 0
     assert abs(a["tds"] - 200) < 1e-9
+
+
+def test_auto_balance_reports_which_ion_was_adjusted(tc_water_a):
+    from app.calc.water import auto_balance_detail
+    balanced, adj = auto_balance_detail(tc_water_a)
+    assert adj is not None
+    ion = adj["ion"]
+    assert adj["toMgL"] == balanced["ions"][ion]
+    assert adj["toMgL"] - adj["fromMgL"] == adj["addedMgL"] > 0
+    changed = [k for k, v in balanced["ions"].items() if v != effective_before(tc_water_a)[k]]
+    assert changed == [ion]
+
+
+def effective_before(w):
+    from app.calc.water import effective_ions
+    return effective_ions(w)
+
+
+def test_auto_balance_no_adjustment_when_already_balanced():
+    from app.calc.water import auto_balance_detail
+    w = {"specifyIndividualSolutes": True, "pH": 7, "temperatureC": 25, "ions": {"Na": 23.0, "Cl": 35.45}}
+    _, adj = auto_balance_detail(w)
+    assert adj is None

@@ -23,8 +23,8 @@ def water_analyze(water: Water):
 
 @router.post("/water/auto-balance")
 def water_auto_balance(water: Water):
-    balanced = water_calc.auto_balance(water.model_dump())
-    return {"water": balanced, "analysis": water_calc.analyze(balanced)}
+    balanced, adjustment = water_calc.auto_balance_detail(water.model_dump())
+    return {"water": balanced, "analysis": water_calc.analyze(balanced), "adjustment": adjustment}
 
 
 @router.post("/scaling/calculate")
@@ -56,7 +56,8 @@ def report_data(project: Project):
 
 @router.post("/report/pdf")
 def report_pdf(project: PdfRequest):
-    data = pdf_report.build(project.model_dump(exclude={"diagramPng"}), project.diagramPng)
+    data = pdf_report.build(project.model_dump(exclude={"diagramPng", "downloadedAt"}), project.diagramPng,
+                            project.downloadedAt)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{_filename(project, "pdf")}"'})
 

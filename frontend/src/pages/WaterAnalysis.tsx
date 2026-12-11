@@ -4,7 +4,7 @@ import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { Button, Card, Checkbox, Field, NumberInput, Radio, Select, TextInput } from '../components/ui'
 import { useProjectStore } from '../store/projectStore'
-import type { InputUnit, IonKey, Message } from '../types'
+import type { BalanceAdjustment, InputUnit, IonKey, Message, Water } from '../types'
 import { fmt } from '../utils/format'
 
 export default function WaterAnalysis() {
@@ -13,6 +13,12 @@ export default function WaterAnalysis() {
   const analysis = project.results.water
   const [apiError, setApiError] = useState<string | null>(null)
   const [balancing, setBalancing] = useState(false)
+  // What the last Auto Balance changed. Kept only while the water is exactly as the balance left it:
+  // any later edit creates a new water object, which hides the note.
+  const [balanced, setBalanced] = useState<{ water: Water; adjustment: BalanceAdjustment } | null>(null)
+  const adjustment = balanced && balanced.water === water ? balanced.adjustment : null
+  const changed = adjustment ? { [adjustment.ion]: adjustment.fromMgL } as Partial<Record<IonKey, number>> : undefined
+  const changedCount = adjustment ? Object.keys(changed!).length : 0
 
   // The results update live (see useLiveCalculation in App): nothing to press, nothing to wait for here.
 
@@ -31,6 +37,7 @@ export default function WaterAnalysis() {
       const r = await api.autoBalance(water)
       setWater(r.water)
       setWaterResult(r.analysis)
+      setBalanced(r.adjustment ? { water: useProjectStore.getState().project.water, adjustment: r.adjustment } : null)
       setApiError(null)
     } catch (e) {
       setApiError((e as Error).message)
@@ -100,10 +107,21 @@ export default function WaterAnalysis() {
         <Card tone="teal" title="Ions" actions={<Button onClick={autoBalance} disabled={balancing || !analysis || Math.abs(analysis.balance) < 0.05}>{balancing ? 'Balancing…' : 'Auto Balance'}</Button>}>
           <div className="grid gap-6 xl:grid-cols-2">
             <IonGrid title="Cations" ions={cations} mgL={shownIons} analysis={analysis} constants={constants!.ions}
-              inputUnit={water.inputUnit} locked={locked} onChange={setIon} />
+              inputUnit={water.inputUnit} locked={locked} onChange={setIon} changed={changed} />
             <IonGrid title="Anions / neutral" ions={others} mgL={shownIons} analysis={analysis} constants={constants!.ions}
-              inputUnit={water.inputUnit} locked={locked} onChange={setIon} />
+              inputUnit={water.inputUnit} locked={locked} onChange={setIon} changed={changed} />
           </div>
+          {adjustment && (
+            <div className="mt-4 rounded-md border border-border bg-surface p-3 text-sm" role="status" aria-label="Auto balance details">
+              <p className="font-semibold">Auto Balance changed {changedCount} ion: {adjustment.ion}</p>
+              <p className="mt-1 text-muted">
+                {adjustment.group === 'anion' ? 'Anions' : 'Cations'} were short by {fmt(adjustment.addedMeq, 1)} meq/L
+                (cations {fmt(adjustment.cationsBefore, 1)}, anions {fmt(adjustment.anionsBefore, 1)}), so{' '}
+                {adjustment.ion} was increased from {fmt(adjustment.fromMgL, 2)} to {fmt(adjustment.toMgL, 2)} mg/L
+                (+{fmt(adjustment.addedMgL, 2)} mg/L). All other ions are unchanged.
+              </p>
+            </div>
+          )}
         </Card>
       </div>
 
@@ -115,6 +133,7 @@ export default function WaterAnalysis() {
             <dt className="text-muted">Anions (meq/L)</dt><dd className="text-right">{fmt(analysis?.anions, 1, '—')}</dd>
             <dt className="text-muted">Balance (meq/L)</dt>
             <dd className={`text-right ${analysis?.imbalance ? 'font-semibold text-danger' : ''}`}>{fmt(analysis?.balance, 1, '—')}</dd>
+            {adjustment && (<><dt className="text-muted">Ions changed by Auto Balance</dt><dd className="text-right">{changedCount} ({adjustment.ion})</dd></>)}
           </dl>
           <p className="mt-3 text-xs text-muted">Boron is counted as boric acid in the TDS.</p>
         </Card>

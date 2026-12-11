@@ -320,7 +320,6 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .pfd-needle { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pfd-gauge-pin { fill: var(--pfd-metal); }
 .pfd .pfd-gauge-tag { font-size: 4.6px; font-weight: 700; fill: var(--pfd-muted); }
-.pfd .pfd-gauge-ai { font-size: 6.4px; font-weight: 700; }
 .pfd .pfd-gauge-value { font-size: 8.6px; font-weight: 700; }
 
 /* values that need a calculation fade once the inputs have changed */

@@ -94,8 +94,10 @@ class Project(_Base):
 
 
 class PdfRequest(Project):
-    """The project plus the System configuration picture (PNG, base64) drawn by the browser; the picture is optional."""
+    """The project plus what only the browser knows: the System configuration picture (PNG, base64) and the user's
+    local date and time of the download (ISO format). Both are optional."""
     diagramPng: Optional[str] = None
+    downloadedAt: Optional[str] = None
 
 
 class WaterScalingRequest(_Base):

@@ -225,7 +225,8 @@ def _soften(ions: dict, opts: dict):
 
 
 def warning_text(x: str) -> str:
-    return CFG["warnings"]["textTemplate"].replace("{X}", x)
+    label = "CaCO3/LSI" if x == "CaCO3" else x
+    return CFG["warnings"]["textTemplate"].replace("{X}", label)
 
 
 def _limits(option: str):

@@ -24,7 +24,7 @@ export function ResultTable({ result }: { result: ScalingResult }) {
     { key: 'adjusted', label: 'Adjusted Feed' },
     { key: 'concentrate', label: 'Concentrate' },
   ] as const
-  const flagged = new Set(result.messages.filter((m) => m.level === 'warning').map((m) => m.text.split(' ')[0]))
+  const flagged = new Set(result.messages.filter((m) => m.level === 'warning').map((m) => m.index ?? m.text.split(' ')[0]))
   return (
     <div className="overflow-x-auto">
       <table className="zebra zebra-green w-full min-w-[480px] text-sm tabular">

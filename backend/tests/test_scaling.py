@@ -30,7 +30,7 @@ def warning_salts(result):
     out = []
     for m in result["messages"]:
         if m["level"] == "warning" and "Saturation limits" in m["text"]:
-            out.append(m["text"].split(" ")[0])
+            out.append(m["index"])
     return out
 
 
@@ -88,7 +88,7 @@ def test_warnings(golden, tc_water_a_balanced):
         assert warning_salts(r) == expected, f"{rec}%"
     r = calculate(tc_water_a_balanced, scaling(75))
     texts = [m["text"] for m in r["messages"]]
-    assert ("CaCO3 Saturation limits  exceeded ,Antiscalants may be required or change your system design."
+    assert ("CaCO3/LSI Saturation limits  exceeded ,Antiscalants may be required or change your system design."
             in texts)
 
 
