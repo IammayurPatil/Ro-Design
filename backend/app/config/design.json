@@ -110,7 +110,7 @@
   "_summaryFeedPressureOffsetPsi": "PROVISIONAL / TODO-CONFIRM: Vontron's summary Feed Pressure is exactly 3.0 psi above the stage 1 feed pressure in all five single-element reports. Whether it changes with elements or stages is unknown.",
   "pump": {
     "defaultEfficiencyPct": 80,
-    "_notes": "PROVISIONAL / TODO-CONFIRM: with the Pump Efficiency box unchecked Vontron's power equals feed flow x stage feed pressure / (36 x 0.8) (five reports), i.e. an 80% efficiency. What it does when the box is checked is not captured yet."
+    "_notes": "PROVISIONAL / TODO-CONFIRM: with the Pump Efficiency box unchecked Vontron's power equals feed flow x stage feed pressure / (36 x 0.8) (five reports), i.e. an 80% efficiency. With the box checked the typed value is used: design_13/14/15 (70%) and the RO_1T_H report of 12-12-2026 (feed 85.01 m3/h x stage feed 600.52 bar / 36 / 2026.13 kW = 70.0%). The report does not print the box, so 70% in a report means checked at 70."
   },
   "interStagePressureDropPsi": 5.0,
   "_interStagePressureDropPsi": "PROVISIONAL / TODO-CONFIRM: pressure lost between the concentrate of one stage and the feed of the next (piping, no booster). Vontron design_15 (2 stages, 1 element each): stage 1 concentrate 74.2 psi, stage 2 feed 69.2 psi. One report only; it may depend on flow or on the back pressures (20 / 0 psi in that report).",

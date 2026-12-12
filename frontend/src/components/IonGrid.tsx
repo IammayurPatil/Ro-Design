@@ -34,6 +34,10 @@ export function IonGrid({
   /** Ions changed by the last Auto Balance, with their value before (mg/L). Marked in the table. */
   changed?: Partial<Record<IonKey, number>>
 }) {
+  // the bar under each ion is its meq/L against the largest one of this table
+  const meqOf = (ion: IonKey) => (constants.ions[ion].eqWt === null ? 0 : analysis?.rows?.[ion]?.meq ?? fromMgL(constants, ion, mgL[ion] ?? 0, 'meq/L') ?? 0)
+  const largest = Math.max(0, ...ions.map(meqOf))
+  const barColour = constants.ions[ions[0]].group === 'cation' ? 'var(--tone-blue)' : 'var(--tone-teal)'
   return (
     <table className="zebra w-full text-sm tabular">
       <thead>
@@ -54,6 +58,10 @@ export function IonGrid({
               <th scope="row" className="py-1 pr-2 text-left font-medium">
                 {ION_LABEL[ion] ?? ion}
                 {wasChanged && <span className="ml-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent-ink">balanced</span>}
+                <span aria-hidden className="mt-1 block h-1.5 w-14 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${barColour} 12%, var(--panel))` }}>
+                  <span className="block h-full rounded-full transition-[width] duration-500"
+                    style={{ width: largest > 0 && meqOf(ion) > 0 ? `${Math.max(6, (meqOf(ion) / largest) * 100)}%` : 0, background: barColour }} />
+                </span>
               </th>
               {COLS.map((c) => {
                 const notApplicable = neutral && c.unit !== 'mg/L'

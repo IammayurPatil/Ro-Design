@@ -24,9 +24,9 @@ const STATUS_STYLE: Record<IndexStatus['status'], { color: string; icon: string;
 
 function Kpi({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-3">
+    <div className="rounded-2xl border border-border/70 bg-panel p-3.5 shadow-card">
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular">
+      <div className={`mt-1 font-bold tabular ${value.length > 12 ? 'text-base' : 'text-2xl'}`}>
         {value}{unit && <span className="ml-1 text-xs font-normal text-muted">{unit}</span>}
       </div>
     </div>
