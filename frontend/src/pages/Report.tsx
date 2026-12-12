@@ -202,7 +202,7 @@ export default function Report() {
           </div>
           <div className="relative flex items-center gap-3.5">
             <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
-              <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-cyan-100 to-sky-400 shadow-[0_0_14px_rgba(125,211,252,0.8)]" />
+              <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-white to-[#2ec58b] shadow-[0_0_14px_rgba(46,197,139,0.7)]" />
             </span>
             <div className="leading-tight">
               <h1 className="text-xl font-semibold tracking-wide sm:text-2xl">RO System Design Report</h1>

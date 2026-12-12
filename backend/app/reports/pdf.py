@@ -4,6 +4,7 @@ program's water theme (ocean header band, aqua table heads, zebra rows)."""
 import base64
 import binascii
 import io
+import math
 from datetime import datetime
 from xml.sax.saxutils import escape
 
@@ -25,10 +26,10 @@ from app.calc.units import pressure_from_bar
 from app.reports.common import (REPORT_NOTE, REPORT_NOTES, calculate_all, cell_text, design_units, element_detail_table,
                                 report_model, water_table)
 
-# water theme (same family as the program's header and cards)
-NAVY, OCEAN, TEAL = colors.HexColor("#052a40"), colors.HexColor("#0a4f6e"), colors.HexColor("#0e7c8f")
-AQUA, ZEBRA, RULE = colors.HexColor("#dff0f7"), colors.HexColor("#f1f8fb"), colors.HexColor("#c5dbe6")
-INK = colors.HexColor("#0a1f2c")
+# the colours of the program: navy, blue, green on pale blue
+NAVY, OCEAN, TEAL = colors.HexColor("#0e3e8c"), colors.HexColor("#1556b4"), colors.HexColor("#1b9a66")
+AQUA, ZEBRA, RULE = colors.HexColor("#e6f0fc"), colors.HexColor("#f3f8fc"), colors.HexColor("#d5e1ef")
+INK = colors.HexColor("#0c2d63")
 
 STYLES = getSampleStyleSheet()
 BODY = STYLES["BodyText"].clone("bodyw", fontSize=8, leading=10, spaceBefore=3)
@@ -38,12 +39,12 @@ H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold",
                               fontSize=9, leading=11, spaceBefore=5, spaceAfter=3)
 SMALL = BODY.clone("small", fontSize=7, leading=8.6)
 RED = BODY.clone("red", textColor=colors.HexColor("#b91c1c"))
-FEED_C, CONC_C = colors.HexColor("#1479c9"), colors.HexColor("#ea580c")
+FEED_C, CONC_C = colors.HexColor("#1556b4"), colors.HexColor("#1fa971")
 # ion composition: the same groups and colours as the Dashboard chart
 ION_GROUPS = [(name, ions, colors.HexColor(c)) for name, ions, c in [
-    ("Na", ["Na"], "#2a78d6"), ("Cl", ["Cl"], "#eb6834"), ("Ca", ["Ca"], "#1baf7a"), ("Mg", ["Mg"], "#eda100"),
-    ("HCO3", ["HCO3"], "#e87ba4"), ("SO4", ["SO4"], "#008300"), ("SiO2", ["SiO2"], "#6250d6"),
-    ("Other", ["K", "Ba", "Sr", "NH4", "B", "CO3", "F", "NO3"], "#8a8984")]]
+    ("Na", ["Na"], "#1556b4"), ("Cl", ["Cl"], "#1fa971"), ("Ca", ["Ca"], "#0e2f6b"), ("Mg", ["Mg"], "#8fd9b8"),
+    ("HCO3", ["HCO3"], "#5b93e8"), ("SO4", ["SO4"], "#0f6b48"), ("SiO2", ["SiO2"], "#a9c8f5"),
+    ("Other", ["K", "Ba", "Sr", "NH4", "B", "CO3", "F", "NO3"], "#8996ab")]]
 LINE_C = RULE
 
 # report text styles (Vontron uses plain 9 pt Arial)
@@ -55,7 +56,7 @@ TH = TB.clone("th", textColor=NAVY)
 THC = TH.clone("thc", alignment=TA_CENTER)
 WARN = T.clone("warn", leftIndent=2)
 WARN_ITEM = T.clone("warnItem", leftIndent=10)
-NOTE = T.clone("note", fontSize=6.5, leading=7.8, textColor=colors.HexColor("#4a6272"), spaceAfter=2)
+NOTE = T.clone("note", fontSize=6.5, leading=7.8, textColor=colors.HexColor("#5c718f"), spaceAfter=2)
 GAP = 3 * mm
 WIDTH = 180 * mm  # printable width of the A4 page
 
@@ -238,6 +239,39 @@ def _data_label(v) -> str:
     return f"{v:,.{0 if a >= 100 else 1 if a >= 10 else 2}f}"
 
 
+def _nice_axis(values, from_zero=True, intervals=10, headroom=0.1, headroom_top=None):
+    """(min, max, step, decimals) of a value axis, the same rule as frontend/src/utils/axis.ts: the range follows
+    the data and the ticks are round numbers. Bars start at 0; a line chart fits its data."""
+    nums = [v for v in values if v is not None and math.isfinite(v)]
+    lo, hi = (min(nums), max(nums)) if nums else (0, 0)
+    positive = lo >= 0
+    if from_zero:
+        lo, hi = min(lo, 0), max(hi, 0)
+    else:  # never zoom in so far that rounding noise looks like a change
+        least = max(abs(lo), abs(hi)) * 0.05
+        if hi - lo < least:
+            lo, hi = (lo + hi - least) / 2, (lo + hi + least) / 2
+    span = (hi - lo) or 1
+    bottom = 0 if from_zero and lo == 0 else lo - headroom * span
+    if positive:
+        bottom = max(bottom, 0)
+    top = 0 if from_zero and hi == 0 and lo < 0 else hi + (headroom if headroom_top is None else headroom_top) * span
+    rough = ((top - bottom) or 1) / intervals
+    magnitude = 10 ** math.floor(math.log10(rough))
+    step = next(m for m in (1, 2, 2.5, 5, 10) if m * magnitude >= rough * (1 - 1e-9)) * magnitude
+    decimals = next((d for d in range(8) if abs(step * 10 ** d - round(step * 10 ** d)) <= 1e-6), 8)
+    first = math.floor(bottom / step + 1e-9)
+    last = max(math.ceil(top / step - 1e-9), first + 1)
+    return round(first * step, decimals), round(last * step, decimals), step, decimals
+
+
+def _set_axis(axis, fitted, suffix=""):
+    """Apply a _nice_axis result to a reportlab value axis."""
+    lo, hi, step, decimals = fitted
+    axis.valueMin, axis.valueMax, axis.valueStep = lo, hi, step
+    axis.labelTextFormat = lambda v: f"{v:,.{decimals}f}{suffix}"
+
+
 def _chart_drawing(title, height, legend=None):
     """An empty drawing with the chart title and, below it, the legend."""
     d = Drawing(170 * mm, height)
@@ -252,27 +286,33 @@ def _chart_drawing(title, height, legend=None):
     return d
 
 
-def _bar_chart(title, names, feed, conc, limit=None):
-    """Feed and concentrate side by side, every bar with its value. A missing value (None) has no bar."""
-    d = _chart_drawing(title, 58 * mm, [(FEED_C, "Feed"), (CONC_C, "Concentrate")])
+def _bar_chart(title, names, feed, conc, limits=None):
+    """Feed and concentrate side by side, every bar with its value. A missing value (None) has no bar.
+    limits (one per name) are drawn as a dashed line over the bars."""
+    legend = [(FEED_C, "Feed"), (CONC_C, "Concentrate")] + ([(colors.red, "Limit")] if limits else [])
+    d = _chart_drawing(title, 58 * mm, legend)
     ch = VerticalBarChart()
     ch.x, ch.y, ch.width, ch.height = 15 * mm, 6 * mm, 140 * mm, 41 * mm
     ch.data = [feed, conc]
     ch.categoryAxis.categoryNames = names
     ch.categoryAxis.labelAxisMode = "low"  # names stay at the bottom when a value is negative
     ch.categoryAxis.labels.fontSize = ch.valueAxis.labels.fontSize = 7
-    values = [v for v in feed + conc if v is not None] + [0, limit or 0]
-    lo, hi = min(values), max(values)
-    room = 0.15 * ((hi - lo) or 1)  # for the labels beyond the ends of the bars
-    ch.valueAxis.valueMin, ch.valueAxis.valueMax = (lo - room if lo < 0 else 0), hi + room
+    # the limits are part of the range, so that their line is always visible; headroom is for the bar labels
+    _set_axis(ch.valueAxis, _nice_axis(feed + conc + (limits or []), headroom=0.12), "%" if limits else "")
     ch.bars[0].fillColor, ch.bars[1].fillColor = FEED_C, CONC_C
     ch.barLabelFormat = _data_label
     ch.barLabels.fontSize, ch.barLabels.fillColor, ch.barLabels.nudge = 6.5, INK, 5
     d.add(ch)
-    if limit is not None:
-        y = ch.y + ch.height * (limit - ch.valueAxis.valueMin) / (ch.valueAxis.valueMax - ch.valueAxis.valueMin)
-        d.add(Line(ch.x, y, ch.x + ch.width, y, strokeColor=colors.red, strokeDashArray=[3, 2]))
-        d.add(String(ch.x + ch.width + 2, y - 3, f"{limit}%", fontSize=7, fillColor=colors.red))
+    if limits:
+        step = ch.width / len(names)
+        ys = [ch.y + ch.height * (v - ch.valueAxis.valueMin) / (ch.valueAxis.valueMax - ch.valueAxis.valueMin)
+              for v in limits]
+        for i, (y, v) in enumerate(zip(ys, limits)):
+            x = ch.x + i * step
+            d.add(Line(x, y, x + step, y, strokeColor=colors.red, strokeDashArray=[3, 2]))
+            if i and ys[i - 1] != y:  # join the steps when the salts have different limits
+                d.add(Line(x, ys[i - 1], x, y, strokeColor=colors.red, strokeDashArray=[3, 2]))
+        d.add(String(ch.x + ch.width + 2, ys[-1] - 3, f"{limits[-1]:g}%", fontSize=7, fillColor=colors.red))
     return d
 
 
@@ -280,7 +320,8 @@ def _saturation_chart(res):
     cols = res["scaling"]["columns"]
     names = ["CaSO4", "BaSO4", "SrSO4", "CaF2", "SiO2"]
     return _bar_chart("Saturation %, Feed vs Concentrate", names, [cols["feed"][n] or 0 for n in names],
-                      [cols["concentrate"][n] or 0 for n in names], limit=100)
+                      [cols["concentrate"][n] or 0 for n in names],
+                      limits=[res["scaling"]["status"][n]["limit"] for n in names])
 
 
 def _index_chart(res):
@@ -302,7 +343,8 @@ def _ion_composition_chart(res):
     streams = [(name, ions) for name, ions in streams if ions]
     values = [[sum(ions.get(k, 0) for k in group) for _, ions in streams] for _, group, _ in ION_GROUPS]
     totals = [sum(col) for col in zip(*values)]
-    top = (max(totals) or 1) * 1.12
+    axis = _nice_axis(totals)
+    top = axis[1]
     d = _chart_drawing("Ion composition (mg/L)", 70 * mm, [(c, name) for name, _, c in ION_GROUPS])
     ch = VerticalBarChart()
     ch.x, ch.y, ch.width, ch.height = 15 * mm, 6 * mm, 140 * mm, 53 * mm
@@ -310,7 +352,7 @@ def _ion_composition_chart(res):
     ch.categoryAxis.style = "stacked"
     ch.categoryAxis.categoryNames = [name for name, _ in streams]
     ch.categoryAxis.labels.fontSize = ch.valueAxis.labels.fontSize = 7
-    ch.valueAxis.valueMin, ch.valueAxis.valueMax = 0, top
+    _set_axis(ch.valueAxis, axis)
     for i, (_, _, colour) in enumerate(ION_GROUPS):
         ch.bars[i].fillColor, ch.bars[i].strokeColor, ch.bars[i].strokeWidth = colour, colors.white, 0.5
     d.add(ch)
@@ -338,10 +380,8 @@ def _line_chart(title, names, values, colour):
     ch.data = [values]
     ch.categoryAxis.categoryNames = names
     ch.categoryAxis.labels.fontSize = ch.valueAxis.labels.fontSize = 6.5
-    lo, hi = min(values), max(values)
-    span = (hi - lo) or abs(hi) * 0.2 or 1
-    ch.valueAxis.valueMin, ch.valueAxis.valueMax = lo - 0.15 * span, hi + (0.6 if crowded else 0.35) * span
-    ch.valueAxis.labelTextFormat = _data_label
+    _set_axis(ch.valueAxis, _nice_axis(values, from_zero=False, intervals=8, headroom=0.15,
+                                       headroom_top=0.45 if crowded else 0.25))
     ch.lines[0].strokeColor, ch.lines[0].strokeWidth = colour, 1.5
     ch.lines[0].symbol = makeMarker("FilledCircle", size=4, fillColor=colour, strokeColor=colour)
     ch.lineLabelFormat = _data_label
@@ -435,7 +475,7 @@ def _band(canvas):
     canvas.setFillAlpha(1)
     # water drop mark
     cx, cy = left_margin() + 4 * mm, top - 10.5 * mm
-    canvas.setFillColor(colors.HexColor("#7dd3fc"))
+    canvas.setFillColor(colors.HexColor("#2ec58b"))
     p = canvas.beginPath()
     p.moveTo(cx, cy + 4.2 * mm)
     p.curveTo(cx + 3.6 * mm, cy - 0.4 * mm, cx + 3.2 * mm, cy - 3.8 * mm, cx, cy - 3.8 * mm)

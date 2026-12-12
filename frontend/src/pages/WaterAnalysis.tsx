@@ -7,6 +7,21 @@ import { useProjectStore } from '../store/projectStore'
 import type { BalanceAdjustment, InputUnit, IonKey, Message, Water } from '../types'
 import { fmt } from '../utils/format'
 
+/** TDS in the middle of a ring that shows the cations (blue) against the anions (green). Decoration: the numbers are listed below it. */
+function TdsRing({ tds, cations, anions }: { tds?: number; cations?: number; anions?: number }) {
+  const total = (cations ?? 0) + (anions ?? 0)
+  const share = total > 0 ? ((cations ?? 0) / total) * 100 : 0
+  const ring = total > 0 ? `conic-gradient(var(--tone-blue) 0 ${share}%, var(--tone-teal) ${share}% 100%)` : 'var(--border)'
+  return (
+    <div aria-hidden className="mx-auto mb-3 flex h-36 w-36 items-center justify-center rounded-full" style={{ background: ring }}>
+      <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-panel">
+        <span className="text-2xl font-bold tabular">{fmt(tds, 1, '—')}</span>
+        <span className="text-xs text-muted">TDS mg/L</span>
+      </div>
+    </div>
+  )
+}
+
 export default function WaterAnalysis() {
   const { project, constants, setWater, setIon, setProjectInfo, setWaterResult, calcError } = useProjectStore()
   const water = project.water
@@ -104,7 +119,7 @@ export default function WaterAnalysis() {
           </div>
         </Card>
 
-        <Card tone="teal" title="Ions" actions={<Button onClick={autoBalance} disabled={balancing || !analysis || Math.abs(analysis.balance) < 0.05}>{balancing ? 'Balancing…' : 'Auto Balance'}</Button>}>
+        <Card tone="teal" title="Ions" actions={<Button variant="success" onClick={autoBalance} disabled={balancing || !analysis || Math.abs(analysis.balance) < 0.05}>{balancing ? 'Balancing…' : 'Auto Balance'}</Button>}>
           <div className="grid gap-6 xl:grid-cols-2">
             <IonGrid title="Cations" ions={cations} mgL={shownIons} analysis={analysis} constants={constants!.ions}
               inputUnit={water.inputUnit} locked={locked} onChange={setIon} changed={changed} />
@@ -127,6 +142,12 @@ export default function WaterAnalysis() {
 
       <div className="space-y-4">
         <Card tone="green" title="Summary">
+          <TdsRing tds={analysis?.tds} cations={analysis?.cations} anions={analysis?.anions} />
+          {!!analysis && analysis.tds > 0 && (
+            <p className={`mx-auto mb-4 w-fit rounded-full px-4 py-1 text-xs font-semibold text-white ${analysis.imbalance ? 'bg-[var(--status-critical)]' : 'bg-[var(--tone-green)]'}`}>
+              {analysis.imbalance ? 'Not balanced' : 'Balanced'} · {fmt(analysis.balance, 1)}
+            </p>
+          )}
           <dl className="grid grid-cols-2 gap-y-2 text-sm tabular">
             <dt className="text-muted">TDS (mg/L)</dt><dd className="text-right font-semibold">{fmt(analysis?.tds, 2, '—')}</dd>
             <dt className="text-muted">Cations (meq/L)</dt><dd className="text-right">{fmt(analysis?.cations, 1, '—')}</dd>

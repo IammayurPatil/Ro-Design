@@ -210,6 +210,19 @@ def test_35c_report_pressure_power_and_permeate_tds():
     assert abs(s["permeateTDS"] - 8.25) < 0.4
 
 
+def test_pump_power_matches_vontron_ro_1t_h_report_at_70_percent():
+    """RO_1T_H (12-12-2026): 538969.6 gpd at stage feed 8709.86 psi gives 2026.13 kW, i.e. 70% efficiency (box checked).
+    Unchecked, the same flow and pressure would give 1772.6 kW (80%)."""
+    q_m3h = 538969.6 * 3.785411784e-3 / 24
+    p_bar = 8709.86 / 14.5037738
+    assert abs(q_m3h * p_bar / (36 * 0.70) - 2026.13) < 0.5
+    on = design.calculate(_sc01(feedTempC=35))["system"]
+    assert on["pumpEfficiencyPct"] == 70
+    off = design.calculate(make_project(water=make_water(SC01_WATER, pH=7.6), feedTempC=35))["system"]
+    assert off["pumpEfficiencyPct"] == 80
+    assert math.isclose(on["pumpKw"] * 0.70, off["pumpKw"] * 0.80, rel_tol=1e-9)
+
+
 def test_back_pressure_adds_one_to_one():
     """design_14 vs design_13: a permeate back pressure of 20 psi raises the feed pressure by exactly 20 psi."""
     base = design.calculate(_sc01(feedTempC=35))["system"]["stageFeedPressure"]

@@ -230,3 +230,16 @@ def test_download_time_falls_back_to_the_server_clock(bad):
     from datetime import datetime
     stamp = datetime.strptime(pdf_report.download_stamp(bad), "%d-%m-%Y %H:%M:%S")
     assert abs((datetime.now() - stamp).total_seconds()) < 5
+
+
+def test_chart_axes_follow_the_data_with_round_steps():
+    """Same cases as frontend/src/test/axis.test.ts."""
+    assert pdf_report._nice_axis([0.15, 34.5, 85], intervals=10) == (0, 100, 10, 0)
+    assert pdf_report._nice_axis([1477.8, 7309.3])[:3] == (0, 9000, 1000)
+    assert pdf_report._nice_axis([1.65, 1.85]) == (0, 2.25, 0.25, 2)
+    assert pdf_report._nice_axis([101, 118.2], from_zero=False, intervals=8)[:2] == (95, 120)
+    lo, hi, _, _ = pdf_report._nice_axis([-0.52, 1.2])
+    assert lo < -0.52 and hi > 1.2
+    for flat in ([0, 0], [None], [12, 12]):
+        lo, hi, step, _ = pdf_report._nice_axis(flat, from_zero=False)
+        assert hi > lo and step > 0

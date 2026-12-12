@@ -13,11 +13,11 @@ import WaterAnalysis from './pages/WaterAnalysis'
 import { useProjectStore } from './store/projectStore'
 
 const TABS = [
-  { to: '/water', label: 'Water Analysis' },
-  { to: '/scaling', label: 'Scaling' },
-  { to: '/design', label: 'Design System' },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/report', label: 'Report' },
+  { to: '/water', label: 'Water Analysis', icon: 'M12 3s6 6.4 6 11a6 6 0 01-12 0c0-4.6 6-11 6-11z' },
+  { to: '/scaling', label: 'Scaling', icon: 'M9 9h10v10H9zM5 15V5h10' },
+  { to: '/design', label: 'Design System', icon: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4' },
+  { to: '/dashboard', label: 'Dashboard', icon: 'M5 20v-7M12 20V4M19 20v-11' },
+  { to: '/report', label: 'Report', icon: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6' },
 ]
 
 function Icon({ d }: { d: string }) {
@@ -82,7 +82,7 @@ export default function App() {
 
         <div className="relative mx-auto flex h-[76px] max-w-7xl items-center gap-3.5 px-4">
           <span aria-hidden className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur">
-            <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-cyan-100 to-sky-400 shadow-[0_0_14px_rgba(125,211,252,0.8)]" />
+            <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-white to-[#2ec58b] shadow-[0_0_14px_rgba(46,197,139,0.7)]" />
           </span>
           <div className="leading-tight">
             <div className="text-xl font-semibold tracking-wide">RO Design</div>
@@ -93,9 +93,9 @@ export default function App() {
         <nav className="relative mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 pb-[26px] pt-4">
           {TABS.map((t) => (
             <NavLink key={t.to} to={t.to}
-              className={({ isActive }) => clsx('flex items-center whitespace-nowrap rounded-full px-4 py-2 text-sm transition',
-                isActive ? 'bg-white/20 font-semibold text-white shadow-sm ring-1 ring-white/30 backdrop-blur' : 'text-white/80 hover:bg-white/10 hover:text-white')}>
-              {t.label}
+              className={({ isActive }) => clsx('flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm transition',
+                isActive ? 'bg-white font-semibold text-[#0e3e8c] shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white')}>
+              <Icon d={t.icon} />{t.label}
             </NavLink>
           ))}
         </nav>
@@ -119,7 +119,7 @@ export default function App() {
               }
             }}><Icon d="M12 5v14M5 12h14" />New</Button>
             <Button variant="secondary" onClick={() => fileRef.current?.click()}><Icon d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />Open project</Button>
-            <Button variant="secondary" onClick={() => downloadProject().catch((e: Error) => flash('error', `Could not save the project: ${e.message}`))}><Icon d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />Save project</Button>
+            <Button onClick={() => downloadProject().catch((e: Error) => flash('error', `Could not save the project: ${e.message}`))}><Icon d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />Save project</Button>
             <input ref={fileRef} type="file" accept={`.${PROJECT_EXT}`} className="hidden" aria-label="Open project file"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) onOpen(f); e.target.value = '' }} />
           </div>
