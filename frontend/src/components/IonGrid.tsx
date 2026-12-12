@@ -21,7 +21,7 @@ const READ_ONLY_IONS: IonKey[] = ['CO3']
  * in the other two columns. Values shown come from the backend analysis when available.
  */
 export function IonGrid({
-  title, ions, mgL, analysis, constants, inputUnit, locked, onChange,
+  title, ions, mgL, analysis, constants, inputUnit, locked, onChange, changed,
 }: {
   title: string
   ions: IonKey[]
@@ -31,6 +31,8 @@ export function IonGrid({
   inputUnit: InputUnit
   locked: boolean
   onChange: (ion: IonKey, mgL: number) => void
+  /** Ions changed by the last Auto Balance, with their value before (mg/L). Marked in the table. */
+  changed?: Partial<Record<IonKey, number>>
 }) {
   return (
     <table className="zebra w-full text-sm tabular">
@@ -45,9 +47,14 @@ export function IonGrid({
       <tbody>
         {ions.map((ion) => {
           const neutral = constants.ions[ion].eqWt === null
+          const before = changed?.[ion]
+          const wasChanged = before !== undefined
           return (
-            <tr key={ion}>
-              <th scope="row" className="py-1 pr-2 text-left font-medium">{ION_LABEL[ion] ?? ion}</th>
+            <tr key={ion} style={wasChanged ? { background: 'color-mix(in srgb, var(--accent) 14%, transparent)' } : undefined} data-changed={wasChanged || undefined}>
+              <th scope="row" className="py-1 pr-2 text-left font-medium">
+                {ION_LABEL[ion] ?? ion}
+                {wasChanged && <span className="ml-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent-ink">balanced</span>}
+              </th>
               {COLS.map((c) => {
                 const notApplicable = neutral && c.unit !== 'mg/L'
                 const editable = c.unit === inputUnit && !locked && !notApplicable && !READ_ONLY_IONS.includes(ion)
@@ -67,6 +74,11 @@ export function IonGrid({
                       />
                     ) : (
                       <span className="inline-block w-24 px-2">{fmt(value, 2)}</span>
+                    )}
+                    {wasChanged && !notApplicable && (
+                      <div className="pr-2 text-[11px] text-muted" title="Value before Auto Balance">
+                        was {fmt(fromMgL(constants, ion, before, c.unit), 2)}
+                      </div>
                     )}
                   </td>
                 )

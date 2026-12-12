@@ -44,7 +44,8 @@ export interface PipeSpec {
   width: number
   /** Travel speed of the flow marks, px per second. 0 when idle. */
   speed: number
-  tag?: { n: number; at: Pt }
+  /** The numbered box on the stream; its title (flow, TDS, pressure) is shown on hover. */
+  tag?: { n: number; at: Pt; title: string }
   title: string
 }
 
@@ -103,15 +104,15 @@ export interface PumpSpec {
 
 export interface ValveSpec { id: string; x: number; y: number; rotate: number }
 
+/** A pressure gauge. */
 export interface GaugeSpec {
   id: string
-  kind: 'PI' | 'AI'
   x: number
   y: number
   /** The point on the pipe the stem is attached to. */
   stemTo: Pt
   text: string
-  /** Needle position 0..1 (PI only). */
+  /** Needle position 0..1. */
   frac: number
   /** The value needs a calculation; it is dimmed when the calculation is out of date. */
   calc: boolean
@@ -209,6 +210,13 @@ interface PassInfo {
 }
 interface Flows { ok: boolean; passes: PassInfo[]; rawFeed: number; recovery: number | null }
 
+/** Streams are mixed by flow and TDS adds up linearly, so the mixed permeate TDS is the flow-weighted mean. */
+function mixedPermeateTds(stages: StageInfo[]): number | null {
+  const q = stages.reduce((s, x) => s + x.permeateFlow, 0)
+  if (!(q > 0) || stages.some((s) => s.permeateTds === null)) return null
+  return stages.reduce((s, x) => s + x.permeateFlow * (x.permeateTds as number), 0) / q
+}
+
 function collect(inp: SceneInput): Flows {
   const { design, result } = inp
   const R = design.recoveryPct / 100
@@ -257,18 +265,12 @@ function collect(inp: SceneInput): Flows {
         concentrateTds: num(e?.concentrateTDS),
       }
     })
-    // the stage permeates are mixed by flow and TDS adds up linearly, so the pass permeate TDS is the flow-weighted mean
-    let permeateTds: number | null = null
-    const q = stages.reduce((s, x) => s + x.permeateFlow, 0)
-    if (q > 0 && stages.every((s) => s.permeateTds !== null)) {
-      permeateTds = stages.reduce((s, x) => s + x.permeateFlow * (x.permeateTds as number), 0) / q
-    }
     return {
       pumpFlow: ok ? pumpFlow : 0,
-      permeateFlow: q,
+      permeateFlow: stages.reduce((s, x) => s + x.permeateFlow, 0),
       stages,
       feedPressure: num(eng?.feedPressure) ?? stages[0]?.feedPressure ?? null,
-      permeateTds,
+      permeateTds: mixedPermeateTds(stages),
       recycle: pi === 0 ? recycle : 0,
     }
   })
@@ -340,7 +342,7 @@ export function buildScene(inp: SceneInput): Scene {
     laneTop = yHeader + 32 // room for the pipe that carries this permeate to the next pass
     return lane
   })
-  // x of the right-hand cards; a recycle loop needs a longer run for its tee, tags and analyzer
+  // x of the right-hand cards; a recycle loop needs a longer run for its tee and tags
   const XR = Math.max(...lanes.map((l) => l.endX)) + (c.passes[0].recycle > 0 ? 176 : 122)
   const width = XR + G.cardW + M
 
@@ -365,18 +367,26 @@ export function buildScene(inp: SceneInput): Scene {
   const flowText = (q: number) => (c.ok ? `${fmt.flow(q)} ${fmt.flowUnit}` : 'no flow')
   const pText = (bar: number | null) => (bar === null ? '' : `, ${fmt.pressure(bar)} ${fmt.pressureUnit}`)
 
+  /** The water in a numbered stream. A pipe cannot get a numbered box without it. */
+  interface Water { tds: number | null; pressure: number | null }
+  const tagTitle = (flow: number, w: Water) => [
+    `Flow: ${c.ok ? flowText(flow) : '—'}`,
+    `TDS: ${w.tds === null ? '—' : `${fmt.tds(w.tds)} mg/L`}`,
+    `Pressure: ${w.pressure === null ? '—' : `${fmt.pressure(w.pressure)} ${fmt.pressureUnit}`}`,
+  ].join('\n')
+
   /** Adds a pipe and returns the number of its stream tag (undefined when it carries no tag). */
-  const addPipe = (id: string, kind: StreamKind, pts: Pt[], flow: number, title: string, tag?: { at?: Pt; n?: number } | false): number | undefined => {
-    const n = tag === false ? undefined : tag?.n ?? ++tagNo
+  const addPipe = (id: string, kind: StreamKind, pts: Pt[], flow: number, title: string, tag: (Water & { at?: Pt; n?: number }) | false): number | undefined => {
+    const n = tag ? tag.n ?? ++tagNo : undefined
     pipes.push({
       id, kind, pts, length: polyLength(pts), flow, width: widthOf(flow), speed: speedOf(flow), title,
-      tag: n === undefined ? undefined : { n, at: (tag && tag.at) || midOfLongest(pts) },
+      tag: tag && n !== undefined ? { n, at: tag.at ?? midOfLongest(pts), title: tagTitle(flow, tag) } : undefined,
     })
     kinds.add(kind)
     return n
   }
 
-  let prevPermeate: { tag?: number; flow: number; tds: number | null } = { flow: 0, tds: null }
+  let prevPermeate: Water & { tag?: number; flow: number } = { flow: 0, tds: null, pressure: null }
 
   design.passes.forEach((pass, pi) => {
     const lane = lanes[pi]
@@ -413,15 +423,17 @@ export function buildScene(inp: SceneInput): Scene {
     const feedTitle = pi === 0 ? 'Raw water feed' : `Pass ${pi} permeate, the feed of pass ${p}`
     const tagAt = { x: cardRight + 16, y: cy }
     const recX = cardRight + 42 // where the recycle joins the feed
+    // the raw feed reports the same pressure as its card
+    const feedWater: Water = pi === 0 ? { tds: inp.feedTds, pressure: info.feedPressure } : { tds: prevPermeate.tds, pressure: prevPermeate.pressure }
     const split = bothEnds && pi === 0
     const feedEnd = split ? splitX : firstBankX
     if (hasRec) {
-      addPipe(`feed${p}a`, feedKind, [{ x: cardRight, y: cy }, { x: recX, y: cy }], c.rawFeed, `${feedTitle}: ${flowText(c.rawFeed)}`, { at: tagAt })
+      addPipe(`feed${p}a`, feedKind, [{ x: cardRight, y: cy }, { x: recX, y: cy }], c.rawFeed, `${feedTitle}: ${flowText(c.rawFeed)}`, { ...feedWater, at: tagAt })
       addPipe(`feed${p}b`, feedKind, [{ x: recX, y: cy }, { x: feedEnd, y: cy }], info.pumpFlow, `Feed plus recycle to the pump: ${flowText(info.pumpFlow)}`, false)
       junctions.push({ x: recX, y: cy, kind: 'recycle' })
     } else {
       addPipe(`feed${p}`, feedKind, [{ x: cardRight, y: cy }, { x: feedEnd, y: cy }], info.pumpFlow, `${feedTitle}: ${flowText(info.pumpFlow)}`,
-        { at: tagAt, n: pi > 0 ? prevPermeate.tag : undefined })
+        { ...feedWater, at: tagAt, n: pi > 0 ? prevPermeate.tag : undefined })
     }
     if (split) {
       const pct = clamp(design.frontEndPct, 0, 100)
@@ -444,17 +456,18 @@ export function buildScene(inp: SceneInput): Scene {
     })
     const pumpGaugeX = pumpX + G.pumpR + 26
     gauges.push({
-      id: `pi${p}-1`, kind: 'PI', x: pumpGaugeX, y: cy - 31, stemTo: { x: pumpGaugeX, y: cy },
+      id: `pi${p}-1`, x: pumpGaugeX, y: cy - 31, stemTo: { x: pumpGaugeX, y: cy },
       text: info.feedPressure !== null ? `${fmt.pressure(info.feedPressure)} ${fmt.pressureUnit}` : '—',
       frac: gaugeFraction(info.feedPressure), calc: true, title: `Pump discharge pressure, pass ${p}`,
     })
 
     // ---- recycle loop (pass 1 only): from after the last bank back to the pump suction ----
     const concX = lane.endX + 44 // where the recycle leaves the concentrate
+    const concWater: Water = { tds: lastSt.concentrateTds, pressure: lastSt.concentratePressure }
     if (hasRec) {
       const yRec = top + 40
       addPipe(`recycle${p}`, 'recycle', [{ x: concX, y: cy }, { x: concX, y: yRec }, { x: recX, y: yRec }, { x: recX, y: cy }], info.recycle,
-        `Concentrate recycled to the pump suction: ${flowText(info.recycle)}`, { at: { x: (concX + recX) / 2, y: yRec } })
+        `Concentrate recycled to the pump suction: ${flowText(info.recycle)}`, { ...concWater, at: { x: (concX + recX) / 2, y: yRec } })
       notes.push({ id: `recycle${p}-note`, x: (concX + recX) / 2 + 18, y: yRec - 9, text: `RECYCLE ${fmt.flow(info.recycle)} ${fmt.flowUnit}`, anchor: 'start', kind: 'recycle' })
       junctions.push({ x: concX, y: cy, kind: 'concentrate' })
     }
@@ -470,7 +483,7 @@ export function buildScene(inp: SceneInput): Scene {
         const prev = info.stages[si - 1]
         addPipe(`inter${p}-${si}`, 'interstage', [{ x: bx, y: cy }, { x: to, y: cy }], prev.concentrateFlow,
           `Pass ${p}, stage ${si} concentrate, the feed of stage ${si + 1}: ${flowText(prev.concentrateFlow)}${pText(prev.concentratePressure)}`,
-          { at: { x: bx + 20, y: cy } })
+          { tds: prev.concentrateTds, pressure: prev.concentratePressure, at: { x: bx + 20, y: cy } })
         if (lane.booster[si]) {
           pumps.push({
             id: `bp${p}-${si + 1}`, x: bx + gap / 2 - 4, y: cy, label: `BP-${p}0${si + 1}`, booster: true, spin: spinOf(st.feedFlow),
@@ -479,7 +492,7 @@ export function buildScene(inp: SceneInput): Scene {
         }
         const gx = lane.booster[si] ? to - 28 : bx + gap / 2 + 8
         gauges.push({
-          id: `pi${p}-${si + 1}`, kind: 'PI', x: gx, y: cy - 31, stemTo: { x: gx, y: cy },
+          id: `pi${p}-${si + 1}`, x: gx, y: cy - 31, stemTo: { x: gx, y: cy },
           text: st.feedPressure !== null ? `${fmt.pressure(st.feedPressure)} ${fmt.pressureUnit}` : '—',
           frac: gaugeFraction(st.feedPressure), calc: true, title: `Feed pressure of stage ${si + 1}, pass ${p}`,
         })
@@ -510,10 +523,10 @@ export function buildScene(inp: SceneInput): Scene {
     const netConc = Math.max(lastSt.concentrateFlow - info.recycle, 0)
     if (hasRec) {
       addPipe(`conc${p}a`, 'concentrate', [{ x: lane.endX, y: cy }, { x: concX, y: cy }], lastSt.concentrateFlow,
-        `Pass ${p} concentrate leaving stage ${last + 1}: ${flowText(lastSt.concentrateFlow)}${pText(lastSt.concentratePressure)}`, { at: { x: lane.endX + 20, y: cy } })
-      addPipe(`conc${p}b`, 'concentrate', [{ x: concX, y: cy }, { x: XR, y: cy }], netConc, `${concTitle}: ${flowText(netConc)}`, { at: { x: (concX + XR - 28) / 2, y: cy } })
+        `Pass ${p} concentrate leaving stage ${last + 1}: ${flowText(lastSt.concentrateFlow)}${pText(lastSt.concentratePressure)}`, { ...concWater, at: { x: lane.endX + 20, y: cy } })
+      addPipe(`conc${p}b`, 'concentrate', [{ x: concX, y: cy }, { x: XR, y: cy }], netConc, `${concTitle}: ${flowText(netConc)}`, { ...concWater, at: { x: (concX + XR - 28) / 2, y: cy } })
     } else {
-      addPipe(`conc${p}`, 'concentrate', [{ x: lane.endX, y: cy }, { x: XR, y: cy }], netConc, `${concTitle}: ${flowText(netConc)}`)
+      addPipe(`conc${p}`, 'concentrate', [{ x: lane.endX, y: cy }, { x: XR, y: cy }], netConc, `${concTitle}: ${flowText(netConc)}`, concWater)
     }
     const concRows: CardRow[] = [
       { label: 'FLOW', value: c.ok ? fmt.flow(netConc) : '—', unit: fmt.flowUnit },
@@ -523,8 +536,6 @@ export function buildScene(inp: SceneInput): Scene {
       id: `conc${p}`, x: XR, y: cy - PORT, w: G.cardW, h: cardHeight(concRows.length),
       title: nPass > 1 ? `PASS ${p} CONCENTRATE` : 'FINAL CONCENTRATE', tone: 'concentrate', rows: concRows,
     })
-    const aiX = XR - 28
-    gauges.push({ id: `ai-conc${p}`, kind: 'AI', x: aiX, y: cy - 30, stemTo: { x: aiX, y: cy }, text: 'TDS', frac: 0, calc: false, title: `Concentrate TDS analyzer, pass ${p}` })
 
     // ---- permeate: a drop from every bank into one header ----
     const flows = info.stages.map((s) => s.permeateFlow)
@@ -537,6 +548,12 @@ export function buildScene(inp: SceneInput): Scene {
     const tail: Pt[] = toNext
       ? [{ x: XR + 30, y: yHeader }, { x: XR + 30, y: yHeader + 22 }, { x: M + G.cardW / 2, y: yHeader + 22 }, { x: M + G.cardW / 2, y: lanes[pi + 1].cy - PORT }]
       : [{ x: XR, y: yHeader }]
+    // permeate is at the back pressure of its stage; where stages join, the header is at the lowest of them
+    const dropWater = (si: number): Water => ({ tds: info.stages[si].permeateTds, pressure: info.stages[si].backPressure })
+    const headerWater = (si: number): Water => {
+      const joined = info.stages.slice(0, si + 1)
+      return { tds: mixedPermeateTds(joined), pressure: Math.min(...joined.map((s) => s.backPressure)) }
+    }
     let permTag: number | undefined
     drops.forEach((dx, si) => {
       const isLast = si === drops.length - 1
@@ -545,14 +562,14 @@ export function buildScene(inp: SceneInput): Scene {
         // the first drop turns into the header
         const pts: Pt[] = [{ x: dx, y: bankBottom(0) }, { x: dx, y: yHeader }, ...next]
         const n = addPipe(isLast ? `perm${p}` : `perm${p}-1`, 'permeate', pts, upTo(0), isLast ? `Pass ${p} permeate: ${flowText(upTo(0))}` : dropTitle(0),
-          isLast ? undefined : { at: { x: dx, y: tagY(0) } })
+          { ...dropWater(0), at: isLast ? undefined : { x: dx, y: tagY(0) } })
         if (isLast) permTag = n
       } else {
         // later drops join the header; from there on it carries everything collected so far
         addPipe(`perm${p}-drop${si + 1}`, 'permeate', [{ x: dx, y: bankBottom(si) }, { x: dx, y: yHeader }], flows[si], dropTitle(si),
-          { at: { x: dx, y: tagY(si) } })
+          { ...dropWater(si), at: { x: dx, y: tagY(si) } })
         junctions.push({ x: dx, y: yHeader, kind: 'permeate' })
-        const n = addPipe(`perm${p}-h${si + 1}`, 'permeate', [{ x: dx, y: yHeader }, ...next], upTo(si), `Pass ${p} permeate: ${flowText(upTo(si))}`, isLast ? undefined : false)
+        const n = addPipe(`perm${p}-h${si + 1}`, 'permeate', [{ x: dx, y: yHeader }, ...next], upTo(si), `Pass ${p} permeate: ${flowText(upTo(si))}`, isLast ? headerWater(si) : false)
         if (isLast) permTag = n
       }
       if (info.stages[si].backPressure > 0) {
@@ -561,7 +578,7 @@ export function buildScene(inp: SceneInput): Scene {
         notes.push({ id: `bpv${p}-${si + 1}-note`, x: dx + 14, y: vy + 3, text: `back P ${fmt.pressure(info.stages[si].backPressure)} ${fmt.pressureUnit}`, anchor: 'start' })
       }
     })
-    prevPermeate = { tag: permTag, flow: info.permeateFlow, tds: info.permeateTds }
+    prevPermeate = { tag: permTag, flow: info.permeateFlow, ...headerWater(last) }
 
     // ---- the last pass ends in the product card ----
     if (!toNext) {
@@ -574,7 +591,6 @@ export function buildScene(inp: SceneInput): Scene {
           edit: { field: 'recovery', value: 100 * (design.recoveryPct / 100) ** nPass, dp: 2, min: 1, max: 99 } },
       ]
       cards.push({ id: 'product', x: XR, y: yHeader - PORT, w: G.cardW, h: cardHeight(rows.length), title: 'PRODUCT WATER', tone: 'permeate', rows })
-      gauges.push({ id: 'ai-perm', kind: 'AI', x: aiX, y: yHeader - 30, stemTo: { x: aiX, y: yHeader }, text: 'TDS', frac: 0, calc: false, title: 'Product water TDS analyzer' })
     }
   })
 

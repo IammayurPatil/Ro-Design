@@ -285,6 +285,27 @@ describe('diagram options', () => {
     expect(build(design([[stage(2, 4), stage(1, 4)]])).legend).toEqual(['feed', 'interstage', 'concentrate', 'permeate'])
   })
 
+  it('shows flow, TDS and pressure on every numbered box', () => {
+    const d = design([[stage(5, 7), stage(2, 7)], [stage(2, 6)]], { recycle: { enabled: true, flow: 5 } })
+    const s = build(d, { result: resultFor(d), stale: false })
+    const tagged = s.pipes.filter((p) => p.tag)
+    for (const p of tagged) expect(p.tag!.title, p.id).toMatch(/^Flow: [\d.]+ m³\/h\nTDS: \d+ mg\/L\nPressure: [\d.]+ bar$/)
+    expect(pipe(s, 'feed1a').tag!.title).toBe('Flow: 125.00 m³/h\nTDS: 35000 mg/L\nPressure: 55.0 bar')
+    expect(pipe(s, 'inter1-1').tag!.title).toContain('TDS: 60000 mg/L\nPressure: 54.0 bar')
+    // the same stream number shows the same water at both places it appears
+    expect(pipe(s, 'feed2').tag).toMatchObject({ n: pipe(s, 'perm1-h2').tag!.n, title: pipe(s, 'perm1-h2').tag!.title })
+  })
+
+  it('shows a dash on a numbered box for what is not calculated yet', () => {
+    const s = build(design([[stage(5, 7)]]))
+    expect(pipe(s, 'conc1').tag!.title).toBe('Flow: 30.00 m³/h\nTDS: —\nPressure: —')
+  })
+
+  it('has pressure gauges only, no TDS analyzers', () => {
+    const s = build(design([[stage(5, 7), stage(2, 7)], [stage(2, 6)]]))
+    expect(s.gauges.map((g) => g.id)).toEqual(['pi1-1', 'pi1-2', 'pi2-1'])
+  })
+
   it('numbers every stream once and gives each tag a pipe', () => {
     const s = build(design([[stage(5, 7), stage(2, 7)]]))
     const tags = s.pipes.filter((p) => p.tag).map((p) => p.tag!.n)

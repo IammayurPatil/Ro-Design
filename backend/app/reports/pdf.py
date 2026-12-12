@@ -4,12 +4,14 @@ program's water theme (ocean header band, aqua table heads, zebra rows)."""
 import base64
 import binascii
 import io
+from datetime import datetime
 from xml.sax.saxutils import escape
 
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.charts.legends import Legend
-from reportlab.graphics.charts.lineplots import LinePlot
+from reportlab.graphics.charts.linecharts import HorizontalLineChart
 from reportlab.graphics.shapes import Drawing, Line, String
+from reportlab.graphics.widgets.markers import makeMarker
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -19,8 +21,9 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
-from app.reports.common import (REPORT_NOTE, REPORT_NOTES, calculate_all, cell_text, element_detail_table, report_model,
-                                water_table)
+from app.calc.units import pressure_from_bar
+from app.reports.common import (REPORT_NOTE, REPORT_NOTES, calculate_all, cell_text, design_units, element_detail_table,
+                                report_model, water_table)
 
 # water theme (same family as the program's header and cards)
 NAVY, OCEAN, TEAL = colors.HexColor("#052a40"), colors.HexColor("#0a4f6e"), colors.HexColor("#0e7c8f")
@@ -36,6 +39,11 @@ H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold",
 SMALL = BODY.clone("small", fontSize=7, leading=8.6)
 RED = BODY.clone("red", textColor=colors.HexColor("#b91c1c"))
 FEED_C, CONC_C = colors.HexColor("#1479c9"), colors.HexColor("#ea580c")
+# ion composition: the same groups and colours as the Dashboard chart
+ION_GROUPS = [(name, ions, colors.HexColor(c)) for name, ions, c in [
+    ("Na", ["Na"], "#2a78d6"), ("Cl", ["Cl"], "#eb6834"), ("Ca", ["Ca"], "#1baf7a"), ("Mg", ["Mg"], "#eda100"),
+    ("HCO3", ["HCO3"], "#e87ba4"), ("SO4", ["SO4"], "#008300"), ("SiO2", ["SiO2"], "#6250d6"),
+    ("Other", ["K", "Ba", "Sr", "NH4", "B", "CO3", "F", "NO3"], "#8a8984")]]
 LINE_C = RULE
 
 # report text styles (Vontron uses plain 9 pt Arial)
@@ -222,56 +230,143 @@ def _diagram_block(png: bytes):
     return [Spacer(1, GAP), KeepTogether([_heading("System Configuration"), Spacer(1, 2 * mm), frame])]
 
 
+def _data_label(v) -> str:
+    """Short text for a data label, written like on the Dashboard: the bigger the number, the fewer decimals."""
+    if v == 0:
+        return "0"
+    a = abs(v)
+    return f"{v:,.{0 if a >= 100 else 1 if a >= 10 else 2}f}"
+
+
+def _chart_drawing(title, height, legend=None):
+    """An empty drawing with the chart title and, below it, the legend."""
+    d = Drawing(170 * mm, height)
+    d.add(String(0, height - 3 * mm, title, fontName="Helvetica-Bold", fontSize=8, fillColor=INK))
+    if legend:
+        lg = Legend()
+        lg.x, lg.y = 15 * mm, height - 6 * mm
+        lg.alignment, lg.columnMaximum, lg.fontSize, lg.deltax = "right", 1, 7, 12
+        lg.dx, lg.dy = 6, 6
+        lg.colorNamePairs = legend
+        d.add(lg)
+    return d
+
+
+def _bar_chart(title, names, feed, conc, limit=None):
+    """Feed and concentrate side by side, every bar with its value. A missing value (None) has no bar."""
+    d = _chart_drawing(title, 58 * mm, [(FEED_C, "Feed"), (CONC_C, "Concentrate")])
+    ch = VerticalBarChart()
+    ch.x, ch.y, ch.width, ch.height = 15 * mm, 6 * mm, 140 * mm, 41 * mm
+    ch.data = [feed, conc]
+    ch.categoryAxis.categoryNames = names
+    ch.categoryAxis.labelAxisMode = "low"  # names stay at the bottom when a value is negative
+    ch.categoryAxis.labels.fontSize = ch.valueAxis.labels.fontSize = 7
+    values = [v for v in feed + conc if v is not None] + [0, limit or 0]
+    lo, hi = min(values), max(values)
+    room = 0.15 * ((hi - lo) or 1)  # for the labels beyond the ends of the bars
+    ch.valueAxis.valueMin, ch.valueAxis.valueMax = (lo - room if lo < 0 else 0), hi + room
+    ch.bars[0].fillColor, ch.bars[1].fillColor = FEED_C, CONC_C
+    ch.barLabelFormat = _data_label
+    ch.barLabels.fontSize, ch.barLabels.fillColor, ch.barLabels.nudge = 6.5, INK, 5
+    d.add(ch)
+    if limit is not None:
+        y = ch.y + ch.height * (limit - ch.valueAxis.valueMin) / (ch.valueAxis.valueMax - ch.valueAxis.valueMin)
+        d.add(Line(ch.x, y, ch.x + ch.width, y, strokeColor=colors.red, strokeDashArray=[3, 2]))
+        d.add(String(ch.x + ch.width + 2, y - 3, f"{limit}%", fontSize=7, fillColor=colors.red))
+    return d
+
+
 def _saturation_chart(res):
     cols = res["scaling"]["columns"]
     names = ["CaSO4", "BaSO4", "SrSO4", "CaF2", "SiO2"]
-    feed = [cols["feed"][n] or 0 for n in names]
-    conc = [cols["concentrate"][n] or 0 for n in names]
-    d = Drawing(170 * mm, 56 * mm)
+    return _bar_chart("Saturation %, Feed vs Concentrate", names, [cols["feed"][n] or 0 for n in names],
+                      [cols["concentrate"][n] or 0 for n in names], limit=100)
+
+
+def _index_chart(res):
+    cols = res["scaling"]["columns"]
+    keys = ["LSI", "SDSI"]
+    feed = [cols["feed"][k] for k in keys]
+    if all(v is None for v in feed):
+        return Paragraph("LSI and S&amp;DSI: N/A, no calcium or bicarbonate in the water (no CaCO3 scaling risk).", BODY)
+    return _bar_chart("LSI and S&DSI, Feed vs Concentrate", ["LSI", "S&DSI"], feed, [cols["concentrate"][k] for k in keys])
+
+
+def _ion_composition_chart(res):
+    """Stacked ions per stream: a value in every segment tall enough to hold it, the total above each bar."""
+    design = res["design"]
+    ok = design["engineOk"]
+    streams = [("Feed", res["water"]["ionsMgL"]),
+               ("Concentrate", design["system"]["concentrateIons"] if ok else res["scaling"]["columns"]["concentrate"]["ions"]),
+               ("Permeate", design["system"]["permeateIons"] if ok else None)]
+    streams = [(name, ions) for name, ions in streams if ions]
+    values = [[sum(ions.get(k, 0) for k in group) for _, ions in streams] for _, group, _ in ION_GROUPS]
+    totals = [sum(col) for col in zip(*values)]
+    top = (max(totals) or 1) * 1.12
+    d = _chart_drawing("Ion composition (mg/L)", 70 * mm, [(c, name) for name, _, c in ION_GROUPS])
     ch = VerticalBarChart()
-    ch.x, ch.y, ch.width, ch.height = 15 * mm, 7 * mm, 140 * mm, 40 * mm
-    ch.data = [feed, conc]
-    ch.categoryAxis.categoryNames = names
-    top = max(feed + conc + [100]) * 1.1
+    ch.x, ch.y, ch.width, ch.height = 15 * mm, 6 * mm, 140 * mm, 53 * mm
+    ch.data = values
+    ch.categoryAxis.style = "stacked"
+    ch.categoryAxis.categoryNames = [name for name, _ in streams]
+    ch.categoryAxis.labels.fontSize = ch.valueAxis.labels.fontSize = 7
     ch.valueAxis.valueMin, ch.valueAxis.valueMax = 0, top
-    ch.bars[0].fillColor, ch.bars[1].fillColor = FEED_C, CONC_C
+    for i, (_, _, colour) in enumerate(ION_GROUPS):
+        ch.bars[i].fillColor, ch.bars[i].strokeColor, ch.bars[i].strokeWidth = colour, colors.white, 0.5
     d.add(ch)
-    y100 = ch.y + ch.height * 100 / top
-    d.add(Line(ch.x, y100, ch.x + ch.width, y100, strokeColor=colors.red, strokeDashArray=[3, 2]))
-    d.add(String(ch.x + ch.width + 2, y100 - 3, "100%", fontSize=7, fillColor=colors.red))
-    lg = Legend()
-    lg.x, lg.y = 40 * mm, 54 * mm
-    lg.alignment, lg.columnMaximum, lg.fontSize = "right", 1, 7
-    lg.colorNamePairs = [(FEED_C, "Feed"), (CONC_C, "Concentrate")]
-    d.add(lg)
-    d.add(String(0, 52 * mm, "Saturation %", fontSize=8))
+    slot = ch.width / len(streams)
+    for j, total in enumerate(totals):
+        x, base = ch.x + (j + 0.5) * slot, ch.y
+        for row in values:
+            h = ch.height * row[j] / top
+            if row[j] and h >= 7.5:  # points: room for one line of text
+                d.add(String(x, base + h / 2 - 2.2, _data_label(row[j]), textAnchor="middle", fontName="Helvetica-Bold",
+                             fontSize=6.5, fillColor=colors.white))
+            base += h
+        d.add(String(x, base + 3, _data_label(total), textAnchor="middle", fontName="Helvetica-Bold", fontSize=7, fillColor=INK))
     return d
 
 
-def _profile_chart(res):
-    pts_flux, pts_p = [], []
-    i = 0
-    for ps in res["design"]["passes"]:
-        for st in ps["stages"]:
-            for e in st.get("elements", []):
-                i += 1
-                pts_flux.append((i, e["fluxGfd"]))
-                pts_p.append((i, e["feedPressure"]))
-    if len(pts_flux) < 2:
-        return None
-    d = Drawing(170 * mm, 52 * mm)
-    lp = LinePlot()
-    lp.x, lp.y, lp.width, lp.height = 15 * mm, 7 * mm, 140 * mm, 36 * mm
-    lp.data = [pts_flux, pts_p]
-    lp.lines[0].strokeColor, lp.lines[1].strokeColor = FEED_C, CONC_C
-    d.add(lp)
-    lg = Legend()
-    lg.x, lg.y = 40 * mm, 50 * mm
-    lg.alignment, lg.columnMaximum, lg.fontSize = "right", 1, 7
-    lg.colorNamePairs = [(FEED_C, "Flux (gfd)"), (CONC_C, "Feed pressure (bar)")]
-    d.add(lg)
-    d.add(String(0, 48 * mm, "Per-element profile", fontSize=8))
+def _line_chart(title, names, values, colour):
+    """One value per element, written above its point (upright when there are many elements)."""
+    crowded = len(values) > 14
+    d = _chart_drawing(title, 52 * mm)
+    ch = HorizontalLineChart()
+    ch.x, ch.width = 15 * mm, 155 * mm
+    ch.y = 12 * mm if crowded else 6 * mm
+    ch.height = 46 * mm - ch.y
+    ch.data = [values]
+    ch.categoryAxis.categoryNames = names
+    ch.categoryAxis.labels.fontSize = ch.valueAxis.labels.fontSize = 6.5
+    lo, hi = min(values), max(values)
+    span = (hi - lo) or abs(hi) * 0.2 or 1
+    ch.valueAxis.valueMin, ch.valueAxis.valueMax = lo - 0.15 * span, hi + (0.6 if crowded else 0.35) * span
+    ch.valueAxis.labelTextFormat = _data_label
+    ch.lines[0].strokeColor, ch.lines[0].strokeWidth = colour, 1.5
+    ch.lines[0].symbol = makeMarker("FilledCircle", size=4, fillColor=colour, strokeColor=colour)
+    ch.lineLabelFormat = _data_label
+    ch.lineLabels.fontSize, ch.lineLabels.fillColor = 6.5, INK
+    if crowded:
+        ch.categoryAxis.labels.angle, ch.categoryAxis.labels.boxAnchor = 90, "e"
+        ch.lineLabels.angle, ch.lineLabels.boxAnchor, ch.lineLabels.dy = 90, "w", 5
+    else:
+        ch.lineLabels.boxAnchor, ch.lineLabels.dy = "s", 4
+    d.add(ch)
     return d
+
+
+def _profile_charts(project, res):
+    """Flux and feed pressure of every element, as two charts (the two have different units)."""
+    pu = design_units(project)[1]
+    passes = res["design"]["passes"]
+    elements = [((f"P{ps['pass']}-" if len(passes) > 1 else "") + f"S{st['stage']}-E{e['position']}", e)
+                for ps in passes for st in ps["stages"] for e in st.get("elements", [])]
+    if not elements:
+        return []
+    names = [name for name, _ in elements]
+    return [_line_chart("Flux per element (gfd)", names, [e["fluxGfd"] for _, e in elements], FEED_C),
+            _line_chart(f"Feed pressure per element ({pu})", names,
+                        [pressure_from_bar(e["feedPressure"], pu) for _, e in elements], CONC_C)]
 
 
 # column widths of the 12 element detail columns (180 mm in total), wider where the column title is long
@@ -288,12 +383,12 @@ def _appendix(project, res):
                               ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0)]))
     s = [CondPageBreak(95 * mm), Paragraph("Appendix", H2), Paragraph("Water analysis", H3), both]
     s.append(KeepTogether([Paragraph("Scaling charts", H3), _saturation_chart(res)]))
+    s.append(KeepTogether([Spacer(1, 3 * mm), _index_chart(res)]))
+    s.append(KeepTogether([Spacer(1, 3 * mm), _ion_composition_chart(res)]))
     if res["design"]["engineOk"]:
         head, rows = element_detail_table(project, res)
         s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
-        chart = _profile_chart(res)
-        if chart:
-            s.append(KeepTogether([Spacer(1, 2 * mm), chart]))
+        s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
     s.append(Paragraph("Notes", H3))
     for line in REPORT_NOTES + [m["text"] for m in res["messages"] if m["level"] == "info"]:
         s.append(Paragraph(escape(line), SMALL))
@@ -352,13 +447,46 @@ def left_margin():
     return 15 * mm
 
 
-def build(project: dict, diagram_png=None) -> bytes:
+WATERMARK = "RODESIGN"
+FOOTER_NOTE = "Confidential report"
+
+
+def download_stamp(value: str | None) -> str:
+    """Date and time of the download for the footer: the user's own time as the browser sent it (ISO format), or this
+    computer's time when it sent none."""
+    try:
+        when = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        when = datetime.now()
+    return when.strftime("%d-%m-%Y %H:%M:%S")
+
+
+def _watermark(canvas):
+    """Large faint text across the page."""
+    canvas.saveState()
+    canvas.translate(A4[0] / 2, A4[1] / 2)
+    canvas.rotate(45)
+    canvas.setFillColor(OCEAN)
+    canvas.setFillAlpha(0.08)
+    canvas.setFont("Helvetica-Bold", 100)
+    canvas.drawCentredString(0, -35, WATERMARK)
+    canvas.restoreState()
+
+
+class _ReportDoc(SimpleDocTemplate):
+    def afterPage(self):
+        # drawn after the page content: underneath it, the filled table rows would hide the watermark
+        _watermark(self.canv)
+
+
+def build(project: dict, diagram_png=None, downloaded_at: str | None = None) -> bytes:
     res = calculate_all(project)
     diagram = decode_diagram(diagram_png)
     model = report_model(project, res)
     info = project["project"]
     buf = io.BytesIO()
     left = 15 * mm
+    stamp = download_stamp(downloaded_at)
 
     def header_footer(canvas, doc):
         canvas.saveState()
@@ -371,10 +499,12 @@ def build(project: dict, diagram_png=None) -> bytes:
         canvas.line(left, 14 * mm, A4[0] - left, 14 * mm)
         canvas.setFillColor(OCEAN)
         canvas.setFont("Helvetica", 7)
-        canvas.drawCentredString(A4[0] / 2, 9 * mm, f"Page {doc.page}")
+        canvas.drawString(left, 9 * mm, f"Downloaded: {stamp}")
+        canvas.drawCentredString(A4[0] / 2, 9 * mm, FOOTER_NOTE)
+        canvas.drawRightString(A4[0] - left, 9 * mm, f"Page {doc.page}")
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=left, rightMargin=left, topMargin=29 * mm,
+    doc = _ReportDoc(buf, pagesize=A4, leftMargin=left, rightMargin=left, topMargin=29 * mm,
                             bottomMargin=18 * mm, title=f"RO Design Report - {info.get('name') or 'Project'}")
     story = []
     if model["passes"]:

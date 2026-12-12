@@ -102,6 +102,14 @@ describe('components', () => {
     fireEvent.blur(inputs[0])
     expect(onChange).toHaveBeenCalledWith('Na', 91.74)
   })
+  it('marks the ion changed by Auto Balance and shows its value before', () => {
+    render(
+      <IonGrid title="Ions" ions={['Na', 'SiO2']} mgL={{ Na: 200, SiO2: 20 } as Record<IonKey, number>} analysis={null}
+        constants={ionConstants} inputUnit="mg/L" locked={false} onChange={vi.fn()} changed={{ Na: 150 }} />,
+    )
+    expect(screen.getAllByText('balanced')).toHaveLength(1)
+    expect(screen.getAllByText(/^was /)[0]).toHaveTextContent('was 150.00')
+  })
 })
 
 describe('report page', () => {

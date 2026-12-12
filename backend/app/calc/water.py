@@ -122,23 +122,41 @@ def analyze(water: dict) -> dict:
     }
 
 
-def auto_balance(water: dict) -> dict:
-    """Return a copy of the water with Na (anion excess) or Cl (cation excess) adjusted."""
+def auto_balance_detail(water: dict):
+    """Return (balanced water copy, adjustment). The adjustment says which ion was changed and by how much
+    (None when the water is already balanced)."""
     out = copy.deepcopy(water)
     ions = effective_ions(water)
-    _, _, balance = charge_totals(ions)
+    cations, anions, balance = charge_totals(ions)
     b = abs(balance)
     if CFG["balance"]["autoBalanceRoundTo1Decimal"]:
         b = round_half_up(b, 1)
     if b == 0:
-        return out
+        return out, None
     if balance < 0:
         ion = CFG["balance"]["anionExcessIon"]
     else:
         ion = CFG["balance"]["cationExcessIon"]
     per_meq = CFG["balance"]["correctionMgPerMeq"].get(ion, IONS[ion]["eqWt"])
-    ions[ion] = _round_mgl(ions[ion] + b * per_meq)
+    before = ions[ion]
+    ions[ion] = _round_mgl(before + b * per_meq)
     # Balancing switches the water to individual solutes so the correction is kept.
     out["specifyIndividualSolutes"] = True
     out["ions"] = ions
-    return out
+    adjustment = {
+        "ion": ion,
+        "group": IONS[ion]["group"],
+        "fromMgL": before,
+        "toMgL": ions[ion],
+        "addedMgL": ions[ion] - before,
+        "addedMeq": b,
+        "cationsBefore": cations,
+        "anionsBefore": anions,
+        "balanceBefore": balance,
+    }
+    return out, adjustment
+
+
+def auto_balance(water: dict) -> dict:
+    """Return a copy of the water with Na (anion excess) or Cl (cation excess) adjusted."""
+    return auto_balance_detail(water)[0]

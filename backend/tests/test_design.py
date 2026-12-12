@@ -307,3 +307,10 @@ def test_lx_sw_le_boron_rejection_follows_the_element_datasheet():
     s = design.calculate(p)["system"]
     assert s["feedPressure"] == pytest.approx(58.0, abs=1.0)  # seawater calibration (design.json seawaterProfile, PROVISIONAL)
     assert 0.3 < s["permeateIons"]["B"] < 1.5          # roughly 75-92% rejection of 4.5 mg/L
+
+
+@pytest.mark.parametrize("pct", [0, -50, 0.5, 101])
+def test_pump_efficiency_out_of_range_is_an_error_not_a_crash(pct):
+    r = design.calculate(make_project(pumpEfficiencyEnabled=True, pumpEfficiencyPct=pct))
+    assert not r["engineOk"]
+    assert "Pump efficiency must be between 1% and 100%." in [m["text"] for m in r["messages"]]

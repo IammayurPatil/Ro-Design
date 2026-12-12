@@ -140,7 +140,7 @@ export default function DesignSystem() {
             <div className="space-y-2">
               <Checkbox label="Pump efficiency" checked={d.pumpEfficiencyEnabled} onChange={(pumpEfficiencyEnabled) => setDesign({ pumpEfficiencyEnabled })} />
               <NumberInput value={d.pumpEfficiencyPct} dp={1} min={1} max={100} disabled={!d.pumpEfficiencyEnabled}
-                onCommit={(pumpEfficiencyPct) => setDesign({ pumpEfficiencyPct })} ariaLabel="Pump efficiency %" />
+                onCommit={(v) => setDesign({ pumpEfficiencyPct: Math.min(100, Math.max(1, v)) })} ariaLabel="Pump efficiency %" />
             </div>
             <div className="space-y-2">
               <Checkbox label="Intake on both ends" checked={d.intakeBothEnds} onChange={(intakeBothEnds) => setDesign({ intakeBothEnds })} />

@@ -349,6 +349,8 @@ def _validate_design(d: dict, messages: list) -> bool:
                 err(f"Pass {pi + 1}, stage {si + 1}: at least 1 pressure vessel is needed.")
             if not (1 <= int(st.get("elementsPerVessel") or 0) <= lim["maxElementsPerVessel"]):
                 err(f"Pass {pi + 1}, stage {si + 1}: elements per vessel must be 1 to {lim['maxElementsPerVessel']}.")
+    if d.get("pumpEfficiencyEnabled") and not (1 <= d.get("pumpEfficiencyPct", 100) <= 100):
+        err("Pump efficiency must be between 1% and 100%.")
     t = d.get("feedTempC", 25)
     if not (1 <= t <= 45):
         err("Feed temperature must be between 1 and 45 °C.")

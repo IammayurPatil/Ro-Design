@@ -54,7 +54,7 @@ def test_one_pass_model_has_vontron_blocks_in_order():
     assert m["warnings"]["passCount"] == 1
     assert m["warnings"]["solubility"] == [  # the three Vontron prints for this water at 70% recovery
         f"{x} Saturation limits  exceeded ,Antiscalants may be required or change your system design."
-        for x in ("CaCO3", "BaSO4", "CaF2")]
+        for x in ("CaCO3/LSI", "BaSO4", "CaF2")]
     assert [r[0] for r in p["array"]["rows"]] == ["Array", "Elements Model", "No.of PV", "Elements per PV",
                                                   "Boostpump pressure", "Permeate back pressure"]
 
@@ -211,3 +211,22 @@ def test_reports_carry_the_closing_notes_and_never_name_the_reference_software()
     assert REPORT_NOTES[0] in xlsx_text
     for text in (json.dumps(model), pdf_text, xlsx_text):
         assert "vontron" not in text.lower()
+
+
+def test_every_page_has_the_footer_and_the_watermark():
+    fitz = pytest.importorskip("fitz")
+    body = {**project_from_case(), "downloadedAt": "2026-03-09T14:05:07"}
+    r = client.post("/api/report/pdf", json=body)
+    assert r.status_code == 200
+    pages = list(fitz.open(stream=r.content, filetype="pdf"))
+    for number, page in enumerate(pages, 1):
+        text = page.get_text()
+        for part in ("Downloaded: 09-03-2026 14:05:07", "Confidential report", f"Page {number}", "RODESIGN"):
+            assert part in text, (number, part)
+
+
+@pytest.mark.parametrize("bad", [None, "", "yesterday"])
+def test_download_time_falls_back_to_the_server_clock(bad):
+    from datetime import datetime
+    stamp = datetime.strptime(pdf_report.download_stamp(bad), "%d-%m-%Y %H:%M:%S")
+    assert abs((datetime.now() - stamp).total_seconds()) < 5

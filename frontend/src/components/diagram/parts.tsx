@@ -58,7 +58,7 @@ export function TagView({ pipe }: { pipe: PipeSpec }) {
   if (!pipe.tag) return null
   return (
     <g className="pfd-tag" transform={`translate(${pipe.tag.at.x} ${pipe.tag.at.y})`} style={{ '--pfd-tagc': kindVar(pipe.kind) } as Vars} data-stream={pipe.tag.n}>
-      <title>{pipe.title}</title>
+      <title>{pipe.tag.title}</title>
       <rect x={-12.5} y={-9.5} width={25} height={19} rx={4.5} />
       <text y={4.4} textAnchor="middle">{pipe.tag.n}</text>
     </g>
@@ -106,16 +106,10 @@ export function GaugeView({ gauge }: { gauge: GaugeSpec }) {
       <line x1={0} y1={11.6} x2={dx} y2={dy} className="pfd-stem" />
       <g transform="scale(1.45)">
         <circle r={8.2} className="pfd-gauge-face" />
-        {gauge.kind === 'PI' ? (
-          <>
-            <path d="M-5.6 3.9 A6.9 6.9 0 1 1 5.6 3.9" className="pfd-gauge-arc" />
-            <g className="pfd-needle" style={{ transform: `rotate(${(-135 + 270 * gauge.frac).toFixed(1)}deg)` }}><line x1={0} y1={1} x2={0} y2={-5.6} /></g>
-            <circle r={1.2} className="pfd-gauge-pin" />
-            <text y={7.6} textAnchor="middle" className="pfd-gauge-tag">PI</text>
-          </>
-        ) : (
-          <text y={2.6} textAnchor="middle" className="pfd-gauge-ai">AI</text>
-        )}
+        <path d="M-5.6 3.9 A6.9 6.9 0 1 1 5.6 3.9" className="pfd-gauge-arc" />
+        <g className="pfd-needle" style={{ transform: `rotate(${(-135 + 270 * gauge.frac).toFixed(1)}deg)` }}><line x1={0} y1={1} x2={0} y2={-5.6} /></g>
+        <circle r={1.2} className="pfd-gauge-pin" />
+        <text y={7.6} textAnchor="middle" className="pfd-gauge-tag">PI</text>
         <text y={-12.5} textAnchor="middle" className={clsx('pfd-gauge-value', gauge.calc && 'pfd-calc')}>{gauge.text}</text>
       </g>
     </g>
