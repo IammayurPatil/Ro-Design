@@ -273,6 +273,13 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .pfd .pfd-note { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
 .pfd .pfd-label { font-size: 12px; font-weight: 600; fill: var(--pfd-muted); }
 
+/* chemical dosing point on the feed */
+.pfd-dosing-line { stroke: var(--pfd-pass); stroke-width: 2; stroke-dasharray: 5 3; }
+.pfd-dosing-point { fill: var(--pfd-pass); }
+.pfd-dosing-box { fill: var(--pfd-card); stroke: var(--pfd-pass); stroke-width: 1.4; }
+.pfd .pfd-dosing-name { fill: var(--pfd-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; }
+.pfd .pfd-dosing-value { font-size: 13.5px; font-weight: 700; }
+
 /* cards */
 .pfd-card { filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.2)); }
 .pfd-card-body { fill: var(--pfd-card); stroke: var(--pfd-card-edge); stroke-width: 1; }

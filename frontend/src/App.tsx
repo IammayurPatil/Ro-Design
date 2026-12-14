@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard'
 import DesignSystem from './pages/DesignSystem'
 import Report, { downloadProject } from './pages/Report'
 import { PROJECT_EXT, decodeProject } from './utils/projectFile'
+import { sampleProject } from './sample/sample'
 import Scaling from './pages/Scaling'
 import WaterAnalysis from './pages/WaterAnalysis'
 import { useProjectStore } from './store/projectStore'
@@ -118,6 +119,12 @@ export default function App() {
                 newProject()
               }
             }}><Icon d="M12 5v14M5 12h14" />New</Button>
+            <Button variant="secondary" title="Open a complete example project to try every page" onClick={() => {
+              if (window.confirm('Open the sample project? Unsaved changes will be lost.')) {
+                loadProject(sampleProject()) // the live calculation recalculates everything
+                flash('ok', 'Opened the sample project.')
+              }
+            }}><Icon d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7.5 15h9" />Sample project</Button>
             <Button variant="secondary" onClick={() => fileRef.current?.click()}><Icon d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />Open project</Button>
             <Button onClick={() => downloadProject().catch((e: Error) => flash('error', `Could not save the project: ${e.message}`))}><Icon d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />Save project</Button>
             <input ref={fileRef} type="file" accept={`.${PROJECT_EXT}`} className="hidden" aria-label="Open project file"

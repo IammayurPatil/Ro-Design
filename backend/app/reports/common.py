@@ -20,7 +20,23 @@ OPTION_LABELS = {
     "antiscalant": "Dosing Antiscalants",
 }
 
-# Closing notes of every report (page, PDF and Excel).
+# Last section of the PDF. Wording supplied by the client; keep it as given.
+PDF_DISCLAIMER = (
+    "Information provided is offered in good faith, but without guarantees. Users of such information assume all risk "
+    "and liability and express release DuPont de Nemours Inc. and its subsidiaries, officers and agents from any and "
+    "all liability. Because use conditions and applicable laws may differ from one location to another and may change "
+    "with time, users of information set forth herein or generated during use of WAVE are responsible for determining "
+    "suitability of the information. Neither DuPont nor its subsidiaries assume any liability for results. obtained or "
+    "damages incurred from the use of information provided and TO THE FULLEST EXTENT PERMITTED BY LAW, EXPRESSLY "
+    "DISCLAIM ALL WARRANTIES, EXPRESSED OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A "
+    "PARTICULAR PURPOSE. Users will not export or re-export any information or technology received from DuPont or its "
+    "subsidiaries, or the direct products or designs based upon such information or technology in violation of the "
+    "export-control or customs laws or regulations. of any country, including those of the United States of America. "
+    "DuPont DuPont Oval Logo, and all products denoted with ® or MARATHON DOWEX MONOSPHERE DOWEX UPCORE are a "
+    "trademark of The Dow Chemical Company used under license by DuPont"
+)
+
+# Closing notes of the Report page and the Excel file.
 REPORT_NOTES = [
     "All values are calculated from the feed water analysis and the system design inputs shown in this report.",
     "Projected performance is based on the LX element performance data. Actual results may vary with feed water quality, "
@@ -29,11 +45,11 @@ REPORT_NOTES = [
 
 # Printed under the Array Details table of the last pass. Wording supplied by the client; keep it as given.
 REPORT_NOTE = [
-    "Permeate Flux reported by LX ( NAME OF SOFTWAR)  is calculated based on ACTIVE membrane area.",
+    "Permeate Flux reported by LX Design Software is calculated based on ACTIVE membrane area.",
     "DISCLAIMER: NO WARRANTY, EXPRESSED OR IMPLIED,AND NO WARRANTY OF MERCHANTABILITY OR FITNESS, IS GIVEN. "
     "Neither LX INDIA nor LX INDIA Company assume liability for results obtained or damages incurred from the "
     "application of this information. LX INDIA Chemical Company assume no liability, if, as a result of customer's "
-    "use of the LX DESIGN SOFTWAR membrane design software, the customer should be sued for alleged infringement "
+    "use of the LX Design Software membrane design software, the customer should be sued for alleged infringement "
     "of any patent not owned or controlled by the LX INDIA  nor LX INDIA.",
 ]
 

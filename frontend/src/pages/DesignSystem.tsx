@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ConfigDiagram } from '../components/ConfigDiagram'
+import { dosingFor } from '../components/diagram/scene'
 import { ElementSpecDialog, SpecToggle } from '../components/ElementSpecs'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { Card, Checkbox, Field, NumberInput, Select } from '../components/ui'
@@ -162,6 +163,7 @@ export default function DesignSystem() {
 
     <Card tone="violet" tinted title="System configuration">
       <ConfigDiagram design={d} result={result} units={U}
+        dosing={dosingFor(project.scaling, project.results.scaling)}
         feedTds={result?.system.feedTDS || project.results.water?.tds || null}
         edit={{
           onFeedTemp: (feedTempC) => setDesign({ feedTempC }),

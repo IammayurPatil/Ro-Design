@@ -36,6 +36,7 @@ export function defaultProject(): Project {
       option: 'none',
       phAdjust: { chemical: 'H2SO4', targetPH: 7.5 },
       softening: { caLeakage: 0.1, mgLeakage: 0.1 },
+      antiscalant: { doseMgL: null },
     },
     design: {
       unitSet: 'gpm_psi',
@@ -100,6 +101,7 @@ export function normalizeProject(input: unknown): Project {
       ...d.scaling, ...r.scaling,
       phAdjust: { ...d.scaling.phAdjust, ...r.scaling?.phAdjust },
       softening: { ...d.scaling.softening, ...r.scaling?.softening },
+      antiscalant: { ...d.scaling.antiscalant, ...r.scaling?.antiscalant },
     },
     design: { ...d.design, ...r.design, passes, recycle: { ...d.design.recycle, ...r.design.recycle } },
     results: { water: null, scaling: null, design: null }, // a cache: always recalculated on load

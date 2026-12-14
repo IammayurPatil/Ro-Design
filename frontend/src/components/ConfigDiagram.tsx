@@ -3,9 +3,9 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import type { DesignInput, DesignResult, UnitConstants } from '../types'
 import { fmt as fmtNum } from '../utils/format'
 import { FLOW_LABEL, flowToDisplay, pressureToDisplay, unitsFor } from '../utils/units'
-import { BankView, CardView, GaugeView, NoteView, PipeView, PumpView, TagView, ValveView } from './diagram/parts'
+import { BankView, CardView, DosingView, GaugeView, NoteView, PipeView, PumpView, TagView, ValveView } from './diagram/parts'
 import { buildScene } from './diagram/scene'
-import type { BankSpec, CardEdit, CardField, CardSpec, Formatters, StreamKind } from './diagram/scene'
+import type { BankSpec, CardEdit, CardField, CardSpec, DosingInput, Formatters, StreamKind } from './diagram/scene'
 import { NumberInput, Select } from './ui'
 
 const LEGEND: Record<StreamKind, string> = {
@@ -95,7 +95,7 @@ function Editor({ at, width, label, sticky = false, onClose, children }: { at: B
  * elements; the water moves at a speed that follows each pipe's flow; the cards and gauges show the calculated values
  * (dimmed once the inputs have changed since the last calculation).
  */
-export function ConfigDiagram({ design, result, stale = false, feedTds = null, units, edit }: {
+export function ConfigDiagram({ design, result, stale = false, feedTds = null, dosing = null, units, edit }: {
   design: DesignInput
   /** Makes the values on the cards and the vessel counts editable right in the drawing. */
   edit?: DiagramEdit
@@ -103,6 +103,8 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, u
   /** The inputs changed after the last calculation, or there is none. */
   stale?: boolean
   feedTds?: number | null
+  /** The chemical dosed into the raw water feed (see dosingFor). */
+  dosing?: DosingInput | null
   units: UnitConstants
 }) {
   const uid = useId().replace(/:/g, '')
@@ -134,7 +136,7 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, u
     }
   }, [units, design.unitSet])
 
-  const scene = useMemo(() => buildScene({ design, result, stale: stale || !result, feedTds, fmt }), [design, result, stale, feedTds, fmt])
+  const scene = useMemo(() => buildScene({ design, result, stale: stale || !result, feedTds, dosing, fmt }), [design, result, stale, feedTds, dosing, fmt])
 
   const boxRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
@@ -244,6 +246,7 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, u
             <CardView key={c.id} card={c} canEdit={(f) => f !== 'feedTds' || !!edit?.onFeedTds}
               onEdit={edit ? openField : undefined} />
           ))}
+          {scene.dosing && <DosingView dosing={scene.dosing} />}
           {scene.pipes.map((p) => <TagView key={p.id} pipe={p} />)}
           {scene.notes.map((n) => <NoteView key={n.id} note={n} />)}
           {scene.pills.map((p) => (

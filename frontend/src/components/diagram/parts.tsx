@@ -2,7 +2,7 @@
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 import { G } from './scene'
-import type { BankSpec, CardField, CardSpec, GaugeSpec, NoteSpec, PipeSpec, PumpSpec, StreamKind, ValveSpec } from './scene'
+import type { BankSpec, CardField, CardSpec, DosingSpec, GaugeSpec, NoteSpec, PipeSpec, PumpSpec, StreamKind, ValveSpec } from './scene'
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>
 const kindVar = (k: StreamKind) => `var(--pfd-${k})`
@@ -83,6 +83,20 @@ export function PumpView({ pump }: { pump: PumpSpec }) {
       </g>
       <circle r={2.3} className="pfd-pump-hub" />
       <text y={r + 18} textAnchor="middle" className="pfd-label">{pump.label}</text>
+    </g>
+  )
+}
+
+export function DosingView({ dosing }: { dosing: DosingSpec }) {
+  const { x, y, w, h, lineX, lineY } = dosing
+  return (
+    <g className="pfd-dosing" data-dosing>
+      <title>{`${dosing.name}: ${dosing.value}, injected into the raw water feed`}</title>
+      <line x1={lineX} y1={y} x2={lineX} y2={lineY} className="pfd-dosing-line" />
+      <circle cx={lineX} cy={lineY} r={4} className="pfd-dosing-point" />
+      <rect x={x} y={y} width={w} height={h} rx={4.5} className="pfd-dosing-box" />
+      <text x={x + w / 2} y={y + 16} textAnchor="middle" className="pfd-dosing-name">{dosing.name}</text>
+      <text x={x + w / 2} y={y + 32} textAnchor="middle" className="pfd-dosing-value">{dosing.value}</text>
     </g>
   )
 }

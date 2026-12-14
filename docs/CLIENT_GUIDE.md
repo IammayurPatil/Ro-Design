@@ -36,6 +36,15 @@ Work through the tabs from left to right:
 
 There is no Calculate button: every result updates by itself as soon as you change an input.
 
+TRY IT FIRST WITH THE SAMPLE PROJECT
+Click "Sample project" (next to "New", above the pages) to open a complete example: a brackish well water
+(about 2,000 mg/L TDS, every ion filled in), pH adjustment with sulphuric acid, 75% recovery, 20 m3/h of permeate,
+one pass with two stages (4 + 2 vessels x 6 elements of LX-8040-BW-HR) and pump efficiency switched on.
+Every page is filled in, so you can look at each tab, change any value and watch the results follow, open the
+"Specs" of a product, and download the PDF report. At 75% recovery the sample also shows the scaling warnings
+(CaCO3/LSI, BaSO4, SrSO4), so you can see how warnings are reported.
+Opening the sample replaces the current project, so save your own work first. Click "New" to start your own design.
+
 1. Water Analysis: enter the ions of your feed water, the pH and the temperature.
 2. Scaling: choose the recovery and see the scaling indices and warnings.
 3. Design System: choose the number of passes and stages, the vessels, the elements per vessel and the product.

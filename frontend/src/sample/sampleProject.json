@@ -1,0 +1,82 @@
+{
+  "version": "1.0",
+  "project": {
+    "name": "Sample project - Brackish well water",
+    "date": "",
+    "designedBy": "LX INDIA",
+    "company": "LX INDIA"
+  },
+  "water": {
+    "inputUnit": "mg/L",
+    "specifyIndividualSolutes": true,
+    "tdsInput": null,
+    "temperatureC": 28,
+    "pH": 7.6,
+    "waterType": "Well Water SDI < 3",
+    "ions": {
+      "Na": 480,
+      "Ca": 120,
+      "Mg": 45,
+      "K": 12,
+      "Ba": 0.01,
+      "Sr": 0.5,
+      "NH4": 0.5,
+      "B": 0.6,
+      "Cl": 620,
+      "CO3": 0,
+      "HCO3": 320,
+      "F": 0.4,
+      "NO3": 18,
+      "SO4": 380,
+      "SiO2": 22
+    }
+  },
+  "scaling": {
+    "recoveryPct": 75,
+    "temperatureC": 28,
+    "option": "ph_adjust",
+    "phAdjust": {
+      "chemical": "H2SO4",
+      "targetPH": 6.5
+    },
+    "softening": {
+      "caLeakage": 0.1,
+      "mgLeakage": 0.1
+    }
+  },
+  "design": {
+    "unitSet": "m3h_bar",
+    "recoveryPct": 75,
+    "permeateFlow": 20,
+    "feedTempC": 28,
+    "foulingFactor": 0.85,
+    "passes": [
+      {
+        "stages": [
+          {
+            "vessels": 4,
+            "elementsPerVessel": 6,
+            "elementModel": "LX-8040-BW-HR",
+            "backPressure": 0
+          },
+          {
+            "vessels": 2,
+            "elementsPerVessel": 6,
+            "elementModel": "LX-8040-BW-HR",
+            "backPressure": 0
+          }
+        ],
+        "sameElementInPass": true,
+        "sameBackPressure": true
+      }
+    ],
+    "pumpEfficiencyEnabled": true,
+    "pumpEfficiencyPct": 80,
+    "intakeBothEnds": false,
+    "frontEndPct": 50,
+    "recycle": {
+      "enabled": false,
+      "flow": 0
+    }
+  }
+}

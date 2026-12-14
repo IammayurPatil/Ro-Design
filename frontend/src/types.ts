@@ -21,6 +21,8 @@ export interface ScalingInput {
   option: ScalingOption
   phAdjust: { chemical: 'H2SO4' | 'HCl' | 'NaOH'; targetPH: number }
   softening: { caLeakage: number; mgLeakage: number }
+  /** Typed by the user (the supplier's recommended dose). Shown in the diagram; not used in any calculation. */
+  antiscalant: { doseMgL: number | null }
 }
 
 export interface Stage {
