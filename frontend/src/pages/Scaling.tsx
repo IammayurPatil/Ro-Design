@@ -54,6 +54,13 @@ export default function Scaling() {
               </Field>
             </div>
           )}
+          {sc.option === 'antiscalant' && (
+            <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-3">
+              <Field label="Antiscalant dose (mg/L)" hint="From your supplier. Shown in the diagram only; the results do not change. 0 clears it.">
+                <NumberInput value={sc.antiscalant.doseMgL} min={0} onCommit={(v) => setScaling({ antiscalant: { doseMgL: v > 0 ? v : null } })} ariaLabel="Antiscalant dose" />
+              </Field>
+            </div>
+          )}
           {sc.option === 'softening' && (
             <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-2">
               <Field label="Ca leakage (mg/L)">

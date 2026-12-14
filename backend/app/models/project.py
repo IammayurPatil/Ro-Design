@@ -44,12 +44,17 @@ class Softening(_Base):
     mgLeakage: float = 0.1
 
 
+class Antiscalant(_Base):
+    doseMgL: Optional[float] = None  # typed by the user, shown in the diagram, not used in any calculation
+
+
 class Scaling(_Base):
     recoveryPct: float = 15
     temperatureC: float = 25
     option: Literal["none", "ph_adjust", "softening", "antiscalant"] = "none"
     phAdjust: PhAdjust = Field(default_factory=PhAdjust)
     softening: Softening = Field(default_factory=Softening)
+    antiscalant: Antiscalant = Field(default_factory=Antiscalant)
 
 
 class Stage(_Base):

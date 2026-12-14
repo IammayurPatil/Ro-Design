@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ConfigDiagram } from '../components/ConfigDiagram'
 import { pathD } from '../components/diagram/parts'
-import { G, PORT, buildScene, gaugeFraction } from '../components/diagram/scene'
+import { G, PORT, buildScene, dosingFor, gaugeFraction } from '../components/diagram/scene'
 import type { Formatters, Scene } from '../components/diagram/scene'
 import { defaultProject } from '../store/projectStore'
-import type { DesignInput, DesignResult, Stage } from '../types'
+import type { DesignInput, DesignResult, ScalingResult, Stage } from '../types'
 
 const fmt: Formatters = {
   flow: (v) => (v === null || v === undefined ? '—' : v.toFixed(2)),
@@ -337,6 +337,35 @@ describe('pipe path', () => {
 
   it('does not round a corner more than half of its shorter side', () => {
     expect(pathD([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 100 }], 20)).toContain('Q10 0 10 5')
+  })
+})
+
+describe('chemical dosing on the feed', () => {
+  const d = design([[stage(5, 7)]])
+  const sc = defaultProject().scaling
+  const scene = (scaling: typeof sc, result: ScalingResult | null = null) =>
+    buildScene({ design: d, result: null, stale: true, feedTds: 35000, dosing: dosingFor(scaling, result), fmt })
+
+  it('shows nothing without a dosing option', () => {
+    expect(scene(sc).dosing).toBeNull()
+    expect(scene({ ...sc, option: 'softening' }).dosing).toBeNull()
+  })
+
+  it('shows the antiscalant dose as typed, and says when there is none', () => {
+    expect(scene({ ...sc, option: 'antiscalant' }).dosing).toMatchObject({ name: 'ANTISCALANT', value: 'dose not set' })
+    expect(scene({ ...sc, option: 'antiscalant', antiscalant: { doseMgL: 3 } }).dosing!.value).toBe('3 mg/L')
+  })
+
+  it('shows the calculated dose of the chosen chemical only', () => {
+    const scaling = { ...sc, option: 'ph_adjust' as const, phAdjust: { chemical: 'HCl' as const, targetPH: 6.5 } }
+    const result = { acidDose: { chemical: 'HCl', meqPerL: 1, mgL: 36 } } as ScalingResult
+    expect(scene(scaling, result).dosing).toMatchObject({ name: 'HCl DOSING', value: '36 mg/L' })
+    expect(scene({ ...scaling, phAdjust: { chemical: 'NaOH', targetPH: 8 } }, result).dosing!.value).toBe('—')
+  })
+
+  it('draws the injection point', () => {
+    const { container } = render(<ConfigDiagram design={d} units={units} dosing={{ chemical: 'antiscalant', doseMgL: 3 }} />)
+    expect(container.querySelector('.pfd-dosing')!.textContent).toContain('3.00 mg/L')
   })
 })
 

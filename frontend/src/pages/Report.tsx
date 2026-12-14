@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import { ConfigDiagram } from '../components/ConfigDiagram'
+import { dosingFor } from '../components/diagram/scene'
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { Button } from '../components/ui'
@@ -244,6 +245,7 @@ export default function Report() {
           <Block title="System Configuration" tone="violet">
             <div ref={diagramRef} className="rounded-xl border border-border bg-panel p-3">
               <ConfigDiagram design={project.design} result={r.design} units={U}
+                dosing={dosingFor(project.scaling, r.scaling)}
                 feedTds={r.design?.system.feedTDS || r.water?.tds || null} />
             </div>
           </Block>

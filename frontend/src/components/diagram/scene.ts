@@ -4,7 +4,7 @@
 // drawable things out (pipes, vessel banks, pumps, gauges, cards). The React side only draws what it is given, so
 // the diagram follows the inputs for any number of passes, stages, vessels and elements, and every layout rule can
 // be unit-tested without a browser.
-import type { DesignInput, DesignResult, PassResult, StageResult } from '../../types'
+import type { DesignInput, DesignResult, PassResult, ScalingInput, ScalingResult, StageResult } from '../../types'
 
 export type StreamKind = 'feed' | 'interstage' | 'concentrate' | 'permeate' | 'recycle'
 export type CardTone = 'feed' | 'permeate' | 'concentrate'
@@ -22,6 +22,19 @@ export interface Formatters {
   flowValue?: (m3h: number) => number | null
 }
 
+/** A chemical injected into the raw water feed. */
+export interface DosingInput { chemical: ScalingInput['phAdjust']['chemical'] | 'antiscalant'; doseMgL: number | null }
+
+/** What the chosen scaling option doses: the calculated acid / NaOH dose, or the antiscalant dose the user typed. */
+export function dosingFor(scaling: ScalingInput, result: ScalingResult | null | undefined): DosingInput | null {
+  if (scaling.option === 'antiscalant') return { chemical: 'antiscalant', doseMgL: scaling.antiscalant.doseMgL }
+  if (scaling.option !== 'ph_adjust') return null
+  const chemical = scaling.phAdjust.chemical
+  const dose = result?.acidDose
+  // a result for the chemical chosen before is not shown under the new name
+  return { chemical, doseMgL: dose && dose.chemical === chemical ? dose.mgL : null }
+}
+
 export interface SceneInput {
   design: DesignInput
   result: DesignResult | null | undefined
@@ -29,6 +42,7 @@ export interface SceneInput {
   stale: boolean
   /** Raw feed TDS in mg/L (from the water analysis, or the calculation when it is current). */
   feedTds: number | null
+  dosing?: DosingInput | null
   fmt: Formatters
 }
 
@@ -121,6 +135,9 @@ export interface GaugeSpec {
 
 export interface NoteSpec { id: string; x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end'; kind?: StreamKind }
 
+/** The injection point on the raw water feed: a box below the pipe and the line from it up to the pipe. */
+export interface DosingSpec { x: number; y: number; w: number; h: number; lineX: number; lineY: number; name: string; value: string }
+
 export interface Scene {
   width: number
   height: number
@@ -135,6 +152,7 @@ export interface Scene {
   junctions: { x: number; y: number; kind: StreamKind }[]
   pills: { x: number; y: number; text: string }[]
   notes: NoteSpec[]
+  dosing: DosingSpec | null
   legend: StreamKind[]
   label: string
 }
@@ -594,13 +612,26 @@ export function buildScene(inp: SceneInput): Scene {
     }
   })
 
+  // ---------- chemical dosing into the raw water feed, ahead of the valve, pump and any recycle ----------
+  let dosing: DosingSpec | null = null
+  if (inp.dosing) {
+    const { chemical, doseMgL } = inp.dosing
+    const cy = lanes[0].cy
+    const isAntiscalant = chemical === 'antiscalant'
+    dosing = {
+      x: cardRight + 6, y: cy + 42, w: 108, h: 40, lineX: cardRight + 34, lineY: cy,
+      name: isAntiscalant ? 'ANTISCALANT' : `${chemical === 'H2SO4' ? 'H₂SO₄' : chemical} DOSING`,
+      value: doseMgL !== null ? `${fmt.tds(doseMgL)} mg/L` : isAntiscalant ? 'dose not set' : '—',
+    }
+  }
+
   const lastLane = lanes[nPass - 1]
   const stagesText = design.passes.map((ps, i) => `pass ${i + 1}: ${ps.stages.map((s) => `${s.vessels} × ${s.elementsPerVessel}`).join(' + ')}`).join('; ')
   return {
     width,
     height: lastLane.yHeader - PORT + cardHeight(3) + 8,
     idle: !c.ok,
-    pipes, banks, pumps, valves, gauges, cards, junctions, pills, notes,
+    pipes, banks, pumps, valves, gauges, cards, junctions, pills, notes, dosing,
     legend: (['feed', 'interstage', 'concentrate', 'permeate', 'recycle'] as StreamKind[]).filter((k) => kinds.has(k)),
     label: `System configuration, ${nPass} pass${nPass === 1 ? '' : 'es'} (vessels × elements): ${stagesText}`,
   }
