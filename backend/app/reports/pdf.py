@@ -23,8 +23,8 @@ from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, 
                                 Spacer, Table, TableStyle)
 
 from app.calc.units import pressure_from_bar
-from app.reports.common import (REPORT_NOTE, REPORT_NOTES, calculate_all, cell_text, design_units, element_detail_table,
-                                report_model, water_table)
+from app.reports.common import (PDF_DISCLAIMER, REPORT_NOTE, calculate_all, cell_text, design_units,
+                                element_detail_table, report_model, water_table)
 
 # the colours of the program: navy, blue, green on pale blue
 NAVY, OCEAN, TEAL = colors.HexColor("#0e3e8c"), colors.HexColor("#1556b4"), colors.HexColor("#1b9a66")
@@ -429,9 +429,7 @@ def _appendix(project, res):
         head, rows = element_detail_table(project, res)
         s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
         s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
-    s.append(Paragraph("Notes", H3))
-    for line in REPORT_NOTES + [m["text"] for m in res["messages"] if m["level"] == "info"]:
-        s.append(Paragraph(escape(line), SMALL))
+    s.append(KeepTogether([Paragraph("Disclaimer", H3), Paragraph(escape(PDF_DISCLAIMER), SMALL)]))
     return s
 
 
