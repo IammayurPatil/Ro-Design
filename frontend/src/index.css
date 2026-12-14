@@ -13,6 +13,8 @@
   --surface: #f3f8fc;
   --panel: #ffffff;
   --border: #dae5f1;
+  /* outline of cards, panels and buttons; dark theme draws them without one */
+  --frame: var(--border);
   --ink: #0c2d63;
   --muted: #5c718f;
   --accent: #1556b4;
@@ -53,6 +55,7 @@
     --surface: #0a1428;
     --panel: #101f3b;
     --border: #24395e;
+  --frame: transparent;
     --ink: #e8f0fb;
     --muted: #a6b8d4;
     --accent: #5b93e8;
@@ -88,6 +91,7 @@
   --surface: #0a1428;
   --panel: #101f3b;
   --border: #24395e;
+  --frame: transparent;
   --ink: #e8f0fb;
   --muted: #a6b8d4;
   --accent: #5b93e8;

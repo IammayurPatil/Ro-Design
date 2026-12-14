@@ -24,7 +24,7 @@ export function elementSpecRows(spec: ElementSpec | undefined): { label: string;
 export function SpecToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-haspopup="dialog" aria-expanded={open} aria-label="Show specification" title="Show specification"
-      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-panel px-2.5 text-xs font-semibold text-ink transition hover:border-accent/50 hover:bg-surface">
+      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-frame bg-panel px-2.5 text-xs font-semibold text-ink transition hover:border-accent/50 hover:bg-surface">
       <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 text-accent" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
       </svg>
@@ -62,7 +62,7 @@ export function ElementSpecDialog({ model, spec, onClose }: { model: string; spe
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div aria-hidden className="dialog-backdrop pointer-events-none absolute inset-0" />
       <div role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="dialog-enter relative w-full max-w-xl rounded-xl border border-border bg-panel p-4 shadow-card">
+        className="dialog-enter relative w-full max-w-xl rounded-xl border border-frame bg-panel p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold">{model} <span className="font-normal text-muted">· Specification</span></h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close specification"

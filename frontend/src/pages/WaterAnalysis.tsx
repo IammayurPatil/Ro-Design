@@ -127,7 +127,7 @@ export default function WaterAnalysis() {
               inputUnit={water.inputUnit} locked={locked} onChange={setIon} changed={changed} />
           </div>
           {adjustment && (
-            <div className="mt-4 rounded-md border border-border bg-surface p-3 text-sm" role="status" aria-label="Auto balance details">
+            <div className="mt-4 rounded-md border border-frame bg-surface p-3 text-sm" role="status" aria-label="Auto balance details">
               <p className="font-semibold">Auto Balance changed {changedCount} ion: {adjustment.ion}</p>
               <p className="mt-1 text-muted">
                 {adjustment.group === 'anion' ? 'Anions' : 'Cations'} were short by {fmt(adjustment.addedMeq, 1)} meq/L

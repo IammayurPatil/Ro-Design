@@ -76,7 +76,7 @@ function Tiles({ items, cols = 'sm:grid-cols-2 lg:grid-cols-4' }: { items: { lab
   return (
     <dl className={clsx('grid grid-cols-1 gap-2.5', cols)}>
       {items.map((it, i) => (
-        <div key={`${it.label}-${i}`} className="rounded-xl border border-border bg-surface px-3 py-2">
+        <div key={`${it.label}-${i}`} className="rounded-xl border border-frame bg-surface px-3 py-2">
           <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{it.label}</dt>
           <dd className="mt-0.5 flex items-baseline gap-1.5 break-words text-base font-semibold tabular">
             <span>{it.value || '—'}</span>
@@ -125,7 +125,7 @@ function WarningList({ heading, items, prefix = '' }: { heading: string; items: 
           ))}
         </ul>
       ) : (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted">
+        <div className="flex items-center gap-2 rounded-lg border border-frame bg-surface px-3 py-2 text-sm text-muted">
           <span aria-hidden className="text-[var(--tone-green)]">✓</span>None
         </div>
       )}
@@ -194,7 +194,7 @@ export default function Report() {
       </div>
       {(dlError || calcError || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || calcError || modelError)! }]} />}
 
-      <article className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-border bg-panel shadow-card">
+      <article className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-frame bg-panel shadow-card">
         <header className="app-header relative overflow-hidden px-5 py-6 text-white sm:px-8">
           <div aria-hidden className="pointer-events-none absolute inset-0">
             <span className="wave wave-1" />
@@ -243,7 +243,7 @@ export default function Report() {
           )}
 
           <Block title="System Configuration" tone="violet">
-            <div ref={diagramRef} className="rounded-xl border border-border bg-panel p-3">
+            <div ref={diagramRef} className="rounded-xl border border-frame bg-panel p-3">
               <ConfigDiagram design={project.design} result={r.design} units={U}
                 dosing={dosingFor(project.scaling, r.scaling)}
                 feedTds={r.design?.system.feedTDS || r.water?.tds || null} />
@@ -294,11 +294,11 @@ export default function Report() {
               </div>
             </Block>
 
-            {model?.notes?.length ? (
-              <Block title="Notes" tone="amber">
-                <ul className="list-disc space-y-1.5 rounded-xl border border-border bg-surface py-3 pl-8 pr-4 text-sm text-muted">
-                  {model.notes.map((t) => <li key={t}>{t}</li>)}
-                </ul>
+            {model?.disclaimer ? (
+              <Block title="Disclaimer" tone="amber">
+                <p className="rounded-xl border border-border bg-surface px-4 py-3 text-xs leading-relaxed text-muted" data-testid="report-disclaimer">
+                  {model.disclaimer}
+                </p>
               </Block>
             ) : null}
           </section>

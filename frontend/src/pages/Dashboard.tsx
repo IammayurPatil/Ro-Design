@@ -24,7 +24,7 @@ const STATUS_STYLE: Record<IndexStatus['status'], { color: string; icon: string;
 
 function Kpi({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="rounded-2xl border border-border/70 bg-panel p-3.5 shadow-card">
+    <div className="rounded-2xl border border-frame bg-panel p-3.5 shadow-card">
       <div className="text-xs font-medium text-muted">{label}</div>
       <div className={`mt-1 font-bold tabular ${value.length > 12 ? 'text-base' : 'text-2xl'}`}>
         {value}{unit && <span className="ml-1 text-xs font-normal text-muted">{unit}</span>}
@@ -68,7 +68,7 @@ export default function Dashboard() {
             {Object.entries(r.scaling.status).map(([name, st]) => {
               const sty = STATUS_STYLE[st.status]
               return (
-                <li key={name} className="flex items-center gap-2 rounded-lg border border-border bg-panel p-2 shadow-sm">
+                <li key={name} className="flex items-center gap-2 rounded-lg border border-frame bg-panel p-2 shadow-sm">
                   <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: sty.color }}>{sty.icon}</span>
                   <div className="min-w-0 text-sm">
                     <div className="font-medium">{name}{st.index ? ` (${st.index})` : ''}</div>

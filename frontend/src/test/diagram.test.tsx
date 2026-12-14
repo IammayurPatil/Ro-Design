@@ -280,6 +280,31 @@ describe('diagram options', () => {
     expect(s.height).toBeGreaterThan(none.height)
   })
 
+  it('keeps every back-pressure label clear of the next stage and of the concentrate card', () => {
+    // the client's case: small later stages, a long product name and back pressure on every stage
+    const xhr = (st: Stage): Stage => ({ ...st, elementModel: 'LX-8040-SW-XHR Plus' })
+    for (const unit of ['bar', 'psi']) {
+      const d = design([[stage(7, 7, 0.2), stage(1, 7, 0.2), stage(1, 1, 0.2)].map(xhr), [stage(1, 1)].map(xhr)])
+      const s = buildScene({ design: d, result: resultFor(d), stale: false, feedTds: 35000,
+        fmt: { ...fmt, pressureUnit: unit, pressure: (v) => (v === null || v === undefined ? '—' : (v * 14.5).toFixed(2)) } })
+      const banks = s.banks.filter((b) => b.pass === 1)
+      const notes = s.notes.filter((n) => n.text.startsWith('back P'))
+      expect(notes).toHaveLength(3)
+      // generous text widths: 12px bold note, 11.5px spaced stage label, 12.5px product name
+      const noteEnd = (n: (typeof notes)[number]) => n.x + n.text.length * 12 * 0.62
+      notes.forEach((n, i) => {
+        const next = banks[i + 1]
+        if (next) {
+          const labelHalf = Math.max(next.footer.length * 11.5 * 0.7, next.model.length * 12.5 * 0.6) / 2
+          const labelLeft = Math.min(next.x, next.x + next.w / 2 - 4 - labelHalf)
+          expect(noteEnd(n), `${unit}: label of stage ${i + 1}`).toBeLessThan(labelLeft)
+        } else {
+          expect(noteEnd(n), `${unit}: label of the last stage`).toBeLessThan(s.cards.find((c) => c.id === 'conc1')!.x)
+        }
+      })
+    }
+  })
+
   it('lists only the streams that are drawn in the legend', () => {
     expect(build(design([[stage(2, 4)]])).legend).toEqual(['feed', 'concentrate', 'permeate'])
     expect(build(design([[stage(2, 4), stage(1, 4)]])).legend).toEqual(['feed', 'interstage', 'concentrate', 'permeate'])

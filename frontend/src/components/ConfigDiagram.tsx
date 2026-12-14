@@ -79,7 +79,7 @@ function Editor({ at, width, label, sticky = false, onClose, children }: { at: B
   }, [onClose])
   return (
     <div ref={ref} role="dialog" aria-label={label}
-      className="absolute z-20 space-y-2 rounded-xl border border-border bg-panel p-2.5 text-ink shadow-card"
+      className="absolute z-20 space-y-2 rounded-xl border border-frame bg-panel p-2.5 text-ink shadow-card"
       style={{ left: at.left, top: at.bottom + 6, width }}
       onBlur={(e) => {
         const to = e.relatedTarget as Node | null
@@ -192,7 +192,7 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, d
           )}
         </ul>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Zoom" className="inline-flex items-center overflow-hidden rounded-md border border-border bg-panel text-xs text-ink">
+          <div role="group" aria-label="Zoom" className="inline-flex items-center overflow-hidden rounded-md border border-frame bg-panel text-xs text-ink">
             <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom !== 'fit' && zoom <= ZOOM_MIN + 1e-9}
               onClick={() => stepZoom(-1, scene.width)} className="px-2.5 py-1 text-sm hover:bg-surface disabled:opacity-40">−</button>
             <button type="button" aria-label="Reset zoom to 100%" title="Reset to 100%" onClick={() => setZoom(1)}
@@ -208,7 +208,7 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, d
             type="button"
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
-            className="rounded-md border border-border bg-panel px-2.5 py-1 text-xs text-ink hover:bg-surface"
+            className="rounded-md border border-frame bg-panel px-2.5 py-1 text-xs text-ink hover:bg-surface"
           >
             {paused ? '▶ Play flow' : '❚❚ Pause flow'}
           </button>

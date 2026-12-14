@@ -144,20 +144,22 @@ describe('report page', () => {
   })
 
   it('draws the blocks of the report model in Vontron order', async () => {
-    vi.spyOn(api, 'reportData').mockResolvedValue(model)
+    vi.spyOn(api, 'reportData').mockResolvedValue({ ...model, disclaimer: 'Information provided is offered in good faith.' })
     useProjectStore.getState().setConstants({ units: units as never, ions: ionConstants, elements: [], waterTypes: [] })
     render(<Report />)
     await screen.findByText('System Summary -- Pass 1') // the report loads from the (mocked) server
     const headings = screen.getAllByRole('heading', { level: 3 })
     const names = headings.map((h) => h.textContent)
     const order = ['Project Information', 'System Summary -- Pass 1', 'Summary of All Stages -- Pass 1', 'Ionic Summary -- Pass 1(ppm)',
-      'Array Details -- Pass 1', '1 Pass RO System Warnings', 'Scaling Calculations']
+      'Array Details -- Pass 1', '1 Pass RO System Warnings', 'Scaling Calculations', 'Disclaimer']
     const at = order.map((o) => names.findIndex((n) => n?.startsWith(o)))
     expect(at.every((i) => i >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(screen.getByText('813.0')).toBeInTheDocument()
     expect(screen.getByText(/CaCO3 Saturation limits/)).toBeInTheDocument()
     expect(screen.getByText('16-11-2026')).toBeInTheDocument()
+    expect(screen.getByTestId('report-disclaimer')).toHaveTextContent('Information provided is offered in good faith.')
+    expect(names[names.length - 1]).toBe('Disclaimer') // the last section, as in the PDF
   })
 })
 

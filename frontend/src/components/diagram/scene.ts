@@ -310,6 +310,8 @@ interface Lane {
   vesselW: number[]
   tallest: number
   booster: boolean[]
+  /** Run of pipe before each stage (0 for the first): wider after a stage whose back-pressure label sits in it. */
+  gaps: number[]
   /** Right edge of the last bank. */
   endX: number
   top: number
@@ -332,6 +334,18 @@ export function buildScene(inp: SceneInput): Scene {
   const bothEnds = design.intakeBothEnds
   const splitX = firstBankX - 20
 
+  // ---------- labels that sit beside a bank: their width decides how far apart the banks are ----------
+  /** Rough width of bold diagram text: em is the average glyph width plus the letter spacing, in em. */
+  const textW = (text: string, px: number, em: number) => text.length * px * em
+  const backNote = (bar: number) => `back P ${fmt.pressure(bar)} ${fmt.pressureUnit}`
+  /** Distance from the right edge of a bank to the far end of its back-pressure label (the label starts right of the drop). */
+  const backNoteRun = (bar: number) => -G.manifoldW / 2 + 14 + textW(backNote(bar), 12, 0.66) + 10
+  /** How far the stage and product labels under a bank reach past its left edge (they are centred under the bank). */
+  const labelOverhang = (pi: number, si: number, bankW: number) => {
+    const wide = Math.max(textW(`PASS ${pi + 1} STAGE ${si + 1}`, 11.5, 0.72), textW(c.passes[pi].stages[si].model, 12.5, 0.62))
+    return Math.max(0, wide / 2 - (bankW / 2 - 4))
+  }
+
   // ---------- each lane: sizes first, then vertical position ----------
   let laneTop = 6
   const lanes: Lane[] = design.passes.map((pass, pi) => {
@@ -341,10 +355,16 @@ export function buildScene(inp: SceneInput): Scene {
     const vesselW = drawnEl.map((n) => 2 * G.capW + n * G.elementW)
     const bankW = vesselW.map((w) => w + 2 * G.manifoldW)
     const booster = pass.stages.map((_, si) => si > 0 && c.passes[pi].stages[si].boosterPressure > 0.0005)
+    // a back-pressure label sits right of its stage's drop, level with the labels under the next bank: keep them apart
+    const gaps = pass.stages.map((_, si) => {
+      if (si === 0) return 0
+      const usualGap = booster[si] ? G.boosterGap : G.bankGap
+      const bar = c.passes[pi].stages[si - 1].backPressure
+      return bar > 0 ? Math.max(usualGap, backNoteRun(bar) + labelOverhang(pi, si, bankW[si])) : usualGap
+    })
     let x = firstBankX
     pass.stages.forEach((_, si) => {
-      if (si > 0) x += booster[si] ? G.boosterGap : G.bankGap
-      x += bankW[si]
+      x += gaps[si] + bankW[si]
     })
     const tallest = Math.max(...bankH)
     const aboveCy = Math.max(tallest / 2 + 12, 52)
@@ -356,12 +376,16 @@ export function buildScene(inp: SceneInput): Scene {
     // a stage with permeate back pressure draws a valve and a label on its drop, which needs a longer drop
     const backRoom = c.passes[pi].stages.some((s) => s.backPressure > 0) ? 22 : 0
     const yHeader = cy + Math.max(tallest / 2 + 46 + backRoom, cardHeight(2) + 10)
-    const lane: Lane = { rows, bankH, bankW, vesselW, tallest, booster, endX: x, top: laneTop, cy, yHeader }
+    const lane: Lane = { rows, bankH, bankW, vesselW, tallest, booster, gaps, endX: x, top: laneTop, cy, yHeader }
     laneTop = yHeader + 32 // room for the pipe that carries this permeate to the next pass
     return lane
   })
   // x of the right-hand cards; a recycle loop needs a longer run for its tee and tags
-  const XR = Math.max(...lanes.map((l) => l.endX)) + (c.passes[0].recycle > 0 ? 176 : 122)
+  // (the back-pressure label of a last stage runs towards these cards too)
+  const XR = Math.max(...lanes.map((l, pi) => {
+    const lastBar = c.passes[pi].stages[c.passes[pi].stages.length - 1].backPressure
+    return l.endX + Math.max(c.passes[0].recycle > 0 ? 176 : 122, lastBar > 0 ? backNoteRun(lastBar) + 6 : 0)
+  }))
   const width = XR + G.cardW + M
 
   // ---------- outputs ----------
@@ -496,7 +520,7 @@ export function buildScene(inp: SceneInput): Scene {
     pass.stages.forEach((_, si) => {
       const st = info.stages[si]
       if (si > 0) {
-        const gap = lane.booster[si] ? G.boosterGap : G.bankGap
+        const gap = lane.gaps[si]
         const to = bx + gap
         const prev = info.stages[si - 1]
         addPipe(`inter${p}-${si}`, 'interstage', [{ x: bx, y: cy }, { x: to, y: cy }], prev.concentrateFlow,
@@ -593,7 +617,7 @@ export function buildScene(inp: SceneInput): Scene {
       if (info.stages[si].backPressure > 0) {
         const vy = bankBottom(si) + 13
         valves.push({ id: `bpv${p}-${si + 1}`, x: dx, y: vy, rotate: 90 })
-        notes.push({ id: `bpv${p}-${si + 1}-note`, x: dx + 14, y: vy + 3, text: `back P ${fmt.pressure(info.stages[si].backPressure)} ${fmt.pressureUnit}`, anchor: 'start' })
+        notes.push({ id: `bpv${p}-${si + 1}-note`, x: dx + 14, y: vy + 3, text: backNote(info.stages[si].backPressure), anchor: 'start' })
       }
     })
     prevPermeate = { tag: permTag, flow: info.permeateFlow, ...headerWater(last) }
