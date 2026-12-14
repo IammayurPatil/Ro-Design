@@ -69,3 +69,19 @@ def test_project_details_never_carry_the_reference_name():
     from app.models.project import Project
     p = Project.model_validate({"project": {"name": "VONTRON test", "designedBy": "Vontron check", "company": "x vontron y"}})
     assert (p.project.name, p.project.designedBy, p.project.company) == ("LX test", "LX check", "x LX y")
+
+
+def test_the_built_in_sample_project_calculates_cleanly():
+    """The Sample project button opens frontend/src/sample/sampleProject.json: it must balance and calculate."""
+    import json
+    from pathlib import Path
+    sample = json.loads((Path(__file__).parents[2] / "frontend/src/sample/sampleProject.json").read_text("utf-8"))
+    r = client.post("/api/calculate-all", json=sample).json()
+    assert not r["water"]["imbalance"] and r["design"]["engineOk"]
+    assert not [m for m in r["messages"] if m["level"] == "error"]
+    s = r["design"]["system"]
+    assert s["recoveryPct"] == 75 and round(s["permeateFlow"], 3) == 20
+    assert s["permeateTDS"] < 0.05 * s["feedTDS"]
+    assert r["scaling"]["acidDose"]["mgL"] > 0
+    for path in ("/api/report/pdf", "/api/report/xlsx"):
+        assert client.post(path, json=sample).status_code == 200

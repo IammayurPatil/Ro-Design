@@ -213,7 +213,7 @@ def parse_report(pdf: Path) -> dict:
                 p["elements"].append(rec)
         passes.append(p)
 
-    warn_sol = re.findall(r"(\w+) Saturation limits\s+exceeded", flat)
+    warn_sol = re.findall(r"(\w+)(?:/LSI)? Saturation limits\s+exceeded", flat)  # ours labels CaCO3 "CaCO3/LSI"
     design_warn = []
     for di in find_all(lines, r"Design Warnings"):
         j = di + 1

@@ -5,6 +5,8 @@ import { MessagesPanel } from '../components/MessagesPanel'
 import Report, { reportCellText } from '../pages/Report'
 import { normalizeProject, useProjectStore } from '../store/projectStore'
 import type { IonConstants, IonKey, ReportModel } from '../types'
+import { ION_KEYS } from '../types'
+import { sampleProject } from '../sample/sample'
 import { ElementSpecDialog, elementSpecRows } from '../components/ElementSpecs'
 import { offeredElementOptions } from '../utils/elements'
 import { fileName, fmt } from '../utils/format'
@@ -208,5 +210,26 @@ describe('reference name', () => {
   it('is replaced while typing the project details', () => {
     useProjectStore.getState().setProjectInfo({ designedBy: 'Vontron check' })
     expect(useProjectStore.getState().project.project.designedBy).toBe('LX check')
+  })
+})
+
+describe('sample project', () => {
+  it('fills every input so the whole program can be tried', () => {
+    const p = sampleProject()
+    expect(p.project.name).toMatch(/^Sample project/)
+    expect(p.project.date).toBe(new Date().toISOString().slice(0, 10))
+    // every ion is given except CO3, which is never typed (calculated from pH and HCO3)
+    for (const k of ION_KEYS) expect(p.water.ions[k] > 0, k).toBe(k !== 'CO3')
+    expect(p.scaling.option).toBe('ph_adjust')
+    expect(p.scaling.recoveryPct).toBe(p.design.recoveryPct)
+    expect([p.water.temperatureC, p.scaling.temperatureC, p.design.feedTempC]).toEqual([28, 28, 28])
+    expect(p.design.passes[0].stages.map((s) => s.vessels)).toEqual([4, 2])
+    expect(p.design.passes[0].stages.every((s) => s.elementModel.startsWith('LX-'))).toBe(true)
+    expect(p.design.pumpEfficiencyEnabled).toBe(true)
+  })
+
+  it('loads into the project store', () => {
+    useProjectStore.getState().loadProject(sampleProject())
+    expect(useProjectStore.getState().project.water.ions.Na).toBe(480)
   })
 })

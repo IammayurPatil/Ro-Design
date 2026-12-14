@@ -45,11 +45,11 @@ REPORT_NOTES = [
 
 # Printed under the Array Details table of the last pass. Wording supplied by the client; keep it as given.
 REPORT_NOTE = [
-    "Permeate Flux reported by LX ( NAME OF SOFTWAR)  is calculated based on ACTIVE membrane area.",
+    "Permeate Flux reported by LX Design Software is calculated based on ACTIVE membrane area.",
     "DISCLAIMER: NO WARRANTY, EXPRESSED OR IMPLIED,AND NO WARRANTY OF MERCHANTABILITY OR FITNESS, IS GIVEN. "
     "Neither LX INDIA nor LX INDIA Company assume liability for results obtained or damages incurred from the "
     "application of this information. LX INDIA Chemical Company assume no liability, if, as a result of customer's "
-    "use of the LX DESIGN SOFTWAR membrane design software, the customer should be sued for alleged infringement "
+    "use of the LX Design Software membrane design software, the customer should be sued for alleged infringement "
     "of any patent not owned or controlled by the LX INDIA  nor LX INDIA.",
 ]
 
