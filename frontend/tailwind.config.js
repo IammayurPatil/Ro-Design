@@ -4,16 +4,13 @@ export default {
   theme: {
     extend: {
       boxShadow: { card: 'var(--shadow-card)' },
-      colors: {
-        surface: 'var(--surface)',
-        panel: 'var(--panel)',
-        border: 'var(--border)',
-        ink: 'var(--ink)',
-        muted: 'var(--muted)',
-        accent: 'var(--accent)',
-        'accent-ink': 'var(--accent-ink)',
-        danger: 'var(--danger)',
-      },
+      // colour-mix lets the opacity modifiers (border-accent/50, bg-danger/10 ...) work on the theme's CSS variables
+      colors: Object.fromEntries(
+        ['surface', 'panel', 'border', 'frame', 'ink', 'muted', 'accent', 'accent-ink', 'danger'].map((name) => [
+          name,
+          `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 100%), transparent)`,
+        ]),
+      ),
     },
   },
   plugins: [],

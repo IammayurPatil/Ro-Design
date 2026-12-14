@@ -58,7 +58,7 @@ function UprightLabel({ x, y, value }: { x?: number; y?: number; value?: number 
 
 function Frame({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
-    <figure className="rounded-2xl border border-border bg-panel p-3 shadow-card">
+    <figure className="rounded-2xl border border-frame bg-panel p-3 shadow-card">
       <figcaption className="mb-2 text-sm font-semibold">{title}</figcaption>
       <div className="h-64 w-full">{children}</div>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}
@@ -205,7 +205,7 @@ export function ElementProfileCharts({ design, units, unitSet }: { design: Desig
   // every element is named on the x axis (upright when crowded); only very large systems skip names
   const allNames = data.length <= MAX_NAMED
   return (
-    <figure className="rounded-2xl border border-border bg-panel p-3 shadow-card">
+    <figure className="rounded-2xl border border-frame bg-panel p-3 shadow-card">
       <figcaption className="mb-2 text-sm font-semibold">{title}</figcaption>
       <div className="grid gap-2 sm:grid-cols-2">
         {([

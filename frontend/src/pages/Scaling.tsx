@@ -41,7 +41,7 @@ export default function Scaling() {
             <Radio name="scalingOption" value={sc.option} options={OPTIONS} onChange={(option) => setScaling({ option })} />
           </div>
           {sc.option === 'ph_adjust' && (
-            <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 rounded-xl border border-frame bg-panel p-3 sm:grid-cols-3">
               <Field label="Dosing chemical">
                 <Select value={sc.phAdjust.chemical} onChange={(chemical) => setScaling({ phAdjust: { ...sc.phAdjust, chemical } })}
                   options={[{ value: 'H2SO4', label: 'H₂SO₄ (sulfuric acid)' }, { value: 'HCl', label: 'HCl (hydrochloric acid)' }, { value: 'NaOH', label: 'NaOH (sodium hydroxide)' }]} />
@@ -55,14 +55,14 @@ export default function Scaling() {
             </div>
           )}
           {sc.option === 'antiscalant' && (
-            <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 rounded-xl border border-frame bg-panel p-3 sm:grid-cols-3">
               <Field label="Antiscalant dose (mg/L)" hint="From your supplier. Shown in the diagram only; the results do not change. 0 clears it.">
                 <NumberInput value={sc.antiscalant.doseMgL} min={0} onCommit={(v) => setScaling({ antiscalant: { doseMgL: v > 0 ? v : null } })} ariaLabel="Antiscalant dose" />
               </Field>
             </div>
           )}
           {sc.option === 'softening' && (
-            <div className="mt-4 grid gap-3 rounded-xl border border-border bg-panel p-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 rounded-xl border border-frame bg-panel p-3 sm:grid-cols-2">
               <Field label="Ca leakage (mg/L)">
                 <NumberInput value={sc.softening.caLeakage} min={0} onCommit={(caLeakage) => setScaling({ softening: { ...sc.softening, caLeakage } })} ariaLabel="Ca leakage" />
               </Field>

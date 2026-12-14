@@ -9,6 +9,7 @@ import DesignSystem from './pages/DesignSystem'
 import Report, { downloadProject } from './pages/Report'
 import { PROJECT_EXT, decodeProject } from './utils/projectFile'
 import { sampleProject } from './sample/sample'
+import { useTheme } from './utils/theme'
 import Scaling from './pages/Scaling'
 import WaterAnalysis from './pages/WaterAnalysis'
 import { useProjectStore } from './store/projectStore'
@@ -40,6 +41,7 @@ export default function App() {
   const location = useLocation()
   useLiveCalculation()
   const projectName = useProjectStore((s) => s.project.project.name)
+  const [theme, toggleTheme] = useTheme()
 
   const boot = () => {
     setStartupError(null)
@@ -89,6 +91,14 @@ export default function App() {
             <div className="text-xl font-semibold tracking-wide">RO Design</div>
             <div className="text-xs text-white/70">Reverse osmosis system design</div>
           </div>
+          <Button variant="glass" className="ml-auto px-3" onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+            {theme === 'dark'
+              ? <Icon d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 100 8 4 4 0 000-8z" />
+              : <Icon d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />}
+            <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </Button>
         </div>
 
         <nav className="relative mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 pb-[26px] pt-4">
@@ -108,7 +118,7 @@ export default function App() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex min-w-0 items-center gap-2 text-sm text-muted">
             <span>Project</span>
-            <span className="truncate rounded-full border border-border bg-panel px-3 py-0.5 font-medium text-ink shadow-sm">{projectName || 'Untitled'}</span>
+            <span className="truncate rounded-full border border-frame bg-panel px-3 py-0.5 font-medium text-ink shadow-sm">{projectName || 'Untitled'}</span>
             {notice && (
               <span role="status" className={clsx('ml-2', notice.tone === 'error' ? 'text-danger' : 'text-muted')}>{notice.text}</span>
             )}

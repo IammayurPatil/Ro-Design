@@ -36,7 +36,7 @@ PDF_DISCLAIMER = (
     "trademark of The Dow Chemical Company used under license by DuPont"
 )
 
-# Closing notes of the Report page and the Excel file.
+# Closing notes of the Excel file (the Report page and the PDF end with PDF_DISCLAIMER instead).
 REPORT_NOTES = [
     "All values are calculated from the feed water analysis and the system design inputs shown in this report.",
     "Projected performance is based on the LX element performance data. Actual results may vary with feed water quality, "
@@ -264,5 +264,5 @@ def report_model(project: dict, res: dict | None = None) -> dict:
                      "design": design_warnings},
         "scaling": scaling,
         "note": REPORT_NOTE,
-        "notes": REPORT_NOTES,
+        "disclaimer": PDF_DISCLAIMER,  # last section of the Report page and the PDF
     }

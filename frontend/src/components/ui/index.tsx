@@ -11,7 +11,7 @@ export function Button({ variant = 'primary', className, ...props }: ButtonHTMLA
         'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-accent text-accent-ink shadow-sm hover:brightness-110',
         variant === 'success' && 'bg-[var(--success)] text-[var(--success-ink)] shadow-sm hover:brightness-110',
-        variant === 'secondary' && 'border border-border bg-panel text-ink hover:border-accent/50 hover:bg-surface',
+        variant === 'secondary' && 'border border-frame bg-panel text-ink hover:border-accent/50 hover:bg-surface',
         // for use on the dark header
         variant === 'glass' && 'border border-white/25 bg-white/10 text-white hover:bg-white/20',
         variant === 'ghost' && 'text-ink hover:bg-surface',
@@ -30,7 +30,7 @@ export function Card({ title, children, className, actions, tone, tinted }: { ti
     ? { background: `linear-gradient(180deg, color-mix(in srgb, var(--tone-${tone}) 5%, var(--panel)), var(--panel) 72px)` }
     : undefined
   return (
-    <section style={tint} className={clsx('rounded-2xl border border-border/70 bg-panel p-5 shadow-card', className)}>
+    <section style={tint} className={clsx('rounded-2xl border border-frame bg-panel p-5 shadow-card', className)}>
       {(title || actions) && (
         <div className="mb-4 flex items-center justify-between gap-2">
           {title && (

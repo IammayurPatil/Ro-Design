@@ -197,14 +197,14 @@ def test_client_note_sits_under_the_last_array_details_table():
 
 
 def test_reports_carry_the_closing_notes_and_never_name_the_reference_software():
-    """Page model and Excel end with the neutral notes, the PDF with the disclaimer; no report output names the
-    reference software."""
+    """The Report page and the PDF end with the disclaimer (no notes); the Excel file keeps the neutral notes; no
+    report output names the reference software."""
     import fitz
     import openpyxl
     from app.reports.common import PDF_DISCLAIMER, REPORT_NOTES
     project = project_from_case()
     model = report_model(project)
-    assert model["notes"] == REPORT_NOTES
+    assert "notes" not in model and model["disclaimer"] == PDF_DISCLAIMER  # the page ends with the disclaimer only
     pdf_text = " ".join(p.get_text() for p in fitz.open(stream=pdf_report.build(project), filetype="pdf"))
     words = " ".join(pdf_text.split())
     assert "Disclaimer Information provided is offered in good faith" in words
