@@ -18,8 +18,8 @@ CASE = CASE_DIR / "design_01_default_1element.json"  # LP22-8040, one element, t
 # the row labels of Vontron's report, in its order (Design_scale_report.pdf)
 SUMMARY_LABELS_PASS_1 = ["Feed Flow to Stage 1", "Permeate Flow", "Raw Water Flow to System", "Recovery", "Feed Pressure",
                          "Feed Temp", "Feed TDS", "Number of Elements", "Total Active Area", "Average System Flux",
-                         "Fouling Factor", "Water Type", "Power", "Specific Energy", "Chem.Dose", "Ion Exchange Softening"]
-ION_ROWS = ["Na", "Ca", "Mg", "K", "Ba", "Sr", "NH4", "Cl", "CO3", "HCO3", "F", "NO3", "SO4", "SiO2", "CO2", "Boron", "TDS"]
+                         "Fouling Factor", "Water Type", "Power", "Specific Energy", "Chem.Dose", "Ion Exchange Softening", "Feed pH"]
+ION_ROWS = ["Na", "Ca", "Mg", "K", "Ba", "Sr", "NH4", "Cl", "CO3", "HCO3", "F", "NO3", "SO4", "SiO2", "CO2", "Boron", "TDS", "pH"]
 SCALING_ROWS = ["pH", "TDS", "HCO3", "CO3", "CO2", "LSI", "Stiff&Davis Index", "CaSO4 Saturation %",
                 "BaSO4 Saturation %", "SrSO4 Saturation %", "CaF2 Saturation %", "SiO2 Saturation %"]
 
@@ -46,7 +46,7 @@ def test_one_pass_model_has_vontron_blocks_in_order():
     assert p["stages"]["head"] == ["Stage", "Model", "#PV", "#Elem", "FeedFlow", "FeedPress", "ConcFlow", "ConcPress",
                                    "PermFlow", "PermTDS"]
     assert texts(p["stages"])[0][:4] == ["1-1", "LP22-8040", "1", "1"]
-    assert p["ions"]["head"] == ["Ions", "Raw Water", "Adjusted Water", "Concentrate", "Back-end Permeate"]
+    assert p["ions"]["head"] == ["Ions (mg/L)", "Raw Water", "Adjusted Water", "Concentrate", "Back-end Permeate"]
     assert [r[0] for r in p["ions"]["rows"]] == ION_ROWS
     assert p["elements"]["head"] == ["Element", "Recovery", "PermFlow", "PermTDS", "FeedFlow", "FeedTDS", "FeedPressure"]
     assert texts(p["elements"])[0][0] == "1-1"
@@ -56,7 +56,9 @@ def test_one_pass_model_has_vontron_blocks_in_order():
         f"{x} Saturation limits  exceeded ,Antiscalants may be required or change your system design."
         for x in ("CaCO3/LSI", "BaSO4", "CaF2")]
     assert [r[0] for r in p["array"]["rows"]] == ["Array", "Elements Model", "No.of PV", "Elements per PV",
-                                                  "Boostpump pressure", "Permeate back pressure"]
+                                                  "Element total no.", "Boostpump pressure", "Permeate back pressure"]
+    pv, per_pv, total = (p["array"]["rows"][i][1:] for i in (2, 3, 4))
+    assert total == [int(a) * int(b) for a, b in zip(pv, per_pv)]
 
 
 def test_numbers_print_like_vontron():
@@ -93,7 +95,7 @@ def test_raw_water_column_equals_vontrons_on_every_captured_case():
 def test_second_pass_block_is_shorter_like_vontrons():
     m = report_model(project_from_case(passes=2))
     first, second = m["passes"]
-    assert len(first["summary"]) == 16 and len(second["summary"]) == 12  # no Power / Specific Energy / Chem.Dose / Softening
+    assert len(first["summary"]) == 17 and len(second["summary"]) == 12  # no Power / Specific Energy / Chem.Dose / Softening
     assert second["array"] is None
     assert second["ions"]["head"][-1] == "Permeate"
     assert texts(second["stages"])[0][0] == "2-1"
@@ -130,8 +132,11 @@ def test_pdf_reads_back_with_the_vontron_parser(tmp_path):
     a, b = ours["passes"][0], saved["passes"][0]
     assert sorted(a["summary"]) == sorted(b["summary"])
     assert [s["id"] for s in a["stages"]] == [s["id"] for s in b["stages"]]
+    a["ions"].pop("pH")  # our extra row, not in the saved capture
     assert list(a["ions"]) == list(b["ions"])
     assert [e["id"] for e in a["elements"]] == [e["id"] for e in b["elements"]]
+    for s in a["stageConfig"]:  # our extra row, not in the saved capture
+        assert s.pop("elementTotal") == s["pv"] * s["elementsPerPV"]
     assert a["stageConfig"] == b["stageConfig"]
     assert ours["warnings"] == saved["warnings"]
     assert list(ours["scaling"]) == list(saved["scaling"])
@@ -224,8 +229,9 @@ def test_every_page_has_the_footer_and_the_watermark():
     pages = list(fitz.open(stream=r.content, filetype="pdf"))
     for number, page in enumerate(pages, 1):
         text = page.get_text()
-        for part in ("Downloaded: 09-03-2026 14:05:07", "Confidential report", f"Page {number}", "RODESIGN"):
+        for part in ("Downloaded: 09-03-2026 14:05:07", "Confidential report", f"Page {number}", "LX-Lexcru"):
             assert part in text, (number, part)
+        assert "RODESIGN" not in text, number
 
 
 @pytest.mark.parametrize("bad", [None, "", "yesterday"])

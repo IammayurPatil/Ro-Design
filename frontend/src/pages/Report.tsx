@@ -1,8 +1,8 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import { ConfigDiagram } from '../components/ConfigDiagram'
-import { dosingFor } from '../components/diagram/scene'
+import { dosingFor, phFor } from '../components/diagram/scene'
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { Button } from '../components/ui'
@@ -77,7 +77,10 @@ function Tiles({ items, cols = 'sm:grid-cols-2 lg:grid-cols-4' }: { items: { lab
     <dl className={clsx('grid grid-cols-1 gap-2.5', cols)}>
       {items.map((it, i) => (
         <div key={`${it.label}-${i}`} className="rounded-xl border border-frame bg-surface px-3 py-2">
-          <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{it.label}</dt>
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            {/* "pH" keeps its own capitals inside the upper-case label */}
+            {it.label.split('pH').map((part, j) => <Fragment key={j}>{j > 0 && <span className="normal-case">pH</span>}{part}</Fragment>)}
+          </dt>
           <dd className="mt-0.5 flex items-baseline gap-1.5 break-words text-base font-semibold tabular">
             <span>{it.value || '—'}</span>
             {it.unit && <span className="text-xs font-normal text-muted">{it.unit}</span>}
@@ -99,7 +102,7 @@ function PassSection({ model, block, note }: { model: ReportModel; block: Report
       </Block>
       {block.array && <div className="max-w-xl"><DataTable table={block.array} tone="blue" /></div>}
       <Block title={`Summary of All Stages -- Pass ${n}`} unit={unit} tone="teal"><DataTable table={block.stages} center /></Block>
-      <Block title={`Ionic Summary -- Pass ${n}(ppm)`} tone="green"><DataTable table={block.ions} tone="green" /></Block>
+      <Block title={`Ionic Summary -- Pass ${n}`} unit={`Unit: ${model.units.ions}`} tone="green"><DataTable table={block.ions} tone="green" /></Block>
       <Block title={`Array Details -- Pass ${n}`} unit={unit} tone="violet">
         <DataTable table={block.elements} center tone="violet" />
         {note && note.length > 0 && (
@@ -115,17 +118,17 @@ function PassSection({ model, block, note }: { model: ReportModel; block: Report
 function WarningList({ heading, items, prefix = '' }: { heading: string; items: string[]; prefix?: string }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-sm font-medium">{heading}</div>
+      <div className="text-sm font-bold">{heading}</div>
       {items.length ? (
         <ul className="space-y-1.5">
           {items.map((t, i) => (
-            <li key={i} className="flex gap-2 rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm font-medium text-danger">
+            <li key={i} className="flex gap-2 rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm font-bold text-danger">
               <span aria-hidden>⚠</span><span>{prefix}{t}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="flex items-center gap-2 rounded-lg border border-frame bg-surface px-3 py-2 text-sm text-muted">
+        <div className="flex items-center gap-2 rounded-lg border border-frame bg-surface px-3 py-2 text-sm font-bold text-ink">
           <span aria-hidden className="text-[var(--tone-green)]">✓</span>None
         </div>
       )}
@@ -205,7 +208,8 @@ export default function Report() {
             <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
               <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-white to-[#2ec58b] shadow-[0_0_14px_rgba(46,197,139,0.7)]" />
             </span>
-            <div className="leading-tight">
+            <div className="whitespace-nowrap text-xl font-semibold tracking-wide sm:text-2xl">LX-Lexcru</div>
+            <div className="ml-auto text-right leading-tight">
               <h1 className="text-xl font-semibold tracking-wide sm:text-2xl">RO System Design Report</h1>
               <p className="mt-1 text-xs text-white/75">Reverse osmosis system design</p>
             </div>
@@ -246,6 +250,7 @@ export default function Report() {
             <div ref={diagramRef} className="rounded-xl border border-frame bg-panel p-3">
               <ConfigDiagram design={project.design} result={r.design} units={U}
                 dosing={dosingFor(project.scaling, r.scaling)}
+                ph={phFor(project.water, project.scaling)}
                 feedTds={r.design?.system.feedTDS || r.water?.tds || null} />
             </div>
           </Block>
@@ -272,12 +277,12 @@ export default function Report() {
                     </table>
                   </div>
                   <Tiles cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" items={[
+                    { label: 'pH', value: fmt(project.water.pH) },
+                    { label: 'Temperature', value: fmt(project.water.temperatureC, 1), unit: '°C' },
                     { label: 'TDS', value: fmt(r.water.tds), unit: 'mg/L' },
                     { label: 'Cations', value: fmt(r.water.cations, 1), unit: 'meq/L' },
                     { label: 'Anions', value: fmt(r.water.anions, 1), unit: 'meq/L' },
                     { label: 'Balance', value: fmt(r.water.balance, 1), unit: 'meq/L' },
-                    { label: 'Temperature', value: fmt(project.water.temperatureC, 1), unit: '°C' },
-                    { label: 'pH', value: fmt(project.water.pH) },
                   ]} />
                 </div>
               ) : <p className="text-sm text-muted">Not calculated.</p>}
@@ -296,7 +301,7 @@ export default function Report() {
 
             {model?.disclaimer ? (
               <Block title="Disclaimer" tone="amber">
-                <p className="rounded-xl border border-border bg-surface px-4 py-3 text-xs leading-relaxed text-muted" data-testid="report-disclaimer">
+                <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold leading-relaxed text-ink" data-testid="report-disclaimer">
                   {model.disclaimer}
                 </p>
               </Block>

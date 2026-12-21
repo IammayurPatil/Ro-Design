@@ -5,6 +5,7 @@ The model follows the block order of Vontron RO Design Software's design report 
 Project Information, System Summary, Array, Summary of All Stages, Ionic Summary, Array Details, Warnings,
 Scaling Calculations. Numbers stay numbers: a numeric cell is {"v": value, "dp": decimals shown}.
 """
+import math
 import re
 
 from app.calc import design as design_calc
@@ -23,17 +24,16 @@ OPTION_LABELS = {
 # Last section of the PDF. Wording supplied by the client; keep it as given.
 PDF_DISCLAIMER = (
     "Information provided is offered in good faith, but without guarantees. Users of such information assume all risk "
-    "and liability and express release DuPont de Nemours Inc. and its subsidiaries, officers and agents from any and "
-    "all liability. Because use conditions and applicable laws may differ from one location to another and may change "
-    "with time, users of information set forth herein or generated during use of WAVE are responsible for determining "
-    "suitability of the information. Neither DuPont nor its subsidiaries assume any liability for results. obtained or "
-    "damages incurred from the use of information provided and TO THE FULLEST EXTENT PERMITTED BY LAW, EXPRESSLY "
-    "DISCLAIM ALL WARRANTIES, EXPRESSED OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A "
-    "PARTICULAR PURPOSE. Users will not export or re-export any information or technology received from DuPont or its "
-    "subsidiaries, or the direct products or designs based upon such information or technology in violation of the "
-    "export-control or customs laws or regulations. of any country, including those of the United States of America. "
-    "DuPont DuPont Oval Logo, and all products denoted with ® or MARATHON DOWEX MONOSPHERE DOWEX UPCORE are a "
-    "trademark of The Dow Chemical Company used under license by DuPont"
+    "and liability and expressly release LX-Lexcru and its subsidiaries, officers and agents from any and all "
+    "liability. Because use conditions and applicable laws may differ from one location to another and may change "
+    "with time, users of information set forth herein or generated during use of LX-Lexcru are responsible for "
+    "determining the suitability of the information. Neither LX-Lexcru nor its subsidiaries assume any liability for "
+    "results obtained or damages incurred from the use of information provided, and TO THE FULLEST EXTENT PERMITTED "
+    "BY LAW, THEY EXPRESSLY DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY "
+    "AND FITNESS FOR A PARTICULAR PURPOSE. Users will not export or re-export any information or technology received "
+    "from LX-Lexcru or its subsidiaries, or the direct products or designs based upon such information or technology, "
+    "in violation of the export-control or customs laws or regulations of any country. The LX logo is a trademark of "
+    "LX-Lexcru, used under license by LX-Lexcru."
 )
 
 # Closing notes of the Excel file (the Report page and the PDF end with PDF_DISCLAIMER instead).
@@ -61,8 +61,9 @@ SCALING_ROWS = [("pH", "pH"), ("TDS", "TDS"), ("HCO3", "HCO3"), ("CO3", "CO3"), 
 
 STAGE_HEAD = ["Stage", "Model", "#PV", "#Elem", "FeedFlow", "FeedPress", "ConcFlow", "ConcPress", "PermFlow", "PermTDS"]
 ELEMENT_HEAD = ["Element", "Recovery", "PermFlow", "PermTDS", "FeedFlow", "FeedTDS", "FeedPressure"]
-ION_HEAD = ["Ions", "Raw Water", "Adjusted Water", "Concentrate", "Back-end Permeate"]
-ION_HEAD_LATER_PASS = ["Ions", "Raw Water", "Adjusted Water", "Concentrate", "Permeate"]  # Vontron renames the last column from pass 2 on
+ION_UNIT = "mg/L"  # unit of every value in the Ionic Summary
+ION_HEAD = [f"Ions ({ION_UNIT})", "Raw Water", "Adjusted Water", "Concentrate", "Back-end Permeate"]
+ION_HEAD_LATER_PASS = [f"Ions ({ION_UNIT})", "Raw Water", "Adjusted Water", "Concentrate", "Permeate"]  # Vontron renames the last column from pass 2 on
 SCALING_HEAD = ["", "Feed", "Adjusted Feed", "Concentrate"]
 # Vontron lists the ions in this order, with CO2 and Boron after SiO2 and the total last
 ION_ROWS = [i for i in water_calc.ORDER if i != "B"] + ["CO2", "Boron"]
@@ -139,8 +140,8 @@ def _item(label, value, unit=""):
     return {"label": label, "value": value, "unit": unit}
 
 
-def _ion_table(head, columns, co2, tds):
-    """columns: four ion dicts (raw, adjusted, concentrate, permeate); co2: four CO2 values."""
+def _ion_table(head, columns, co2, tds, ph):
+    """columns: four ion dicts (raw, adjusted, concentrate, permeate); co2, ph: four values each."""
     rows = []
     for ion in ION_ROWS:
         if ion == "CO2":
@@ -149,6 +150,7 @@ def _ion_table(head, columns, co2, tds):
             key = "B" if ion == "Boron" else ion
             rows.append([ion] + [num(c.get(key, 0.0), 1) for c in columns])
     rows.append(["TDS"] + [num(v, 1) for v in tds])
+    rows.append(["pH"] + [num(v, 2) for v in ph])
     return {"head": head, "rows": rows}
 
 
@@ -167,6 +169,15 @@ def _pass_block(project, res, pi, ps, ctx):
     q = lambda m3h: flow_from_m3h(m3h, fu)  # noqa: E731
     p = lambda bar: pressure_from_bar(bar, pu)  # noqa: E731
 
+    # pH of raw water, adjusted water, concentrate and permeate. The engine calculates none for a permeate, so it has
+    # none for the later passes (which are fed with permeate) or for a feed mixed with recycled concentrate.
+    ph = [None] * 4
+    if first:
+        raw_ph, adjusted_ph = ctx["ph"]
+        # the Scaling page's concentrate rule, at this pass' recovery (the Scaling page has a recovery of its own)
+        concentrate_ph = adjusted_ph + math.log10(scaling_calc.concentration_factor(ps["recoveryPct"]))
+        ph = [raw_ph, None if sysm["recycleFlow"] else adjusted_ph, concentrate_ph, None]
+
     summary = [
         _item("Feed Flow to Stage 1", num(q(stages[0]["feedFlow"]), 1), fu),
         _item("Permeate Flow", num(q(ps["permeateFlow"]), 1), fu),
@@ -182,13 +193,15 @@ def _pass_block(project, res, pi, ps, ctx):
         _item("Fouling Factor", num(d["foulingFactor"], 2)),
         _item("Water Type", project["water"].get("waterType") or ""),
     ]
-    if first:  # Vontron prints these four only for pass 1
+    if first:  # Vontron prints the first four only for pass 1
         dose = (sc.get("acidDose") or {}).get("mgL") or 0.0
         summary += [
             _item("Power", num(sysm["pumpKw"], 2), "KW"),
             _item("Specific Energy", num(sysm["specificEnergy"] * ctx["energyFactor"], 2), ctx["energyUnit"]),
             _item("Chem.Dose", num(dose, 2), "ppm"),
             _item("Ion Exchange Softening", "Yes" if sc["option"] == "softening" else "No"),
+            # ours, not Vontron's. Last, so that the items before it stay in their columns (the PDF's are not equally wide)
+            _item("Feed pH", num(ph[1], 2)),
         ]
 
     array = None
@@ -200,6 +213,7 @@ def _pass_block(project, res, pi, ps, ctx):
             row("Elements Model", lambda s, i: s["elementModel"]),
             row("No.of PV", lambda s, i: s["vessels"]),
             row("Elements per PV", lambda s, i: s["elementsPerVessel"]),
+            row("Element total no.", lambda s, i: int(s["vessels"]) * int(s["elementsPerVessel"])),
             row("Boostpump pressure", lambda s, i: "N/A" if i == 0 else num(p(s["boosterPressure"]), 1)),
             row("Permeate back pressure", lambda s, i: num(p(s["backPressure"]), 1)),
         ]}
@@ -214,7 +228,7 @@ def _pass_block(project, res, pi, ps, ctx):
     co2 = ctx["co2"] if first else [ctx["co2"][1]] * 4  # CO2 passes the membrane unchanged (PROVISIONAL, as printed by Vontron)
     columns = [raw, ps["feedIons"], ps["concentrateIons"], ps["permeateIons"]]
     tds = [water_calc.compute_tds(c) for c in columns]
-    ions = _ion_table(ION_HEAD if first else ION_HEAD_LATER_PASS, columns, co2, tds)
+    ions = _ion_table(ION_HEAD if first else ION_HEAD_LATER_PASS, columns, co2, tds, ph)
 
     # Vontron lists the elements of one vessel per stage (the feed flow shown is the flow of that vessel)
     element_rows = [[f"{s['stage']}-{e['position']}", num(e["recoveryPct"] / 100.0, 2), num(q(e["permeateFlow"]), 2),
@@ -238,6 +252,7 @@ def report_model(project: dict, res: dict | None = None) -> dict:
         "energyUnit": "KWh/m3" if metric else "KWh/kgal",
         "energyFactor": 1.0 if metric else 3.78541,  # 1000 US gallons in m3
         "rawIons": water_calc.effective_ions(project["water"]),
+        "ph": [sc["columns"]["feed"]["pH"], sc["columns"]["adjusted"]["pH"]],
         "co2": [sc["columns"]["feed"]["CO2"], sc["columns"]["adjusted"]["CO2"], sc["columns"]["concentrate"]["CO2"],
                 sc["columns"]["adjusted"]["CO2"]],
     }
@@ -256,7 +271,7 @@ def report_model(project: dict, res: dict | None = None) -> dict:
     return {
         "project": {"name": info.get("name") or "", "date": _report_date(info.get("date")),
                     "designedBy": info.get("designedBy") or "", "company": info.get("company") or ""},
-        "units": {"flow": fu, "pressure": pu, "tds": "ppm"},
+        "units": {"flow": fu, "pressure": pu, "tds": "ppm", "ions": ION_UNIT},
         "passes": passes,
         "errors": [m["text"] for m in design["messages"] if m["level"] == "error"],
         "warnings": {"passCount": n_passes,

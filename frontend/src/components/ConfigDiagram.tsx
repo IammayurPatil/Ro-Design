@@ -5,7 +5,7 @@ import { fmt as fmtNum } from '../utils/format'
 import { FLOW_LABEL, flowToDisplay, pressureToDisplay, unitsFor } from '../utils/units'
 import { BankView, CardView, DosingView, GaugeView, NoteView, PipeView, PumpView, TagView, ValveView } from './diagram/parts'
 import { buildScene } from './diagram/scene'
-import type { BankSpec, CardEdit, CardField, CardSpec, DosingInput, Formatters, StreamKind } from './diagram/scene'
+import type { BankSpec, CardEdit, CardField, CardSpec, DosingInput, Formatters, PhInput, StreamKind } from './diagram/scene'
 import { NumberInput, Select } from './ui'
 
 const LEGEND: Record<StreamKind, string> = {
@@ -95,7 +95,7 @@ function Editor({ at, width, label, sticky = false, onClose, children }: { at: B
  * elements; the water moves at a speed that follows each pipe's flow; the cards and gauges show the calculated values
  * (dimmed once the inputs have changed since the last calculation).
  */
-export function ConfigDiagram({ design, result, stale = false, feedTds = null, dosing = null, units, edit }: {
+export function ConfigDiagram({ design, result, stale = false, feedTds = null, dosing = null, ph = null, units, edit }: {
   design: DesignInput
   /** Makes the values on the cards and the vessel counts editable right in the drawing. */
   edit?: DiagramEdit
@@ -105,6 +105,8 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, d
   feedTds?: number | null
   /** The chemical dosed into the raw water feed (see dosingFor). */
   dosing?: DosingInput | null
+  /** Feed pH values for the feed and concentrate cards (see phFor). */
+  ph?: PhInput | null
   units: UnitConstants
 }) {
   const uid = useId().replace(/:/g, '')
@@ -136,7 +138,7 @@ export function ConfigDiagram({ design, result, stale = false, feedTds = null, d
     }
   }, [units, design.unitSet])
 
-  const scene = useMemo(() => buildScene({ design, result, stale: stale || !result, feedTds, dosing, fmt }), [design, result, stale, feedTds, dosing, fmt])
+  const scene = useMemo(() => buildScene({ design, result, stale: stale || !result, feedTds, dosing, ph, fmt }), [design, result, stale, feedTds, dosing, ph, fmt])
 
   const boxRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<Editing | null>(null)

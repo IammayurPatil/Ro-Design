@@ -231,7 +231,7 @@ export interface ReportPass {
 }
 export interface ReportModel {
   project: { name: string; date: string; designedBy: string; company: string }
-  units: { flow: string; pressure: string; tds: string }
+  units: { flow: string; pressure: string; tds: string; ions: string }
   passes: ReportPass[]
   errors: string[]
   warnings: { passCount: number; solubility: string[] | null; design: string[] }

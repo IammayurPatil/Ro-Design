@@ -142,6 +142,7 @@ def parse_summary(body: str) -> dict:
 
 
 STAGE_LABELS = [("Array", "array"), ("Elements Model", "model"), ("No.of PV", "pv"), ("Elements per PV", "elementsPerPV"),
+                ("Element total no.", "elementTotal"),  # our own row, the reference report has none
                 ("Boostpump pressure", "boostPumpPressure"), ("Permeate back pressure", "permeateBackPressure")]
 
 
@@ -149,7 +150,7 @@ def parse_stage_config(body: str) -> list:
     """The per-stage columns of the summary block (Array / model / PV / elements / booster / back pressure)."""
     pos = []
     for label, key in STAGE_LABELS:
-        m = re.search(r"(?<![A-Za-z.])" + re.escape(label) + r"\b", body)
+        m = re.search(r"(?<![A-Za-z.])" + re.escape(label) + r"(?![A-Za-z])", body)
         if m:
             pos.append((m.start(), m.end(), key))
     pos.sort()

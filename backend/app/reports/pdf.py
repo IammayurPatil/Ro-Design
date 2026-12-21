@@ -37,7 +37,7 @@ H2 = STYLES["Heading2"].clone("h2w", textColor=NAVY, fontName="Helvetica-Bold",
                               fontSize=11, leading=13, spaceBefore=6, spaceAfter=2)
 H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold",
                               fontSize=9, leading=11, spaceBefore=5, spaceAfter=3)
-SMALL = BODY.clone("small", fontSize=7, leading=8.6)
+DISCLAIMER = BODY.clone("disclaimer", fontName="Helvetica-Bold", fontSize=9, leading=11.5)
 RED = BODY.clone("red", textColor=colors.HexColor("#b91c1c"))
 FEED_C, CONC_C = colors.HexColor("#1556b4"), colors.HexColor("#1fa971")
 # ion composition: the same groups and colours as the Dashboard chart
@@ -54,8 +54,8 @@ TB = T.clone("tb", fontName="Helvetica-Bold")
 TC = T.clone("tc", alignment=TA_CENTER)
 TH = TB.clone("th", textColor=NAVY)
 THC = TH.clone("thc", alignment=TA_CENTER)
-WARN = T.clone("warn", leftIndent=2)
-WARN_ITEM = T.clone("warnItem", leftIndent=10)
+WARN = TB.clone("warn", leftIndent=2)
+WARN_ITEM = TB.clone("warnItem", leftIndent=10)
 NOTE = T.clone("note", fontSize=6.5, leading=7.8, textColor=colors.HexColor("#5c718f"), spaceAfter=2)
 GAP = 3 * mm
 WIDTH = 180 * mm  # printable width of the A4 page
@@ -162,7 +162,7 @@ def _pass_page(model, block):
                      _lined(stages["rows"], [14, 28, 12, 14, 18.7, 18.7, 18.7, 18.7, 18.7, 18.7], head=stages["head"], style=TC),
                      len(stages["rows"]))
     ions = block["ions"]
-    story += _titled(_heading(f"Ionic Summary -- Pass {n}(ppm)"),
+    story += _titled(_heading(f"Ionic Summary -- Pass {n}", f"Unit: {model['units']['ions']}"),
                      _lined(ions["rows"], [28, 32, 38, 32, 38], head=ions["head"]), len(ions["rows"]))
     el = block["elements"]
     story += _titled(_heading(f"Array Details -- Pass {n}", unit),
@@ -415,8 +415,9 @@ ELEMENT_DETAIL_MM = [9, 10, 12, 17, 21, 16, 13, 16, 18, 13, 19, 16]
 
 def _appendix(project, res):
     head, rows, totals = water_table(res)
-    side = [_table(None, totals, [38 * mm, 30 * mm], 7.5),
-            Paragraph(f"Temperature {project['water']['temperatureC']} °C, pH {project['water']['pH']}", BODY)]
+    water = project["water"]
+    conditions = [["pH", water["pH"]], ["Temperature (°C)", water["temperatureC"]]]
+    side = [_table(None, conditions + totals, [38 * mm, 30 * mm], 7.5)]
     side += [Paragraph(escape(m["text"]), RED if m["level"] != "info" else BODY) for m in res["water"]["messages"]]
     both = Table([[_table(head, rows, [22 * mm, 28 * mm, 28 * mm, 24 * mm], 7), side]], colWidths=[108 * mm, 72 * mm], hAlign="LEFT")
     both.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -429,7 +430,7 @@ def _appendix(project, res):
         head, rows = element_detail_table(project, res)
         s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
         s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
-    s.append(KeepTogether([Paragraph("Disclaimer", H3), Paragraph(escape(PDF_DISCLAIMER), SMALL)]))
+    s.append(KeepTogether([Paragraph("Disclaimer", H3), Paragraph(escape(PDF_DISCLAIMER), DISCLAIMER)]))
     return s
 
 
@@ -485,7 +486,8 @@ def left_margin():
     return 15 * mm
 
 
-WATERMARK = "RODESIGN"
+COMPANY = "LX-Lexcru"  # beside the drop mark in the header band
+WATERMARK = COMPANY
 FOOTER_NOTE = "Confidential report"
 
 
@@ -531,7 +533,8 @@ def build(project: dict, diagram_png=None, downloaded_at: str | None = None) -> 
         _band(canvas)
         canvas.setFont("Helvetica-Bold", 15)
         canvas.setFillColor(colors.white)
-        canvas.drawString(left + 11 * mm, A4[1] - 12 * mm, "RO System Design Report")
+        canvas.drawString(left + 11 * mm, A4[1] - 12 * mm, COMPANY)
+        canvas.drawRightString(A4[0] - left, A4[1] - 12 * mm, "RO System Design Report")
         canvas.setStrokeColor(TEAL)
         canvas.setLineWidth(1.2)
         canvas.line(left, 14 * mm, A4[0] - left, 14 * mm)

@@ -11,6 +11,7 @@ from app.reports.common import REPORT_NOTES, calculate_all, element_detail_table
 BOLD = Font(bold=True)
 HEAD_FILL = PatternFill("solid", fgColor="E6F0FC")
 RED = Font(color="B91C1C")
+RED_BOLD = Font(color="B91C1C", bold=True)
 
 
 def _put(ws, r, c, cell, bold=False):
@@ -72,7 +73,7 @@ def _report_sheet(ws, m):
             r = _table(ws, r + 1, {"head": [], "rows": b["array"]["rows"]})
         r = _title(ws, r + 1, f"Summary of All Stages -- Pass {n}", unit)
         r = _table(ws, r, b["stages"])
-        r = _title(ws, r + 1, f"Ionic Summary -- Pass {n}(ppm)")
+        r = _title(ws, r + 1, f"Ionic Summary -- Pass {n}", f"Unit: {m['units']['ions']}")
         r = _table(ws, r, b["ions"])
         r = _title(ws, r + 1, f"Array Details -- Pass {n}", unit)
         r = _table(ws, r, b["elements"])
@@ -84,15 +85,15 @@ def _report_sheet(ws, m):
     n = w["passCount"]
     r = _title(ws, r + 1, f"{n} Pass RO System Warnings")
     if w["solubility"] is not None:
-        ws.cell(r, 1, f"{n} pass RO system Solubility Warnings")
+        ws.cell(r, 1, f"{n} pass RO system Solubility Warnings").font = BOLD
         r += 1
         for t in w["solubility"] or ["None"]:
-            ws.cell(r, 1, t).font = RED if w["solubility"] else Font()
+            ws.cell(r, 1, t).font = RED_BOLD if w["solubility"] else BOLD
             r += 1
-    ws.cell(r, 1, f"{n} pass RO system Design Warnings")
+    ws.cell(r, 1, f"{n} pass RO system Design Warnings").font = BOLD
     r += 1
     for t in w["design"] or ["None"]:
-        ws.cell(r, 1, ("Warning: " + t) if w["design"] else t).font = RED if w["design"] else Font()
+        ws.cell(r, 1, ("Warning: " + t) if w["design"] else t).font = RED_BOLD if w["design"] else BOLD
         r += 1
     if m["scaling"]:
         r = _title(ws, r + 1, "Scaling Calculations")

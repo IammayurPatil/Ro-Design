@@ -35,6 +35,13 @@ export function dosingFor(scaling: ScalingInput, result: ScalingResult | null | 
   return { chemical, doseMgL: dose && dose.chemical === chemical ? dose.mgL : null }
 }
 
+/** pH of the raw water, and of the water after any acid / NaOH dosing. Both follow straight from the inputs. */
+export interface PhInput { raw: number; adjusted: number }
+
+export function phFor(water: { pH: number }, scaling: ScalingInput): PhInput {
+  return { raw: water.pH, adjusted: scaling.option === 'ph_adjust' ? scaling.phAdjust.targetPH : water.pH }
+}
+
 export interface SceneInput {
   design: DesignInput
   result: DesignResult | null | undefined
@@ -43,6 +50,7 @@ export interface SceneInput {
   /** Raw feed TDS in mg/L (from the water analysis, or the calculation when it is current). */
   feedTds: number | null
   dosing?: DosingInput | null
+  ph?: PhInput | null
   fmt: Formatters
 }
 
@@ -375,7 +383,8 @@ export function buildScene(inp: SceneInput): Scene {
     const cy = Math.max(usual, rearNeeds)
     // a stage with permeate back pressure draws a valve and a label on its drop, which needs a longer drop
     const backRoom = c.passes[pi].stages.some((s) => s.backPressure > 0) ? 22 : 0
-    const yHeader = cy + Math.max(tallest / 2 + 46 + backRoom, cardHeight(2) + 10)
+    // the permeate header and the product card stay below the concentrate card (4 rows in pass 1, 3 later)
+    const yHeader = cy + Math.max(tallest / 2 + 46, cardHeight(pi === 0 ? 4 : 3) + 10) + backRoom
     const lane: Lane = { rows, bankH, bankW, vesselW, tallest, booster, gaps, endX: x, top: laneTop, cy, yHeader }
     laneTop = yHeader + 32 // room for the pipe that carries this permeate to the next pass
     return lane
@@ -448,6 +457,7 @@ export function buildScene(inp: SceneInput): Scene {
       ? [
         { label: 'FLOW', value: c.ok ? fmt.flow(c.rawFeed) : '—', unit: fmt.flowUnit },
         { label: 'TDS', value: fmt.tds(inp.feedTds), unit: 'mg/L', edit: { field: 'feedTds', value: inp.feedTds, dp: 2, min: 0 } },
+        { label: 'pH', value: inp.ph ? inp.ph.raw.toFixed(2) : '—' },
         { label: 'TEMP', value: String(design.feedTempC), unit: '°C', edit: { field: 'feedTemp', value: design.feedTempC, dp: 1, min: 1, max: 45 } },
         // the same reading as the gauge after the high-pressure pump
         { label: 'PRESSURE', value: info.feedPressure !== null ? fmt.pressure(info.feedPressure) : '—', unit: fmt.pressureUnit, calc: true },
@@ -573,7 +583,14 @@ export function buildScene(inp: SceneInput): Scene {
     const concRows: CardRow[] = [
       { label: 'FLOW', value: c.ok ? fmt.flow(netConc) : '—', unit: fmt.flowUnit },
       { label: 'TDS', value: fmt.tds(lastSt.concentrateTds), unit: 'mg/L', calc: true },
+      { label: 'PRESSURE', value: fmt.pressure(lastSt.concentratePressure), unit: fmt.pressureUnit, calc: true },
     ]
+    if (pi === 0) {
+      // pass 1 only (later passes are fed with permeate, whose pH is not calculated). The same rule as the report's
+      // Ionic Summary: the adjusted feed pH + log10 of the concentration factor at this pass' recovery
+      const pH = c.ok && inp.ph ? (inp.ph.adjusted + Math.log10(1 / (1 - design.recoveryPct / 100))).toFixed(2) : '—'
+      concRows.push({ label: 'pH', value: pH })
+    }
     cards.push({
       id: `conc${p}`, x: XR, y: cy - PORT, w: G.cardW, h: cardHeight(concRows.length),
       title: nPass > 1 ? `PASS ${p} CONCENTRATE` : 'FINAL CONCENTRATE', tone: 'concentrate', rows: concRows,

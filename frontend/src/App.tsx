@@ -87,11 +87,12 @@ export default function App() {
           <span aria-hidden className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur">
             <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-white to-[#2ec58b] shadow-[0_0_14px_rgba(46,197,139,0.7)]" />
           </span>
-          <div className="leading-tight">
+          <div className="whitespace-nowrap text-xl font-semibold tracking-wide">LX-Lexcru</div>
+          <div className="ml-auto text-right leading-tight">
             <div className="text-xl font-semibold tracking-wide">RO Design</div>
-            <div className="text-xs text-white/70">Reverse osmosis system design</div>
+            <div className="hidden text-xs text-white/70 sm:block">Reverse osmosis system design</div>
           </div>
-          <Button variant="glass" className="ml-auto px-3" onClick={toggleTheme}
+          <Button variant="glass" className="px-3" onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
             {theme === 'dark'

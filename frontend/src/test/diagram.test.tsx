@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ConfigDiagram } from '../components/ConfigDiagram'
 import { pathD } from '../components/diagram/parts'
-import { G, PORT, buildScene, dosingFor, gaugeFraction } from '../components/diagram/scene'
+import { G, PORT, buildScene, dosingFor, gaugeFraction, phFor } from '../components/diagram/scene'
 import type { Formatters, Scene } from '../components/diagram/scene'
 import { defaultProject } from '../store/projectStore'
 import type { DesignInput, DesignResult, ScalingResult, Stage } from '../types'
@@ -391,6 +391,29 @@ describe('chemical dosing on the feed', () => {
   it('draws the injection point', () => {
     const { container } = render(<ConfigDiagram design={d} units={units} dosing={{ chemical: 'antiscalant', doseMgL: 3 }} />)
     expect(container.querySelector('.pfd-dosing')!.textContent).toContain('3.00 mg/L')
+  })
+})
+
+describe('pH and pressure on the cards', () => {
+  const scaling = (option: string) => ({ option, phAdjust: { chemical: 'H2SO4', targetPH: 6.5 } }) as never
+  const rowsOf = (ph: ReturnType<typeof phFor>) => {
+    const d = { ...design([[stage(4, 6)]]), recoveryPct: 70 }
+    const fmt = { flow: String, flowUnit: 'm3/h', pressure: String, pressureUnit: 'bar', tds: String, percent: String }
+    const s = buildScene({ design: d, result: null, stale: true, feedTds: 1000, ph, fmt })
+    return Object.fromEntries(s.cards.map((c) => [c.id, Object.fromEntries(c.rows.map((r) => [r.label, r.value]))]))
+  }
+
+  it('shows the raw water pH on the feed card and pressure and pH on the concentrate card', () => {
+    const rows = rowsOf(phFor({ pH: 7.6 }, scaling('none')))
+    expect(rows.src1.pH).toBe('7.60')
+    expect(rows.conc1.pH).toBe('8.12') // 7.6 + log10(1 / (1 - 0.7))
+    expect(rows.conc1).toHaveProperty('PRESSURE')
+  })
+
+  it('starts the concentrate pH from the dosed water', () => {
+    const rows = rowsOf(phFor({ pH: 7.6 }, scaling('ph_adjust')))
+    expect(rows.src1.pH).toBe('7.60')
+    expect(rows.conc1.pH).toBe('7.02')
   })
 })
 
