@@ -38,6 +38,7 @@ H2 = STYLES["Heading2"].clone("h2w", textColor=NAVY, fontName="Helvetica-Bold",
 H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold",
                               fontSize=9, leading=11, spaceBefore=5, spaceAfter=3)
 DISCLAIMER = BODY.clone("disclaimer", fontName="Helvetica-Bold", fontSize=9, leading=11.5)
+DISCLAIMER_TITLE = H3.clone("disclaimerTitle", fontSize=16, leading=19, spaceBefore=6, spaceAfter=0)  # the word "Disclaimer"
 RED = BODY.clone("red", textColor=colors.HexColor("#b91c1c"))
 FEED_C, CONC_C = colors.HexColor("#134094"), colors.HexColor("#0aa537")
 # ion composition: the same groups and colours as the Dashboard chart
@@ -430,7 +431,9 @@ def _appendix(project, res):
         head, rows = element_detail_table(project, res)
         s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
         s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
-    s.append(KeepTogether([Paragraph("Disclaimer", H3), Paragraph(escape(PDF_DISCLAIMER), DISCLAIMER)]))
+    s.append(KeepTogether([Paragraph("Disclaimer", DISCLAIMER_TITLE),
+                           HRFlowable(width="100%", thickness=1.5, color=NAVY, spaceBefore=1 * mm, spaceAfter=1 * mm),  # its underline
+                           Paragraph(escape(PDF_DISCLAIMER), DISCLAIMER)]))
     return s
 
 

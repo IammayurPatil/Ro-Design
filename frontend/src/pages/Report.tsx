@@ -1,10 +1,11 @@
 import clsx from 'clsx'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { api } from '../api/client'
+import { api, WrongPasswordError } from '../api/client'
 import { ConfigDiagram } from '../components/ConfigDiagram'
 import { dosingFor, phFor } from '../components/diagram/scene'
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
+import { PasswordDialog } from '../components/PasswordDialog'
 import { Button, Skeleton } from '../components/ui'
 import { recalculateAll } from '../hooks'
 import { useProjectStore } from '../store/projectStore'
@@ -31,11 +32,11 @@ export function reportCellText(c: ReportCell): string {
 type Tone = 'blue' | 'violet' | 'teal' | 'amber' | 'green'
 
 /** A titled section of the report: a water-drop chip, the title (and the unit line, if any) and a rule under them. */
-function Block({ title, unit, tone = 'blue', children }: { title: string; unit?: string; tone?: Tone; children: ReactNode }) {
+function Block({ title, unit, tone = 'blue', large, children }: { title: string; unit?: string; tone?: Tone; large?: boolean; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border pb-2">
-        <h3 className="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-wide text-ink">
+      <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-1 pb-2 ${large ? 'border-b-2 border-ink' : 'border-b border-border'}`}>
+        <h3 className={`flex items-center gap-2.5 font-semibold uppercase tracking-wide text-ink ${large ? 'text-2xl' : 'text-sm'}`}>
           <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
             style={{ background: `color-mix(in srgb, var(--tone-${tone}) 16%, var(--panel))` }}>
             <span className="h-2.5 w-2.5 rotate-45 rounded-full rounded-tl-none" style={{ background: `var(--tone-${tone})` }} />
@@ -154,6 +155,7 @@ export default function Report() {
   const { project, constants, calcError } = useProjectStore()
   const [dlError, setDlError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
   const [model, setModel] = useState<ReportModel | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
   const diagramRef = useRef<HTMLDivElement>(null)
@@ -171,7 +173,8 @@ export default function Report() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputKey])
 
-  const downloadPdf = async () => {
+  /** Builds and saves the PDF. Returns null when it was saved, or the text to show when the password was refused. */
+  const downloadPdf = async (password: string): Promise<string | null> => {
     setBusy(true)
     setDlError(null)
     try {
@@ -182,20 +185,30 @@ export default function Report() {
       let picture: string | undefined
       const svg = diagramRef.current?.querySelector<SVGSVGElement>('svg.pfd')
       if (svg) picture = await diagramToPng(svg).catch(() => undefined)
-      saveBlob(await api.reportPdf(project, picture), fileName(info.name, info.date, 'pdf'))
+      saveBlob(await api.reportPdf(project, password, picture), fileName(info.name, info.date, 'pdf'))
+      return null
     } catch (e) {
+      if (e instanceof WrongPasswordError) return e.message // "Incorrect Password": the dialog stays open
       setDlError((e as Error).message)
+      return null
     } finally {
       setBusy(false)
     }
   }
 
+  const submitPassword = async (password: string): Promise<string | null> => {
+    const refused = await downloadPdf(password)
+    if (!refused) setAsking(false)
+    return refused
+  }
+
   return (
     <div className="space-y-4">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
-        <Button onClick={downloadPdf} disabled={busy}>{busy ? 'Preparing…' : 'Download PDF'}</Button>
+        <Button onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Preparing…' : 'Download PDF'}</Button>
         <span className="text-xs text-muted">The PDF includes the system configuration picture.</span>
       </div>
+      {asking && <PasswordDialog onSubmit={submitPassword} onCancel={() => setAsking(false)} />}
       {(dlError || calcError || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || calcError || modelError)! }]} />}
 
       <article className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-frame bg-panel shadow-card">
@@ -303,7 +316,7 @@ export default function Report() {
             </Block>
 
             {model?.disclaimer ? (
-              <Block title="Disclaimer" tone="amber">
+              <Block title="Disclaimer" tone="amber" large>
                 <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold leading-relaxed text-ink" data-testid="report-disclaimer">
                   {model.disclaimer}
                 </p>

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.reports import pdf as pdf_report
 from app.reports import xlsx as xlsx_report
-from app.reports.common import cell_text, report_model
+from app.reports.common import PDF_PASSWORD, cell_text, report_model
 from vontron_compare_design import CASE_DIR
 
 client = TestClient(app)
@@ -187,7 +187,7 @@ def test_pdf_ignores_a_bad_picture(bad):
 
 def test_pdf_route_accepts_the_picture():
     import base64
-    body = {**project_from_case(), "diagramPng": base64.b64encode(_png()).decode()}
+    body = {**project_from_case(), "password": PDF_PASSWORD, "diagramPng": base64.b64encode(_png()).decode()}
     r = TestClient(app).post("/api/report/pdf", json=body)
     assert r.status_code == 200 and r.content[:5] == b"%PDF-"
 
@@ -223,7 +223,7 @@ def test_reports_carry_the_closing_notes_and_never_name_the_reference_software()
 
 def test_every_page_has_the_footer_and_the_watermark():
     fitz = pytest.importorskip("fitz")
-    body = {**project_from_case(), "downloadedAt": "2026-03-09T14:05:07"}
+    body = {**project_from_case(), "password": PDF_PASSWORD, "downloadedAt": "2026-03-09T14:05:07"}
     r = client.post("/api/report/pdf", json=body)
     assert r.status_code == 200
     pages = list(fitz.open(stream=r.content, filetype="pdf"))

@@ -54,7 +54,7 @@ Opening the sample replaces the current project, so save your own work first. Cl
    recovery, the number of vessels x elements of a stage, the product of a stage) and type the new value.
    Use the zoom buttons (-, +, Fit) above the picture to make it smaller or larger; the size is remembered.
 4. Dashboard: a summary of results and warnings.
-5. Report: shows the full report, including the System configuration picture, and downloads it as a PDF.
+5. Report: shows the full report, including the System configuration picture, and downloads it as a PDF (the program asks for the PDF password first).
 
 
 SAVE YOUR WORK - IMPORTANT

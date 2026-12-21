@@ -14,6 +14,9 @@ from app.calc import water as water_calc
 from app.calc.units import (flow_from_m3h, ft2_to_m2, gfd_to_lmh, m3h_to_gpd, pressure_from_bar,
                             unit_set)
 
+# Asked for before a PDF is handed out (the PDF endpoint checks it; it is not sent to the browser).
+PDF_PASSWORD = "LX-Lexcru@2026"
+
 OPTION_LABELS = {
     "none": "No chemicals added",
     "ph_adjust": "User adjusted pH",

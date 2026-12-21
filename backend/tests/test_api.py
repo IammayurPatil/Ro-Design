@@ -47,7 +47,7 @@ def test_reference_endpoints():
 
 
 def test_pdf_report():
-    r = client.post("/api/report/pdf", json=project())
+    r = client.post("/api/report/pdf", json={**project(), "password": "LX-Lexcru@2026"})
     assert r.status_code == 200
     assert r.content[:5] == b"%PDF-"
     assert 'filename="Plant_A_20261108.pdf"' in r.headers["content-disposition"]
@@ -84,4 +84,14 @@ def test_the_built_in_sample_project_calculates_cleanly():
     assert s["permeateTDS"] < 0.05 * s["feedTDS"]
     assert r["scaling"]["acidDose"]["mgL"] > 0
     for path in ("/api/report/pdf", "/api/report/xlsx"):
-        assert client.post(path, json=sample).status_code == 200
+        assert client.post(path, json={**sample, "password": "LX-Lexcru@2026"}).status_code == 200  # only the PDF checks it
+
+
+def test_pdf_needs_the_right_password():
+    for body in (project(), {**project(), "password": ""}, {**project(), "password": "lx-lexcru@2026"},
+                 {**project(), "password": "wrong"}):
+        r = client.post("/api/report/pdf", json=body)
+        assert r.status_code == 403 and r.json()["detail"] == "Incorrect Password"
+        assert r.content[:5] != b"%PDF-"
+    r = client.post("/api/report/pdf", json={**project(), "password": "LX-Lexcru@2026"})
+    assert r.status_code == 200 and r.content[:5] == b"%PDF-"

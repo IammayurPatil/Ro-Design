@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { api } from '../api/client'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { api, WrongPasswordError } from '../api/client'
 import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { cleanNumberText } from '../components/ui'
@@ -10,6 +10,7 @@ import { ION_KEYS } from '../types'
 import { sampleProject } from '../sample/sample'
 import { ElementSpecDialog, elementSpecRows } from '../components/ElementSpecs'
 import { offeredElementOptions } from '../utils/elements'
+import * as format from '../utils/format'
 import { fileName, fmt } from '../utils/format'
 import { flowFromDisplay, flowToDisplay, fromMgL, toMgL } from '../utils/units'
 
@@ -191,6 +192,55 @@ describe('report page', () => {
     expect(screen.getByText('16-11-2026')).toBeInTheDocument()
     expect(screen.getByTestId('report-disclaimer')).toHaveTextContent('Information provided is offered in good faith.')
     expect(names[names.length - 1]).toBe('Disclaimer') // the last section, as in the PDF
+  })
+
+  describe('PDF password', () => {
+    const open = async () => {
+      vi.spyOn(api, 'reportData').mockResolvedValue({ ...model, disclaimer: 'x' })
+      useProjectStore.getState().setConstants({ units: units as never, ions: ionConstants, elements: [], waterTypes: [] })
+      render(<Report />)
+      await screen.findByText('System Summary -- Pass 1')
+      fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+      return screen.getByLabelText('Password')
+    }
+    const type = (box: HTMLElement, text: string) => {
+      fireEvent.change(box, { target: { value: text } })
+      fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+    }
+
+    it('asks for the password first and builds nothing until it is given', async () => {
+      const pdf = vi.spyOn(api, 'reportPdf')
+      const box = await open()
+      expect(box).toHaveAttribute('type', 'password')
+      expect(pdf).not.toHaveBeenCalled()
+    })
+
+    it('shows "Incorrect Password" and keeps the dialog open when the server refuses the password', async () => {
+      const pdf = vi.spyOn(api, 'reportPdf').mockRejectedValue(new WrongPasswordError())
+      const box = await open()
+      type(box, 'wrong')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect Password')
+      expect(pdf).toHaveBeenCalledWith(expect.anything(), 'wrong', undefined)
+      expect(screen.getByLabelText('Password')).toHaveValue('') // cleared for another try
+    })
+
+    it('downloads the PDF and closes the dialog when the password is accepted', async () => {
+      const pdf = vi.spyOn(api, 'reportPdf').mockResolvedValue(new Blob(['%PDF-'], { type: 'application/pdf' }))
+      const save = vi.spyOn(format, 'saveBlob').mockImplementation(() => undefined)
+      const box = await open()
+      type(box, 'LX-Lexcru@2026')
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+      expect(pdf).toHaveBeenCalledWith(expect.anything(), 'LX-Lexcru@2026', undefined)
+      await waitFor(() => expect(screen.queryByLabelText('Password')).not.toBeInTheDocument())
+    })
+
+    it('can be cancelled without a download', async () => {
+      const pdf = vi.spyOn(api, 'reportPdf')
+      await open()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+      expect(pdf).not.toHaveBeenCalled()
+    })
   })
 })
 
