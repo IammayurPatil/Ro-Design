@@ -39,7 +39,9 @@ export function IonGrid({
   const largest = Math.max(0, ...ions.map(meqOf))
   const barColour = constants.ions[ions[0]].group === 'cation' ? 'var(--tone-blue)' : 'var(--tone-teal)'
   return (
-    <table className="zebra w-full text-sm tabular">
+    // on a narrow screen the table scrolls sideways instead of squeezing the input fields
+    <div className="overflow-x-auto rounded-lg">
+    <table className="zebra w-full min-w-[26rem] text-sm tabular">
       <thead>
         <tr className="text-left text-muted">
           <th className="py-2 pr-2 font-semibold">{title}</th>
@@ -96,5 +98,6 @@ export function IonGrid({
         })}
       </tbody>
     </table>
+    </div>
   )
 }

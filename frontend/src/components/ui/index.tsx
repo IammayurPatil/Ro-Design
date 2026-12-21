@@ -2,16 +2,17 @@
 import clsx from 'clsx'
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { num, parseNum } from '../../utils/format'
+import { useAnimatedText } from '../../utils/motion'
 
 export function Button({ variant = 'primary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'success' | 'secondary' | 'ghost' | 'glass' }) {
   return (
     <button
       {...props}
       className={clsx(
-        'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50',
-        variant === 'primary' && 'bg-accent text-accent-ink shadow-sm hover:brightness-110',
-        variant === 'success' && 'bg-[var(--success)] text-[var(--success-ink)] shadow-sm hover:brightness-110',
-        variant === 'secondary' && 'border border-frame bg-panel text-ink hover:border-accent/50 hover:bg-surface',
+        'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition active:translate-y-px active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50',
+        variant === 'primary' && 'btn-primary text-accent-ink',
+        variant === 'success' && 'btn-success text-[var(--success-ink)]',
+        variant === 'secondary' && 'btn-secondary border border-frame bg-panel text-ink hover:border-accent/50 hover:bg-surface',
         // for use on the dark header
         variant === 'glass' && 'border border-white/25 bg-white/10 text-white hover:bg-white/20',
         variant === 'ghost' && 'text-ink hover:bg-surface',
@@ -30,12 +31,12 @@ export function Card({ title, children, className, actions, tone, tinted }: { ti
     ? { background: `linear-gradient(180deg, color-mix(in srgb, var(--tone-${tone}) 5%, var(--panel)), var(--panel) 72px)` }
     : undefined
   return (
-    <section style={tint} className={clsx('rounded-2xl border border-frame bg-panel p-5 shadow-card', className)}>
+    <section style={tint} className={clsx('card-premium', className)}>
       {(title || actions) && (
         <div className="mb-4 flex items-center justify-between gap-2">
           {title && (
             <h2 className="flex items-center gap-2.5 text-base font-bold text-ink">
-              {tone && <span aria-hidden className="h-5 w-1.5 rounded-full" style={{ background: `var(--tone-${tone})` }} />}
+              {tone && <span aria-hidden className="card-bar" style={{ background: `linear-gradient(180deg, var(--tone-${tone}), color-mix(in srgb, var(--tone-${tone}) 55%, var(--tone-teal)))`, ['--bar' as string]: `var(--tone-${tone})` }} />}
               {title}
             </h2>
           )}
@@ -176,4 +177,20 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
       {children}
     </span>
   )
+}
+
+/** A number that counts up to its value. Screen readers get the final text at once; reduced-motion users see no counting. */
+export function AnimatedValue({ text, className }: { text: string; className?: string }) {
+  const shown = useAnimatedText(text)
+  return (
+    <span className={className}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>{shown}</span>
+    </span>
+  )
+}
+
+/** Placeholder block shown while something loads. */
+export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <div aria-hidden className={clsx('skeleton', className)} style={style} />
 }
