@@ -26,10 +26,10 @@ from app.calc.units import pressure_from_bar
 from app.reports.common import (PDF_DISCLAIMER, REPORT_NOTE, calculate_all, cell_text, design_units,
                                 element_detail_table, report_model, water_table)
 
-# the colours of the program: navy, blue, green on pale blue
-NAVY, OCEAN, TEAL = colors.HexColor("#0e3e8c"), colors.HexColor("#1556b4"), colors.HexColor("#1b9a66")
-AQUA, ZEBRA, RULE = colors.HexColor("#e6f0fc"), colors.HexColor("#f3f8fc"), colors.HexColor("#d5e1ef")
-INK = colors.HexColor("#0c2d63")
+# the colours of the program (the LEXCRU logo): navy, green and lime on white
+NAVY, OCEAN, TEAL = colors.HexColor("#134094"), colors.HexColor("#1b52b6"), colors.HexColor("#0aa537")
+AQUA, ZEBRA, RULE = colors.HexColor("#e8eefa"), colors.HexColor("#f4f7fb"), colors.HexColor("#dde4ef")
+INK = colors.HexColor("#16203a")
 
 STYLES = getSampleStyleSheet()
 BODY = STYLES["BodyText"].clone("bodyw", fontSize=8, leading=10, spaceBefore=3)
@@ -39,12 +39,12 @@ H3 = STYLES["Heading3"].clone("h3w", textColor=OCEAN, fontName="Helvetica-Bold",
                               fontSize=9, leading=11, spaceBefore=5, spaceAfter=3)
 DISCLAIMER = BODY.clone("disclaimer", fontName="Helvetica-Bold", fontSize=9, leading=11.5)
 RED = BODY.clone("red", textColor=colors.HexColor("#b91c1c"))
-FEED_C, CONC_C = colors.HexColor("#1556b4"), colors.HexColor("#1fa971")
+FEED_C, CONC_C = colors.HexColor("#134094"), colors.HexColor("#0aa537")
 # ion composition: the same groups and colours as the Dashboard chart
 ION_GROUPS = [(name, ions, colors.HexColor(c)) for name, ions, c in [
-    ("Na", ["Na"], "#1556b4"), ("Cl", ["Cl"], "#1fa971"), ("Ca", ["Ca"], "#0e2f6b"), ("Mg", ["Mg"], "#8fd9b8"),
-    ("HCO3", ["HCO3"], "#5b93e8"), ("SO4", ["SO4"], "#0f6b48"), ("SiO2", ["SiO2"], "#a9c8f5"),
-    ("Other", ["K", "Ba", "Sr", "NH4", "B", "CO3", "F", "NO3"], "#8996ab")]]
+    ("Na", ["Na"], "#134094"), ("Cl", ["Cl"], "#0aa537"), ("Ca", ["Ca"], "#0b2a63"), ("Mg", ["Mg"], "#afca05"),
+    ("HCO3", ["HCO3"], "#5a85d1"), ("SO4", ["SO4"], "#067a2c"), ("SiO2", ["SiO2"], "#a9bfe8"),
+    ("Other", ["K", "Ba", "Sr", "NH4", "B", "CO3", "F", "NO3"], "#8c8b8b")]]
 LINE_C = RULE
 
 # report text styles (Vontron uses plain 9 pt Arial)
@@ -56,7 +56,7 @@ TH = TB.clone("th", textColor=NAVY)
 THC = TH.clone("thc", alignment=TA_CENTER)
 WARN = TB.clone("warn", leftIndent=2)
 WARN_ITEM = TB.clone("warnItem", leftIndent=10)
-NOTE = T.clone("note", fontSize=6.5, leading=7.8, textColor=colors.HexColor("#5c718f"), spaceAfter=2)
+NOTE = T.clone("note", fontSize=6.5, leading=7.8, textColor=colors.HexColor("#575656"), spaceAfter=2)
 GAP = 3 * mm
 WIDTH = 180 * mm  # printable width of the A4 page
 
@@ -474,7 +474,7 @@ def _band(canvas):
     canvas.setFillAlpha(1)
     # water drop mark
     cx, cy = left_margin() + 4 * mm, top - 10.5 * mm
-    canvas.setFillColor(colors.HexColor("#2ec58b"))
+    canvas.setFillColor(colors.HexColor("#afca05"))
     p = canvas.beginPath()
     p.moveTo(cx, cy + 4.2 * mm)
     p.curveTo(cx + 3.6 * mm, cy - 0.4 * mm, cx + 3.2 * mm, cy - 3.8 * mm, cx, cy - 3.8 * mm)

@@ -5,13 +5,14 @@ import { ConfigDiagram } from '../components/ConfigDiagram'
 import { dosingFor, phFor } from '../components/diagram/scene'
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
-import { Button } from '../components/ui'
+import { Button, Skeleton } from '../components/ui'
 import { recalculateAll } from '../hooks'
 import { useProjectStore } from '../store/projectStore'
 import type { ReportCell, ReportModel, ReportPass, ReportTable } from '../types'
 import { fileName, fmt, saveBlob } from '../utils/format'
 import { diagramToPng } from '../utils/diagramImage'
 import { PROJECT_EXT, encodeProject } from '../utils/projectFile'
+import logoUrl from '../assets/logo.svg'
 
 /** Saves the project in the program's own encrypted format (.rodx). */
 export async function downloadProject() {
@@ -198,15 +199,10 @@ export default function Report() {
       {(dlError || calcError || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || calcError || modelError)! }]} />}
 
       <article className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-frame bg-panel shadow-card">
-        <header className="app-header relative overflow-hidden px-5 py-6 text-white sm:px-8">
-          <div aria-hidden className="pointer-events-none absolute inset-0">
-            <span className="wave wave-1" />
-            <span className="wave wave-2" />
-            <span className="wave wave-3" />
-          </div>
-          <div className="relative flex items-center gap-3.5">
-            <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
-              <span className="h-4 w-4 rotate-45 rounded-full rounded-tl-none bg-gradient-to-br from-white to-[#2ec58b] shadow-[0_0_14px_rgba(46,197,139,0.7)]" />
+        <header className="app-header brand-line relative px-5 py-5 text-white sm:px-8">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <span className="brand-plate shrink-0" style={{ background: '#ffffff' }}>
+              <img src={logoUrl} alt="LEXCRU Industrial" className="h-10 w-auto sm:h-11" />
             </span>
             <div className="whitespace-nowrap text-xl font-semibold tracking-wide sm:text-2xl">LX-Lexcru</div>
             <div className="ml-auto text-right leading-tight">
@@ -217,7 +213,14 @@ export default function Report() {
         </header>
 
         <div className="space-y-8 p-5 sm:p-8">
-          {!model && !modelError && <p className="text-sm text-muted">Calculating the report…</p>}
+          {!model && !modelError && (
+            <div role="status" aria-busy="true" className="space-y-4">
+              <p className="text-sm text-muted">Calculating the report…</p>
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-56 w-full" />
+            </div>
+          )}
           {model && (
             <>
               <Block title="Project Information" tone="violet">

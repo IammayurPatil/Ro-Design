@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
-import { Button, Card, Checkbox, Field, NumberInput, Radio, Select, TextInput } from '../components/ui'
+import { AnimatedValue, Button, Card, Checkbox, Field, NumberInput, Radio, Select, TextInput } from '../components/ui'
 import { useProjectStore } from '../store/projectStore'
 import type { BalanceAdjustment, InputUnit, IonKey, Message, Water } from '../types'
 import { fmt } from '../utils/format'
@@ -11,11 +11,14 @@ import { fmt } from '../utils/format'
 function TdsRing({ tds, cations, anions }: { tds?: number; cations?: number; anions?: number }) {
   const total = (cations ?? 0) + (anions ?? 0)
   const share = total > 0 ? ((cations ?? 0) / total) * 100 : 0
-  const ring = total > 0 ? `conic-gradient(var(--tone-blue) 0 ${share}%, var(--tone-teal) ${share}% 100%)` : 'var(--border)'
+  // the ring fills in (CSS --share); with no ions it stays an empty grey ring
+  const ring = total > 0
+    ? { ['--share' as string]: `${share}%` }
+    : { background: 'var(--border)', animation: 'none', boxShadow: 'none' }
   return (
-    <div aria-hidden className="mx-auto mb-3 flex h-36 w-36 items-center justify-center rounded-full" style={{ background: ring }}>
+    <div aria-hidden className="tds-ring mx-auto mb-3 flex h-36 w-36 items-center justify-center rounded-full" style={ring}>
       <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-panel">
-        <span className="text-2xl font-bold tabular">{fmt(tds, 1, '—')}</span>
+        <AnimatedValue className="text-2xl font-bold tabular" text={fmt(tds, 1, '—')} />
         <span className="text-xs text-muted">TDS mg/L</span>
       </div>
     </div>
@@ -120,7 +123,7 @@ export default function WaterAnalysis() {
         </Card>
 
         <Card tone="teal" title="Ions" actions={<Button variant="success" onClick={autoBalance} disabled={balancing || !analysis || Math.abs(analysis.balance) < 0.05}>{balancing ? 'Balancing…' : 'Auto Balance'}</Button>}>
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))] gap-6">
             <IonGrid title="Cations" ions={cations} mgL={shownIons} analysis={analysis} constants={constants!.ions}
               inputUnit={water.inputUnit} locked={locked} onChange={setIon} changed={changed} />
             <IonGrid title="Anions / neutral" ions={others} mgL={shownIons} analysis={analysis} constants={constants!.ions}

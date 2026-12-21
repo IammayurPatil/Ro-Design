@@ -9,7 +9,7 @@ from openpyxl.utils import get_column_letter
 from app.reports.common import REPORT_NOTES, calculate_all, element_detail_table, report_model, water_table
 
 BOLD = Font(bold=True)
-HEAD_FILL = PatternFill("solid", fgColor="E6F0FC")
+HEAD_FILL = PatternFill("solid", fgColor="E8EEFA")
 RED = Font(color="B91C1C")
 RED_BOLD = Font(color="B91C1C", bold=True)
 
@@ -79,7 +79,7 @@ def _report_sheet(ws, m):
         r = _table(ws, r, b["elements"])
         if b is m["passes"][-1]:  # the client's flux note and disclaimer, once, under the last Array Details table
             for t in m.get("note", []):
-                ws.cell(r, 1, t).font = Font(size=8, color="5C718F")
+                ws.cell(r, 1, t).font = Font(size=8, color="575656")
                 r += 1
     w = m["warnings"]
     n = w["passCount"]
