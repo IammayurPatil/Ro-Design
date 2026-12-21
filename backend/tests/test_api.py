@@ -2,6 +2,7 @@
 import io
 import zipfile
 
+import pytest
 from fastapi.testclient import TestClient
 
 from conftest import GOLDEN
@@ -84,14 +85,15 @@ def test_the_built_in_sample_project_calculates_cleanly():
     assert s["permeateTDS"] < 0.05 * s["feedTDS"]
     assert r["scaling"]["acidDose"]["mgL"] > 0
     for path in ("/api/report/pdf", "/api/report/xlsx"):
-        assert client.post(path, json={**sample, "password": "LX-Lexcru@2026"}).status_code == 200  # only the PDF checks it
+        assert client.post(path, json=sample).status_code == 200  # only the PDF checks it
 
 
-def test_pdf_needs_the_right_password():
-    for body in (project(), {**project(), "password": ""}, {**project(), "password": "lx-lexcru@2026"},
-                 {**project(), "password": "wrong"}):
-        r = client.post("/api/report/pdf", json=body)
-        assert r.status_code == 403 and r.json()["detail"] == "Incorrect Password"
-        assert r.content[:5] != b"%PDF-"
-    r = client.post("/api/report/pdf", json={**project(), "password": "LX-Lexcru@2026"})
+def test_downloaded_pdf_is_password_protected():
+    fitz = pytest.importorskip("fitz")
+    r = client.post("/api/report/pdf", json=project())  # no password is sent: the file itself is locked
     assert r.status_code == 200 and r.content[:5] == b"%PDF-"
+    doc = fitz.open(stream=r.content, filetype="pdf")
+    assert doc.needs_pass
+    assert not doc.authenticate("wrong") and not doc.authenticate("lexcru")  # case matters
+    assert doc.authenticate("Lexcru")
+    assert "RO System Design Report" in "".join(pg.get_text() for pg in doc)

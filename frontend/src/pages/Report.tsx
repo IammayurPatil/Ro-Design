@@ -1,11 +1,10 @@
 import clsx from 'clsx'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, WrongPasswordError } from '../api/client'
+import { api } from '../api/client'
 import { ConfigDiagram } from '../components/ConfigDiagram'
 import { dosingFor, phFor } from '../components/diagram/scene'
 import { ElementProfileCharts, IndexChart, IonCompositionChart, SaturationChart } from '../components/charts'
 import { MessagesPanel } from '../components/MessagesPanel'
-import { PasswordDialog } from '../components/PasswordDialog'
 import { Button, Skeleton } from '../components/ui'
 import { recalculateAll } from '../hooks'
 import { useProjectStore } from '../store/projectStore'
@@ -155,7 +154,6 @@ export default function Report() {
   const { project, constants, calcError } = useProjectStore()
   const [dlError, setDlError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [asking, setAsking] = useState(false)
   const [model, setModel] = useState<ReportModel | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
   const diagramRef = useRef<HTMLDivElement>(null)
@@ -173,8 +171,8 @@ export default function Report() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputKey])
 
-  /** Builds and saves the PDF. Returns null when it was saved, or the text to show when the password was refused. */
-  const downloadPdf = async (password: string): Promise<string | null> => {
+  /** Builds and saves the PDF (the server locks it with the report password). */
+  const downloadPdf = async () => {
     setBusy(true)
     setDlError(null)
     try {
@@ -185,30 +183,20 @@ export default function Report() {
       let picture: string | undefined
       const svg = diagramRef.current?.querySelector<SVGSVGElement>('svg.pfd')
       if (svg) picture = await diagramToPng(svg).catch(() => undefined)
-      saveBlob(await api.reportPdf(project, password, picture), fileName(info.name, info.date, 'pdf'))
-      return null
+      saveBlob(await api.reportPdf(project, picture), fileName(info.name, info.date, 'pdf'))
     } catch (e) {
-      if (e instanceof WrongPasswordError) return e.message // "Incorrect Password": the dialog stays open
       setDlError((e as Error).message)
-      return null
     } finally {
       setBusy(false)
     }
   }
 
-  const submitPassword = async (password: string): Promise<string | null> => {
-    const refused = await downloadPdf(password)
-    if (!refused) setAsking(false)
-    return refused
-  }
-
   return (
     <div className="space-y-4">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
-        <Button onClick={() => setAsking(true)} disabled={busy}>{busy ? 'Preparing…' : 'Download PDF'}</Button>
-        <span className="text-xs text-muted">The PDF includes the system configuration picture.</span>
+        <Button onClick={downloadPdf} disabled={busy}>{busy ? 'Preparing…' : 'Download PDF'}</Button>
+        <span className="text-xs text-muted">The PDF is password-protected and includes the system configuration picture.</span>
       </div>
-      {asking && <PasswordDialog onSubmit={submitPassword} onCancel={() => setAsking(false)} />}
       {(dlError || calcError || modelError) && <MessagesPanel messages={[{ level: 'error', text: (dlError || calcError || modelError)! }]} />}
 
       <article className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-frame bg-panel shadow-card">

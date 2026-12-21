@@ -240,7 +240,7 @@ def smoke_test(folder: Path):
         assert result["engineOk"], result["messages"]
         feed_psi = result["system"]["feedPressure"] * 14.504
         assert 150 < feed_psi < 162, f"unexpected feed pressure {feed_psi}"  # reference value: 155.9 psi
-        status, body = http(base + "/api/report/pdf", json.dumps({**project, "password": "LX-Lexcru@2026"}).encode())
+        status, body = http(base + "/api/report/pdf", json.dumps(project).encode())
         assert status == 200 and body[:5] == b"%PDF-", "the PDF report failed"
         status, body = http(base + "/api/report/xlsx", json.dumps(project).encode())
         assert status == 200 and body[:2] == b"PK", "the Excel report failed"

@@ -14,8 +14,10 @@ from app.calc import water as water_calc
 from app.calc.units import (flow_from_m3h, ft2_to_m2, gfd_to_lmh, m3h_to_gpd, pressure_from_bar,
                             unit_set)
 
-# Asked for before a PDF is handed out (the PDF endpoint checks it; it is not sent to the browser).
-PDF_PASSWORD = "LX-Lexcru@2026"
+# The password the downloaded PDF opens with (static for now). The owner password is a separate one that only the
+# program knows, so that a reader who opens the PDF cannot lift the print/copy restrictions.
+PDF_PASSWORD = "Lexcru"
+PDF_OWNER_PASSWORD = "Lexcru-owner-LX-INDIA"
 
 OPTION_LABELS = {
     "none": "No chemicals added",

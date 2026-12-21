@@ -18,13 +18,14 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.lib.pdfencrypt import StandardEncryption
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate,
+from reportlab.platypus import (CondPageBreak, Flowable, HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
 from app.calc.units import pressure_from_bar
-from app.reports.common import (PDF_DISCLAIMER, REPORT_NOTE, calculate_all, cell_text, design_units,
-                                element_detail_table, report_model, water_table)
+from app.reports.common import (PDF_DISCLAIMER, PDF_OWNER_PASSWORD, PDF_PASSWORD, REPORT_NOTE, calculate_all,
+                                cell_text, design_units, element_detail_table, report_model, water_table)
 
 # the colours of the program (the LEXCRU logo): navy, green and lime on white
 NAVY, OCEAN, TEAL = colors.HexColor("#134094"), colors.HexColor("#1b52b6"), colors.HexColor("#0aa537")
@@ -414,6 +415,45 @@ def _profile_charts(project, res):
 ELEMENT_DETAIL_MM = [9, 10, 12, 17, 21, 16, 13, 16, 18, 13, 19, 16]
 
 
+class _FitDisclaimer(Flowable):
+    """The disclaimer block. It is kept on the page where the report ends: when the room left there is short, the
+    text is set a little smaller (down to MIN_SIZE) instead of being pushed onto a page of its own."""
+    MAX_SIZE, MIN_SIZE = 9.0, 7.0
+
+    def __init__(self):
+        super().__init__()
+        self._parts, self._heights = [], []
+
+    def _build(self, size):
+        text = DISCLAIMER.clone("disclaimerFit", fontSize=size, leading=round(size * 1.28, 2))
+        return [Paragraph("Disclaimer", DISCLAIMER_TITLE),
+                HRFlowable(width="100%", thickness=1.5, color=NAVY, spaceBefore=1 * mm, spaceAfter=1 * mm),  # its underline
+                Paragraph(escape(PDF_DISCLAIMER), text)]
+
+    def wrap(self, avail_width, avail_height):
+        size = self.MAX_SIZE
+        while True:
+            parts = self._build(size)
+            heights = [part.wrap(avail_width, avail_height)[1] for part in parts]
+            # a fixed small allowance for the paragraph spacing that wrap() does not report
+            total = sum(heights) + DISCLAIMER_TITLE.spaceBefore + 2
+            if total <= avail_height or size <= self.MIN_SIZE:
+                break
+            size = max(self.MIN_SIZE, size - 0.25)
+        if total > avail_height:  # does not fit even when small: go to the next page, where it is set at full size
+            parts = self._build(self.MAX_SIZE)
+            heights = [part.wrap(avail_width, avail_height)[1] for part in parts]
+            total = sum(heights) + DISCLAIMER_TITLE.spaceBefore + 2
+        self._parts, self._heights, self.width, self.height = parts, heights, avail_width, total
+        return avail_width, total
+
+    def draw(self):
+        y = self.height - DISCLAIMER_TITLE.spaceBefore
+        for part, height in zip(self._parts, self._heights):
+            y -= height
+            part.drawOn(self.canv, 0, y)
+
+
 def _appendix(project, res):
     head, rows, totals = water_table(res)
     water = project["water"]
@@ -431,9 +471,7 @@ def _appendix(project, res):
         head, rows = element_detail_table(project, res)
         s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
         s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
-    s.append(KeepTogether([Paragraph("Disclaimer", DISCLAIMER_TITLE),
-                           HRFlowable(width="100%", thickness=1.5, color=NAVY, spaceBefore=1 * mm, spaceAfter=1 * mm),  # its underline
-                           Paragraph(escape(PDF_DISCLAIMER), DISCLAIMER)]))
+    s.append(_FitDisclaimer())
     return s
 
 
@@ -522,7 +560,8 @@ class _ReportDoc(SimpleDocTemplate):
         _watermark(self.canv)
 
 
-def build(project: dict, diagram_png=None, downloaded_at: str | None = None) -> bytes:
+def build(project: dict, diagram_png=None, downloaded_at: str | None = None, protect: bool = False) -> bytes:
+    """The report as PDF bytes. `protect=True` encrypts it: it then opens only with PDF_PASSWORD."""
     res = calculate_all(project)
     diagram = decode_diagram(diagram_png)
     model = report_model(project, res)
@@ -548,8 +587,11 @@ def build(project: dict, diagram_png=None, downloaded_at: str | None = None) -> 
         canvas.drawRightString(A4[0] - left, 9 * mm, f"Page {doc.page}")
         canvas.restoreState()
 
+    encryption = StandardEncryption(PDF_PASSWORD, ownerPassword=PDF_OWNER_PASSWORD, canPrint=1, canModify=0, canCopy=1,
+                                    canAnnotate=0, strength=128) if protect else None
     doc = _ReportDoc(buf, pagesize=A4, leftMargin=left, rightMargin=left, topMargin=29 * mm,
-                            bottomMargin=18 * mm, title=f"RO Design Report - {info.get('name') or 'Project'}")
+                     bottomMargin=18 * mm, title=f"RO Design Report - {info.get('name') or 'Project'}",
+                     encrypt=encryption)
     story = []
     if model["passes"]:
         for block in model["passes"]:

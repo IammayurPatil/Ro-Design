@@ -187,7 +187,7 @@ def test_pdf_ignores_a_bad_picture(bad):
 
 def test_pdf_route_accepts_the_picture():
     import base64
-    body = {**project_from_case(), "password": PDF_PASSWORD, "diagramPng": base64.b64encode(_png()).decode()}
+    body = {**project_from_case(), "diagramPng": base64.b64encode(_png()).decode()}
     r = TestClient(app).post("/api/report/pdf", json=body)
     assert r.status_code == 200 and r.content[:5] == b"%PDF-"
 
@@ -223,10 +223,12 @@ def test_reports_carry_the_closing_notes_and_never_name_the_reference_software()
 
 def test_every_page_has_the_footer_and_the_watermark():
     fitz = pytest.importorskip("fitz")
-    body = {**project_from_case(), "password": PDF_PASSWORD, "downloadedAt": "2026-03-09T14:05:07"}
+    body = {**project_from_case(), "downloadedAt": "2026-03-09T14:05:07"}
     r = client.post("/api/report/pdf", json=body)
     assert r.status_code == 200
-    pages = list(fitz.open(stream=r.content, filetype="pdf"))
+    doc = fitz.open(stream=r.content, filetype="pdf")
+    assert doc.authenticate(PDF_PASSWORD)  # the downloaded file is locked
+    pages = list(doc)
     for number, page in enumerate(pages, 1):
         text = page.get_text()
         for part in ("Downloaded: 09-03-2026 14:05:07", "Confidential report", f"Page {number}", "LX-Lexcru"):
@@ -252,3 +254,24 @@ def test_chart_axes_follow_the_data_with_round_steps():
     for flat in ([0, 0], [None], [12, 12]):
         lo, hi, step, _ = pdf_report._nice_axis(flat, from_zero=False)
         assert hi > lo and step > 0
+
+
+def test_disclaimer_stays_on_the_last_page_when_little_room_is_left():
+    """With ~45 mm free the disclaimer is set a little smaller on that page instead of starting a new page."""
+    import io
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Spacer
+    fitz = pytest.importorskip("fitz")
+
+    def pages(free_mm):
+        buf = io.BytesIO()
+        frame_h = A4[1] - 29 * mm - 18 * mm - 12  # minus the frame's own 6 pt padding top and bottom
+        story = [Spacer(1, frame_h - free_mm * mm), pdf_report._FitDisclaimer()]
+        SimpleDocTemplate(buf, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=29 * mm,
+                          bottomMargin=18 * mm).build(story)
+        return list(fitz.open(stream=buf.getvalue(), filetype="pdf"))
+
+    assert len(pages(45)) == 1  # fits, set smaller
+    assert len(pages(30)) == 2  # too little room even when small: the whole block moves, at full size
+    assert "Disclaimer" in pages(30)[1].get_text()
