@@ -61,11 +61,22 @@ const inputCls =
   'w-full rounded-xl border border-border bg-panel px-3 py-2 text-sm text-ink tabular transition hover:border-accent/40 disabled:bg-surface disabled:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30'
 
 /**
+ * Strip everything but digits and a single decimal point (plus a leading minus when negatives
+ * are allowed), so letters, symbols and pasted text never reach the field.
+ */
+export function cleanNumberText(s: string, allowNegative = false): string {
+  const negative = allowNegative && s.trimStart().startsWith('-')
+  let seenDot = false
+  const body = s.replace(/[^0-9.]/g, '').replace(/\./g, () => (seenDot ? '' : ((seenDot = true), '.')))
+  return negative ? `-${body}` : body
+}
+
+/**
  * Number input that keeps the user's draft while focused and commits on blur / Enter,
  * so values are not reformatted under the cursor.
  */
 export function NumberInput({
-  value, onCommit, dp = 2, disabled, min, max, className, ariaLabel, readOnly, autoFocus,
+  value, onCommit, dp = 2, disabled, min, max, className, ariaLabel, readOnly, autoFocus, selectOnFocus,
 }: {
   value: number | null | undefined
   onCommit?: (v: number) => void
@@ -78,6 +89,8 @@ export function NumberInput({
   ariaLabel?: string
   /** Focus the field when it appears and select its text, so typing replaces the value. */
   autoFocus?: boolean
+  /** Select the whole value when the field gets focus, so typing replaces it. */
+  selectOnFocus?: boolean
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const ref = useRef<HTMLInputElement>(null)
@@ -98,6 +111,9 @@ export function NumberInput({
     setDraft(null)
     if (v !== null && onCommit) onCommit(v)
   }
+  const allowNegative = min === undefined || min < 0
+  // true between focus and the mouse-up of the same click, which would otherwise clear the selection
+  const justFocused = useRef(false)
   return (
     <input
       ref={ref}
@@ -109,8 +125,19 @@ export function NumberInput({
       value={shown}
       disabled={disabled}
       readOnly={readOnly}
-      onFocus={() => !readOnly && setDraft(num(value ?? null, 6))}
-      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => {
+        if (!readOnly) setDraft(num(value ?? null, 6))
+        if (selectOnFocus) {
+          justFocused.current = true
+          const el = e.currentTarget
+          setTimeout(() => el.select(), 0) // after the draft re-render, which resets the selection
+        }
+      }}
+      onMouseUp={(e) => {
+        if (justFocused.current) e.preventDefault()
+        justFocused.current = false
+      }}
+      onChange={(e) => setDraft(cleanNumberText(e.target.value, allowNegative))}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur()

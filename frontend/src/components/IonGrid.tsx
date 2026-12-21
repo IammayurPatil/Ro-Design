@@ -76,6 +76,7 @@ export function IonGrid({
                       <NumberInput
                         ariaLabel={`${ion} ${c.label}`}
                         className="w-24"
+                        selectOnFocus
                         value={fromMgL(constants, ion, mgL[ion] ?? 0, c.unit)}
                         min={0}
                         onCommit={(v) => onChange(ion, toMgL(constants, ion, Math.max(v, 0), c.unit))}

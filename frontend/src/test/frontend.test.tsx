@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { api } from '../api/client'
 import { IonGrid } from '../components/IonGrid'
 import { MessagesPanel } from '../components/MessagesPanel'
+import { cleanNumberText } from '../components/ui'
 import Report, { reportCellText } from '../pages/Report'
 import { normalizeProject, useProjectStore } from '../store/projectStore'
 import type { IonConstants, IonKey, ReportModel } from '../types'
@@ -103,6 +104,36 @@ describe('components', () => {
     fireEvent.change(inputs[0], { target: { value: '200' } })
     fireEvent.blur(inputs[0])
     expect(onChange).toHaveBeenCalledWith('Na', 91.74)
+  })
+  it('accepts only numbers in numeric fields', () => {
+    expect(cleanNumberText('12abc.5')).toBe('12.5')
+    expect(cleanNumberText('1.2.3')).toBe('1.23')
+    expect(cleanNumberText('1,234 mg')).toBe('1234')
+    expect(cleanNumberText('-5')).toBe('5') // negatives are off by default
+    expect(cleanNumberText('-5', true)).toBe('-5')
+    expect(cleanNumberText('abc')).toBe('')
+    const onChange = vi.fn()
+    render(
+      <IonGrid title="Ions" ions={['Na']} mgL={{ Na: 150 } as Record<IonKey, number>} analysis={null}
+        constants={ionConstants} inputUnit="mg/L" locked={false} onChange={onChange} />,
+    )
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '12e3-x' } })
+    expect(input.value).toBe('123')
+  })
+  it('selects the whole ion value on focus so typing replaces it', () => {
+    vi.useFakeTimers()
+    render(
+      <IonGrid title="Ions" ions={['Na']} mgL={{ Na: 150 } as Record<IonKey, number>} analysis={null}
+        constants={ionConstants} inputUnit="mg/L" locked={false} onChange={vi.fn()} />,
+    )
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    fireEvent.focus(input)
+    vi.runAllTimers()
+    vi.useRealTimers()
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length])
+    expect(input.value.length).toBeGreaterThan(0)
   })
   it('marks the ion changed by Auto Balance and shows its value before', () => {
     render(
