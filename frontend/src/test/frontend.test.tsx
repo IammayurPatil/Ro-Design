@@ -183,7 +183,7 @@ describe('report page', () => {
     const headings = screen.getAllByRole('heading', { level: 3 })
     const names = headings.map((h) => h.textContent)
     const order = ['Project Information', 'System Summary -- Pass 1', 'Summary of All Stages -- Pass 1', 'Ionic Summary -- Pass 1',
-      'Array Details -- Pass 1', '1 Pass RO System Warnings', 'Scaling Calculations', 'Disclaimer']
+      'Array Details -- Pass 1', 'Pass 1 RO System Warnings', 'Scaling Calculations', 'Disclaimer']
     const at = order.map((o) => names.findIndex((n) => n?.startsWith(o)))
     expect(at.every((i) => i >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

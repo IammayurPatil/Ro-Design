@@ -174,8 +174,18 @@ def test_pdf_includes_the_system_configuration_picture():
     with_img = pdf_report.build(p, "data:image/png;base64," + base64.b64encode(_png()).decode())
     assert with_img[:5] == b"%PDF-" and len(with_img) > len(plain)
     import fitz
-    assert sum(len(pg.get_images()) for pg in fitz.open(stream=with_img)) == 1
-    assert sum(len(pg.get_images()) for pg in fitz.open(stream=plain)) == 0
+    # the logo in the header is the one picture every page has; anything else is the system configuration picture
+    pictures = lambda data: {im[0]: im for pg in fitz.open(stream=data) for im in pg.get_images()}
+    assert len(pictures(plain)) == 1
+    assert len(pictures(with_img)) == 2
+
+
+def test_every_page_header_carries_the_logo_once():
+    fitz = pytest.importorskip("fitz")
+    doc = fitz.open(stream=pdf_report.build(project_from_case()))
+    for number, page in enumerate(doc, 1):
+        assert len(page.get_images()) == 1, number
+        assert page.get_image_rects(page.get_images()[0][0])[0].y1 < 21 * 72 / 25.4, number  # inside the header band
 
 
 @pytest.mark.parametrize("bad", ["", "not base64 at all!!", "data:image/png;base64,AAAA", None])
@@ -198,7 +208,7 @@ def test_client_note_sits_under_the_last_array_details_table():
     assert m["note"] == REPORT_NOTE and REPORT_NOTE[0].startswith("Permeate Flux reported by LX")
     import fitz
     text = "".join(pg.get_text() for pg in fitz.open(stream=pdf_report.build(project_from_case())))
-    assert "ACTIVE membrane area" in text and text.index("Array Details") < text.index("ACTIVE membrane area") < text.index("Pass RO System Warnings")
+    assert "ACTIVE membrane area" in text and text.index("Array Details") < text.index("ACTIVE membrane area") < text.index("RO System Warnings")
 
 
 def test_reports_carry_the_closing_notes_and_never_name_the_reference_software():
@@ -212,7 +222,7 @@ def test_reports_carry_the_closing_notes_and_never_name_the_reference_software()
     assert "notes" not in model and model["disclaimer"] == PDF_DISCLAIMER  # the page ends with the disclaimer only
     pdf_text = " ".join(p.get_text() for p in fitz.open(stream=pdf_report.build(project), filetype="pdf"))
     words = " ".join(pdf_text.split())
-    assert "Disclaimer Information provided is offered in good faith" in words
+    assert "Disclaimer Information Provided is Offered in good faith" in words
     assert PDF_DISCLAIMER[-60:].split()[-1] in words and REPORT_NOTES[0][:60] not in words
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_report.build(project)))
     xlsx_text = " ".join(str(v) for ws in wb for row in ws.iter_rows(values_only=True) for v in row if v)
@@ -252,3 +262,46 @@ def test_chart_axes_follow_the_data_with_round_steps():
     for flat in ([0, 0], [None], [12, 12]):
         lo, hi, step, _ = pdf_report._nice_axis(flat, from_zero=False)
         assert hi > lo and step > 0
+
+
+def test_feed_pressure_is_the_same_in_the_summary_the_stage_table_and_the_element_table():
+    model = report_model(project_from_case(passes=2))
+    assert len(model["passes"]) == 2
+    shown = []
+    for block in model["passes"]:
+        summary = {i["label"]: i["value"] for i in block["summary"]}
+        stage_1 = block["stages"]["rows"][0]  # the stage table's feed pressure column
+        first_element = block["elements"]["rows"][0]  # the element table's feed pressure column (2 decimals)
+        assert cell_text(summary["Feed Pressure"]) == cell_text(stage_1[5]), block["pass"]
+        assert abs(float(cell_text(first_element[6])) - float(cell_text(stage_1[5]))) < 0.051, block["pass"]
+        shown.append(float(cell_text(summary["Feed Pressure"])))
+    assert shown[1] < shown[0]  # the second pass is fed with permeate: it needs less pressure
+
+
+def test_permeate_ph_follows_the_carbonate_equilibrium_of_the_reference_report():
+    from app.calc.scaling import permeate_ph
+    # the ROSA report of another company, 25 C: (permeate HCO3, CO2 that passed the membrane, pH printed): stage 1, 2, 3, total
+    for hco3, co2, printed in [(3.92, 17.13, 5.55), (11.04, 19.94, 5.92), (30.65, 23.83, 6.27), (7.73, 18.37, 5.81)]:
+        assert abs(permeate_ph(hco3, co2, 25.0) - printed) < 0.07, (hco3, co2)
+    assert permeate_ph(3.92, 17.13, 35.0) < permeate_ph(3.92, 17.13, 15.0)  # pK1 falls as the water warms
+    assert permeate_ph(0.0, 13.0, 25.0) == pytest.approx(4.94, abs=0.01)  # CO2 alone: about 4.9, not an absurd 2 or 3
+    assert permeate_ph(5.0, 0.0, 25.0) is None and permeate_ph(5.0, None, 25.0) is None
+
+
+def test_report_gives_the_permeate_ph_of_every_pass_and_nothing_else_changes():
+    for passes in (1, 2):
+        for block in report_model(project_from_case(passes=passes))["passes"]:
+            ph = block["ions"]["rows"][-1]
+            assert ph[0] == "pH"
+            assert isinstance(ph[4], dict) and 3.5 < ph[4]["v"] < 7.5 and ph[4]["dp"] == 2, block["pass"]
+            if block["pass"] == 1:  # raw, adjusted and concentrate pH are the scaling page's
+                assert [cell_text(c) for c in ph[1:4]] == ["7.60", "7.60", "7.67"]
+            else:  # later passes have none (the engine calculates no pH for a permeate feed)
+                assert [cell_text(c) for c in ph[1:4]] == ["N/A"] * 3
+
+
+def test_no_disclaimer_names_the_company_as_a_bare_LX():
+    import re
+    from app.reports.common import PDF_DISCLAIMER, REPORT_NOTE, REPORT_NOTES
+    for text in [PDF_DISCLAIMER, *REPORT_NOTE, *REPORT_NOTES]:
+        assert not re.search(r"\bLX\b(?!-)", text), text

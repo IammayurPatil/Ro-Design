@@ -139,6 +139,8 @@ export interface GaugeSpec {
   /** The value needs a calculation; it is dimmed when the calculation is out of date. */
   calc: boolean
   title: string
+  /** The stream the gauge sits on: its ring, needle and reading take the colour of that stream. */
+  kind: StreamKind
 }
 
 export interface NoteSpec { id: string; x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end'; kind?: StreamKind }
@@ -295,7 +297,8 @@ function collect(inp: SceneInput): Flows {
       pumpFlow: ok ? pumpFlow : 0,
       permeateFlow: stages.reduce((s, x) => s + x.permeateFlow, 0),
       stages,
-      feedPressure: num(eng?.feedPressure) ?? stages[0]?.feedPressure ?? null,
+      // the stage 1 feed pressure of the pass: the value of the report's System Summary and Summary of All Stages
+      feedPressure: stages[0]?.feedPressure ?? num(eng?.feedPressure) ?? null,
       permeateTds: mixedPermeateTds(stages),
       recycle: pi === 0 ? recycle : 0,
     }
@@ -510,7 +513,7 @@ export function buildScene(inp: SceneInput): Scene {
     gauges.push({
       id: `pi${p}-1`, x: pumpGaugeX, y: cy - 31, stemTo: { x: pumpGaugeX, y: cy },
       text: info.feedPressure !== null ? `${fmt.pressure(info.feedPressure)} ${fmt.pressureUnit}` : '—',
-      frac: gaugeFraction(info.feedPressure), calc: true, title: `Pump discharge pressure, pass ${p}`,
+      frac: gaugeFraction(info.feedPressure), calc: true, title: `Pump discharge pressure, pass ${p}`, kind: feedKind,
     })
 
     // ---- recycle loop (pass 1 only): from after the last bank back to the pump suction ----
@@ -543,10 +546,19 @@ export function buildScene(inp: SceneInput): Scene {
           })
         }
         const gx = lane.booster[si] ? to - 28 : bx + gap / 2 + 8
+        // Without a booster pump the gauge reads the water that has just left the previous vessel: the same pressure as
+        // the stream tag on this pipe and the concentrate pressure of that stage in the report, so the gauges along the
+        // concentrate line (stage 1, stage 2, ... final concentrate) always follow one another. After a booster pump it
+        // reads the boosted feed of this stage.
+        const reading = lane.booster[si] ? st.feedPressure : prev.concentratePressure
         gauges.push({
           id: `pi${p}-${si + 1}`, x: gx, y: cy - 31, stemTo: { x: gx, y: cy },
-          text: st.feedPressure !== null ? `${fmt.pressure(st.feedPressure)} ${fmt.pressureUnit}` : '—',
-          frac: gaugeFraction(st.feedPressure), calc: true, title: `Feed pressure of stage ${si + 1}, pass ${p}`,
+          text: reading !== null ? `${fmt.pressure(reading)} ${fmt.pressureUnit}` : '—',
+          frac: gaugeFraction(reading), calc: true, kind: 'interstage',
+          title: lane.booster[si]
+            ? `Feed pressure of stage ${si + 1}, pass ${p}, after the booster pump`
+            : `Pressure of the concentrate leaving stage ${si}, pass ${p}`
+              + (st.feedPressure !== null ? ` (the feed of stage ${si + 1} is ${fmt.pressure(st.feedPressure)} ${fmt.pressureUnit} after the pipe loss)` : ''),
         })
         bx = to
       }

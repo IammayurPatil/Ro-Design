@@ -35,14 +35,14 @@ docker compose up --build
 # backend (terminal 1)
 cd backend
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8010
+uvicorn app.main:app --reload --port 8011
 
 # frontend (terminal 2)
 cd frontend
 npm install
-npm run dev            # http://localhost:5174 (proxies /api to http://127.0.0.1:8010)
+npm run dev            # http://localhost:5174 (proxies /api to http://127.0.0.1:8011)
 ```
-If port 8010 is taken, start the backend on another port and set
+If port 8011 is taken, start the backend on another port and set
 `VITE_BACKEND_URL=http://127.0.0.1:<port>` before `npm run dev`.
 
 ## Tests
@@ -139,7 +139,10 @@ All are within the documented test tolerances and come from the inputs in the pr
   values fall. Vontron likely uses a finer table or a curve.
 - **S&DSI at 10 °C and 35 °C:** 0.010–0.013 low (exact at 25 °C), so the temperature term is not quite linear.
 - **Feed SiO₂ at 10 °C / 35 °C:** up to 0.02 off with the factor (T + 35.8) / 60.8.
-#   R o - D e s i g n  
- #   R o - D e s i g n  
- #   R o - D e s i g n  
+#   R o - D e s i g n 
+ 
+ #   R o - D e s i g n 
+ 
+ #   R o - D e s i g n 
+ 
  

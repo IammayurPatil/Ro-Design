@@ -161,10 +161,10 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
    --------------------------------------------------------------------------------------------- */
 .pfd-scope {
   /* the four streams */
-  --pfd-feed: #134094;
-  --pfd-interstage: #4c82d6;
-  --pfd-concentrate: #0b2a63;
-  --pfd-permeate: #0aa537;
+  --pfd-feed: #134094;        /* raw water: dark blue */
+  --pfd-interstage: #d92d20;  /* concentrate on its way to the next stage: red, like the final concentrate */
+  --pfd-concentrate: #d92d20;
+  --pfd-permeate: #29a8e8;    /* product water: sky blue */
   --pfd-recycle: #6b7488;
   --pfd-idle: #b9c3d4;
   /* steelwork and paper */
@@ -184,9 +184,9 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .pfd-scope {
     --pfd-feed: #6f9be6;
-    --pfd-interstage: #8db3f0;
-    --pfd-concentrate: #8a9fca;
-    --pfd-permeate: #2fd163;
+    --pfd-interstage: #ff6b5e;
+    --pfd-concentrate: #ff6b5e;
+    --pfd-permeate: #5cc8f5;
     --pfd-recycle: #7f8ca6;
     --pfd-idle: #3d4f70;
     --pfd-wall: #8699bb;
@@ -205,9 +205,9 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 }
 :root[data-theme='dark'] .pfd-scope {
   --pfd-feed: #6f9be6;
-  --pfd-interstage: #8db3f0;
-  --pfd-concentrate: #8a9fca;
-  --pfd-permeate: #2fd163;
+  --pfd-interstage: #ff6b5e;
+  --pfd-concentrate: #ff6b5e;
+  --pfd-permeate: #5cc8f5;
   --pfd-recycle: #7f8ca6;
   --pfd-idle: #3d4f70;
   --pfd-wall: #8699bb;
@@ -299,14 +299,14 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .pfd-valve rect { fill: var(--pfd-metal); }
 
 /* gauges */
-.pfd-stem { stroke: var(--pfd-metal); stroke-width: 1.3; }
-.pfd-gauge-face { fill: var(--pfd-card); stroke: var(--pfd-metal); stroke-width: 1.4; }
+.pfd-stem { stroke: var(--pfd-gc, var(--pfd-metal)); stroke-width: 1.3; }
+.pfd-gauge-face { fill: var(--pfd-card); stroke: var(--pfd-gc, var(--pfd-metal)); stroke-width: 1.8; }
 .pfd-gauge-arc { fill: none; stroke: var(--pfd-card-edge); stroke-width: 1.2; }
-.pfd-needle line { stroke: var(--pfd-concentrate); stroke-width: 1.3; stroke-linecap: round; }
+.pfd-needle line { stroke: var(--pfd-gc, var(--pfd-concentrate)); stroke-width: 1.3; stroke-linecap: round; }
 .pfd-needle { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pfd-gauge-pin { fill: var(--pfd-metal); }
 .pfd .pfd-gauge-tag { font-size: 4.6px; font-weight: 700; fill: var(--pfd-muted); }
-.pfd .pfd-gauge-value { font-size: 8.6px; font-weight: 700; }
+.pfd .pfd-gauge-value { font-size: 8.6px; font-weight: 700; fill: var(--pfd-gc, var(--pfd-ink)); }
 
 /* values that need a calculation fade once the inputs have changed */
 .pfd .pfd-calc { transition: opacity 0.3s ease; }

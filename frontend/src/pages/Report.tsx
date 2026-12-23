@@ -142,10 +142,10 @@ function Warnings({ model }: { model: ReportModel }) {
   const w = model.warnings
   const n = w.passCount
   return (
-    <Block title={`${n} Pass RO System Warnings`} tone="amber">
+    <Block title={`Pass ${n} RO System Warnings`} tone="amber">
       <div className="space-y-4">
-        {w.solubility !== null && <WarningList heading={`${n} pass RO system Solubility Warnings`} items={w.solubility} />}
-        <WarningList heading={`${n} pass RO system Design Warnings`} items={w.design} prefix="Warning: " />
+        {w.solubility !== null && <WarningList heading={`Pass ${n} RO system Solubility Warnings`} items={w.solubility} />}
+        <WarningList heading={`Pass ${n} RO system Design Warnings`} items={w.design} prefix="Warning: " />
       </div>
     </Block>
   )

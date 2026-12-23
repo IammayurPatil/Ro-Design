@@ -30,7 +30,7 @@ npm ci
 Development (two terminals, the page reloads when you edit a file):
 
 ```bash
-cd backend  && uvicorn app.main:app --reload --port 8010     # API:  http://127.0.0.1:8010/docs
+cd backend  && uvicorn app.main:app --reload --port 8011     # API:  http://127.0.0.1:8011/docs
 cd frontend && npm run dev                                   # page: http://localhost:5174
 ```
 

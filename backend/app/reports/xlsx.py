@@ -83,14 +83,14 @@ def _report_sheet(ws, m):
                 r += 1
     w = m["warnings"]
     n = w["passCount"]
-    r = _title(ws, r + 1, f"{n} Pass RO System Warnings")
+    r = _title(ws, r + 1, f"Pass {n} RO System Warnings")
     if w["solubility"] is not None:
-        ws.cell(r, 1, f"{n} pass RO system Solubility Warnings").font = BOLD
+        ws.cell(r, 1, f"Pass {n} RO system Solubility Warnings").font = BOLD
         r += 1
         for t in w["solubility"] or ["None"]:
             ws.cell(r, 1, t).font = RED_BOLD if w["solubility"] else BOLD
             r += 1
-    ws.cell(r, 1, f"{n} pass RO system Design Warnings").font = BOLD
+    ws.cell(r, 1, f"Pass {n} RO system Design Warnings").font = BOLD
     r += 1
     for t in w["design"] or ["None"]:
         ws.cell(r, 1, ("Warning: " + t) if w["design"] else t).font = RED_BOLD if w["design"] else BOLD

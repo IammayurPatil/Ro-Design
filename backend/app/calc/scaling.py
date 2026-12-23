@@ -35,6 +35,25 @@ def co2_mgl(hco3: float, ph: float) -> float:
     return hco3 * 10 ** (CFG["co2"]["pK"] - ph)
 
 
+def permeate_ph(hco3_mgl: float, co2_mgl_value: float, temp_c: float = 25.0):
+    """pH of a permeate from the carbonate equilibrium, as the ROSA report of another company calculates it.
+
+    CO2 passes the membrane, so its concentration is the feed's; the HCO3 is the permeate's. With K1 = 10^-pK1(T):
+        pH = pK1 + log10([HCO3]/[CO2])                       (mol/L)
+    The CO2 itself also supplies some H+ and HCO3-, which matters once the permeate has almost no HCO3 left (the
+    permeate of a second pass). Charge balance, [H+] + [HCO3 reported] = K1 [CO2] / [H+], gives
+        [H+] = (sqrt(h^2 + 4 K1 [CO2]) - h) / 2,  h = [HCO3 reported]
+    which is the formula above whenever h is much larger than sqrt(K1 [CO2]). None when the CO2 is zero."""
+    if not co2_mgl_value or co2_mgl_value <= 0:
+        return None
+    c = CFG["permeatePh"]
+    k, t = c["pK1"], float(temp_c) + 273.15
+    k1 = 10 ** -(k["a"] + k["b"] * t + k["c"] / t + k["d"] * math.log10(t) + k["e"] / t ** 2)
+    h = max(hco3_mgl or 0.0, 0.0) / c["hco3MolWt"] / 1000.0
+    co2 = co2_mgl_value / c["co2MolWt"] / 1000.0
+    return -math.log10((math.sqrt(h * h + 4 * k1 * co2) - h) / 2)
+
+
 def _sdsi_k(I: float, c: dict) -> float:
     """K(I): the quadratic fit up to confirmedMaxIonicStrength, then straight lines through the seawater anchors."""
     quad = lambda x: c["c0"] + c["c1"] * x + c["c2"] * x * x

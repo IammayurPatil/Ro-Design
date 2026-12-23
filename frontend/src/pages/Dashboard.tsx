@@ -63,7 +63,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
           <HeroMetric label="Permeate flow" value={flow(s?.permeateFlow)} unit={FLOW_LABEL[fu]} />
           <HeroMetric label="Recovery" value={fmt(s?.recoveryPct, 1, '—')} unit="%" />
-          <HeroMetric label="Feed pressure" value={fmt(pressureToDisplay(U, s?.feedPressure, pu), 1, '—')} unit={pu} />
+          <HeroMetric label="Feed pressure" value={fmt(pressureToDisplay(U, s?.stageFeedPressure ?? s?.feedPressure, pu), 1, '—')} unit={pu} />
           <HeroMetric label="Permeate TDS" value={fmt(s?.permeateTDS, 1, '—')} unit="mg/L" />
         </div>
       </section>

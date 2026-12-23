@@ -26,34 +26,26 @@ OPTION_LABELS = {
 
 # Last section of the PDF. Wording supplied by the client; keep it as given.
 PDF_DISCLAIMER = (
-    "Information provided is offered in good faith, but without guarantees. Users of such information assume all risk "
-    "and liability and expressly release LX-Lexcru and its subsidiaries, officers and agents from any and all "
-    "liability. Because use conditions and applicable laws may differ from one location to another and may change "
-    "with time, users of information set forth herein or generated during use of LX-Lexcru are responsible for "
-    "determining the suitability of the information. Neither LX-Lexcru nor its subsidiaries assume any liability for "
-    "results obtained or damages incurred from the use of information provided, and TO THE FULLEST EXTENT PERMITTED "
-    "BY LAW, THEY EXPRESSLY DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY "
-    "AND FITNESS FOR A PARTICULAR PURPOSE. Users will not export or re-export any information or technology received "
-    "from LX-Lexcru or its subsidiaries, or the direct products or designs based upon such information or technology, "
-    "in violation of the export-control or customs laws or regulations of any country. The LX logo is a trademark of "
-    "LX-Lexcru, used under license by LX-Lexcru."
+    "Information Provided is Offered in good faith but without guarantees. User of such information assume all risk "
+    "and liability. LX-Lexcru assume no liability for result's obtained or damages incurred from the use of "
+    "information provided."
 )
 
 # Closing notes of the Excel file (the Report page and the PDF end with PDF_DISCLAIMER instead).
 REPORT_NOTES = [
     "All values are calculated from the feed water analysis and the system design inputs shown in this report.",
-    "Projected performance is based on the LX element performance data. Actual results may vary with feed water quality, "
+    "Projected performance is based on the LX-Lexcru element performance data. Actual results may vary with feed water quality, "
     "temperature, fouling and operating conditions.",
 ]
 
 # Printed under the Array Details table of the last pass. Wording supplied by the client; keep it as given.
 REPORT_NOTE = [
-    "Permeate Flux reported by LX Design Software is calculated based on ACTIVE membrane area.",
+    "Permeate Flux reported by LX-Lexcru Design Software is calculated based on ACTIVE membrane area.",
     "DISCLAIMER: NO WARRANTY, EXPRESSED OR IMPLIED,AND NO WARRANTY OF MERCHANTABILITY OR FITNESS, IS GIVEN. "
-    "Neither LX INDIA nor LX INDIA Company assume liability for results obtained or damages incurred from the "
-    "application of this information. LX INDIA Chemical Company assume no liability, if, as a result of customer's "
-    "use of the LX Design Software membrane design software, the customer should be sued for alleged infringement "
-    "of any patent not owned or controlled by the LX INDIA  nor LX INDIA.",
+    "Neither LX-Lexcru nor LX-Lexcru Company assume liability for results obtained or damages incurred from the "
+    "application of this information. LX-Lexcru Chemical Company assume no liability, if, as a result of customer's "
+    "use of the LX-Lexcru Design Software membrane design software, the customer should be sued for alleged infringement "
+    "of any patent not owned or controlled by the LX-Lexcru nor LX-Lexcru.",
 ]
 
 # Vontron prints the scaling table with these row names
@@ -186,8 +178,8 @@ def _pass_block(project, res, pi, ps, ctx):
         _item("Permeate Flow", num(q(ps["permeateFlow"]), 1), fu),
         _item("Raw Water Flow to System", num(q(ps["rawFeedFlow"]), 1), fu),
         _item("Recovery", num(ps["recoveryPct"], 1), "%"),
-        # pass 1 shows the pump (summary) pressure, later passes the stage 1 feed pressure
-        _item("Feed Pressure", num(p(sysm["feedPressure"] if first else ps["feedPressure"]), 1), pu),
+        # the stage 1 feed pressure of this pass: the very value of the stage table, the diagram and the element table
+        _item("Feed Pressure", num(p(stages[0]["feedPressure"]), 1), pu),
         _item("Feed Temp", num(d["feedTempC"], 1), "C"),
         _item("Feed TDS", num(water_calc.compute_tds(ps["feedIons"]), 1), "ppm"),
         _item("Number of Elements", n_elements),
@@ -230,6 +222,8 @@ def _pass_block(project, res, pi, ps, ctx):
     raw = ctx["rawIons"] if first else res["design"]["passes"][pi - 1]["permeateIons"]
     co2 = ctx["co2"] if first else [ctx["co2"][1]] * 4  # CO2 passes the membrane unchanged (PROVISIONAL, as printed by Vontron)
     columns = [raw, ps["feedIons"], ps["concentrateIons"], ps["permeateIons"]]
+    # the permeate pH (the last column): from the permeate HCO3 and the CO2 that passed the membrane
+    ph = ph[:3] + [scaling_calc.permeate_ph(ps["permeateIons"].get("HCO3", 0.0), co2[3], d["feedTempC"])]
     tds = [water_calc.compute_tds(c) for c in columns]
     ions = _ion_table(ION_HEAD if first else ION_HEAD_LATER_PASS, columns, co2, tds, ph)
 

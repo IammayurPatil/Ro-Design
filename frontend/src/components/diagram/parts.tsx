@@ -115,7 +115,8 @@ export function GaugeView({ gauge }: { gauge: GaugeSpec }) {
   const dx = gauge.stemTo.x - gauge.x
   const dy = gauge.stemTo.y - gauge.y
   return (
-    <g className="pfd-gauge" transform={`translate(${gauge.x} ${gauge.y})`} data-gauge={gauge.id}>
+    <g className="pfd-gauge" transform={`translate(${gauge.x} ${gauge.y})`} data-gauge={gauge.id} data-kind={gauge.kind}
+      style={{ '--pfd-gc': kindVar(gauge.kind) } as Vars}>
       <title>{gauge.title}</title>
       <line x1={0} y1={11.6} x2={dx} y2={dy} className="pfd-stem" />
       <g transform="scale(1.45)">

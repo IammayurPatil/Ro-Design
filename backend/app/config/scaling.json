@@ -4,6 +4,11 @@
     "_notes": "CO2 (mg/L) = HCO3 (mg/L) x 10^(pK - pH). No temperature dependence.",
     "pK": 6.3
   },
+  "permeatePh": {
+    "_notes": "pH of the permeate from the carbonate equilibrium pH = pK1(T) + log10([HCO3-]/[CO2]), concentrations in mol/L, as the ROSA report of another company does. CO2 passes the membrane, so the permeate CO2 is the feed CO2; HCO3 is the permeate HCO3. pK1(T) is Plummer and Busenberg (1982) in kelvin: a + b*T + c/T + d*log10(T) + e/T^2 (6.352 at 25 C). Checked on that report's four permeate columns: within 0.05 pH.",
+    "pK1": { "a": 356.3094, "b": 0.06091964, "c": -21834.37, "d": -126.8339, "e": 1684915.0 },
+    "hco3MolWt": 61.017, "co2MolWt": 44.01
+  },
   "concentrateTds": {
     "_notes": "Vontron computes TDS_conc = (adjusted feed TDS rounded to 2 decimals) x CF. Inferred from golden 10.5: 979.92 x 4 = 3919.68 (unrounded 979.922 x 4 = 3919.69).",
     "useRoundedFeedTds": true,

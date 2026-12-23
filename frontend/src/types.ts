@@ -166,6 +166,7 @@ export interface DesignSystemResult {
   fluxGfd: number | null
   fluxLmh: number | null
   feedPressure: number | null
+  stageFeedPressure?: number | null
   pumpKw: number | null
   specificEnergy: number | null
   feedTDS: number | null

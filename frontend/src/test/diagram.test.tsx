@@ -654,3 +654,67 @@ describe('intake on both ends', () => {
     }
   })
 })
+
+
+describe('stream colours and gauges along the concentrate line', () => {
+  // 3 stages; every stage loses 0.8 bar in its vessels and 0.3 bar in the pipe to the next stage
+  const threeStages = () => {
+    const d = design([[stage(5, 7), stage(3, 7), stage(2, 7)]])
+    const r = resultFor(d)
+    r.passes[0].feedPressure = 60
+    r.passes[0].stages.forEach((s, i) => { s.feedPressure = 60 - 1.1 * i; s.concentratePressure = s.feedPressure! - 0.8 })
+    return { d, r }
+  }
+
+  it('assigns the streams: raw feed, then concentrate all the way out, and product (index.css colours them dark blue, red, sky blue)', () => {
+    const { d, r } = threeStages()
+    const s = build(d, { result: r, stale: false })
+    expect(pipe(s, 'feed1').kind).toBe('feed')
+    // from the first vessel on, the concentrate stays red: the lines between the stages and the final concentrate
+    expect(s.pipes.filter((p) => p.id.startsWith('inter1-')).map((p) => p.kind)).toEqual(['interstage', 'interstage'])
+    expect(pipe(s, 'conc1').kind).toBe('concentrate')
+    // every permeate pipe, drops and header, is the product colour
+    expect(s.pipes.filter((p) => p.id.startsWith('perm1')).every((p) => p.kind === 'permeate')).toBe(true)
+  })
+
+  it('gives every gauge the colour of the pipe it sits on', () => {
+    const { d, r } = threeStages()
+    const s = build(d, { result: r, stale: false })
+    expect(s.gauges.map((g) => [g.id, g.kind])).toEqual([['pi1-1', 'feed'], ['pi1-2', 'interstage'], ['pi1-3', 'interstage']])
+  })
+
+  it('reads, after each vessel, the pressure that leaves it: the same as the tag on that pipe and the stage table', () => {
+    const { d, r } = threeStages()
+    const s = build(d, { result: r, stale: false })
+    const st = r.passes[0].stages
+    // pump gauge: the feed of stage 1; then the concentrate pressure after stage 1 and after stage 2; then the final concentrate card
+    expect(s.gauges.find((g) => g.id === 'pi1-1')!.text).toBe('60.0 bar')
+    expect(s.gauges.find((g) => g.id === 'pi1-2')!.text).toBe(`${st[0].concentratePressure!.toFixed(1)} bar`) // 59.2
+    expect(s.gauges.find((g) => g.id === 'pi1-3')!.text).toBe(`${st[1].concentratePressure!.toFixed(1)} bar`) // 58.1
+    expect(cardValue(s, 'conc1', 'PRESSURE')).toBe(st[2].concentratePressure!.toFixed(1)) // 57.0
+    // and each is the very pressure printed on the tag of the pipe next to it
+    for (const [gauge, id] of [['pi1-2', 'inter1-1'], ['pi1-3', 'inter1-2']] as const) {
+      const tag = pipe(s, id).tag!.title
+      expect(tag).toContain(`Pressure: ${s.gauges.find((g) => g.id === gauge)!.text}`)
+    }
+    // the feed of the next stage (after the pipe loss) stays available on the gauge's tooltip
+    expect(s.gauges.find((g) => g.id === 'pi1-2')!.title).toContain(`${st[1].feedPressure!.toFixed(1)} bar`)
+  })
+
+  it('shows the stage 1 feed pressure of the report on the pump gauge and the raw feed card', () => {
+    const d = design([[stage(5, 7), stage(2, 7)]])
+    const r = resultFor(d)
+    r.system.feedPressure = 55.3 // Vontron's summary figure (stage 1 + 3 psi) is not what the report or the diagram print
+    r.passes[0].stages[0].feedPressure = 55
+    const s = build(d, { result: r, stale: false })
+    expect(s.gauges.find((g) => g.id === 'pi1-1')!.text).toBe('55.0 bar')
+    expect(cardValue(s, 'src1', 'PRESSURE')).toBe('55.0')
+  })
+
+  it('reads the boosted feed pressure when a booster pump follows the vessel', () => {
+    const d = design([[stage(5, 7), stage(2, 7)]])
+    const r = resultFor(d, { booster: 3 })
+    const s = build(d, { result: r, stale: false })
+    expect(s.gauges.find((g) => g.id === 'pi1-2')!.text).toBe(`${r.passes[0].stages[1].feedPressure!.toFixed(1)} bar`)
+  })
+})

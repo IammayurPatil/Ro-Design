@@ -23,6 +23,7 @@ from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, 
                                 Spacer, Table, TableStyle)
 
 from app.calc.units import pressure_from_bar
+from app.reports.logo_data import LOGO_ASPECT, LOGO_PNG_B64
 from app.reports.common import (PDF_DISCLAIMER, REPORT_NOTE, calculate_all, cell_text, design_units,
                                 element_detail_table, report_model, water_table)
 
@@ -176,12 +177,12 @@ def _pass_page(model, block):
 def _warnings_block(model):
     w = model["warnings"]
     n = w["passCount"]
-    lines = [_heading(f"{n} Pass RO System Warnings")]
+    lines = [_heading(f"Pass {n} RO System Warnings")]
     if w["solubility"] is not None:
-        lines.append(Paragraph(f"{n} pass RO system Solubility Warnings", WARN))
+        lines.append(Paragraph(f"Pass {n} RO system Solubility Warnings", WARN))
         lines += [Paragraph(escape(t), WARN) for t in w["solubility"]] or [Paragraph("None", WARN_ITEM)]
         lines.append(Spacer(1, 2 * mm))
-    lines.append(Paragraph(f"{n} pass RO system Design Warnings", WARN))
+    lines.append(Paragraph(f"Pass {n} RO system Design Warnings", WARN))
     lines += [Paragraph(escape("Warning: " + t), WARN_ITEM) for t in w["design"]] or [Paragraph("None", WARN_ITEM)]
     return lines
 
@@ -475,21 +476,37 @@ def _band(canvas):
         p.close()
         canvas.drawPath(p, stroke=0, fill=1)
     canvas.setFillAlpha(1)
-    # water drop mark
-    cx, cy = left_margin() + 4 * mm, top - 10.5 * mm
-    canvas.setFillColor(colors.HexColor("#afca05"))
-    p = canvas.beginPath()
-    p.moveTo(cx, cy + 4.2 * mm)
-    p.curveTo(cx + 3.6 * mm, cy - 0.4 * mm, cx + 3.2 * mm, cy - 3.8 * mm, cx, cy - 3.8 * mm)
-    p.curveTo(cx - 3.2 * mm, cy - 3.8 * mm, cx - 3.6 * mm, cy - 0.4 * mm, cx, cy + 4.2 * mm)
-    canvas.drawPath(p, stroke=0, fill=1)
+    _logo(canvas)
+
+
+_LOGO = None
+
+
+def _logo_image():
+    global _LOGO
+    if _LOGO is None:
+        _LOGO = ImageReader(io.BytesIO(base64.b64decode(LOGO_PNG_B64)))
+    return _LOGO
+
+
+def _logo(canvas):
+    """The LEXCRU INDUSTRIAL logo on a white rounded plate (its dark letters need a light ground), centred in the band."""
+    band = 21 * mm
+    plate_h = 15 * mm
+    pad = 2 * mm
+    logo_h = plate_h - 2 * pad
+    logo_w = logo_h * LOGO_ASPECT
+    x, y = left_margin(), A4[1] - band + (band - plate_h) / 2
+    canvas.setFillColor(colors.white)
+    canvas.roundRect(x, y, logo_w + 2 * pad, plate_h, 2 * mm, stroke=0, fill=1)
+    canvas.drawImage(_logo_image(), x + pad, y + pad, width=logo_w, height=logo_h, mask=None)
 
 
 def left_margin():
     return 15 * mm
 
 
-COMPANY = "LX-Lexcru"  # beside the drop mark in the header band
+COMPANY = "LX-Lexcru"  # the faint watermark across every page; the header shows the logo
 WATERMARK = COMPANY
 FOOTER_NOTE = "Confidential report"
 
@@ -536,7 +553,6 @@ def build(project: dict, diagram_png=None, downloaded_at: str | None = None) -> 
         _band(canvas)
         canvas.setFont("Helvetica-Bold", 15)
         canvas.setFillColor(colors.white)
-        canvas.drawString(left + 11 * mm, A4[1] - 12 * mm, COMPANY)
         canvas.drawRightString(A4[0] - left, A4[1] - 12 * mm, "RO System Design Report")
         canvas.setStrokeColor(TEAL)
         canvas.setLineWidth(1.2)
