@@ -350,7 +350,7 @@ def _ion_composition_chart(res):
     top = axis[1]
     d = _chart_drawing("Ion composition (mg/L)", 70 * mm, [(c, name) for name, _, c in ION_GROUPS])
     ch = VerticalBarChart()
-    ch.x, ch.y, ch.width, ch.height = 15 * mm, 6 * mm, 140 * mm, 53 * mm
+    ch.x, ch.y, ch.width, ch.height = 15 * mm, 6 * mm, 155 * mm, 53 * mm
     ch.data = values
     ch.categoryAxis.style = "stacked"
     ch.categoryAxis.categoryNames = [name for name, _ in streams]
@@ -469,9 +469,9 @@ def _appendix(project, res):
     s.append(KeepTogether([Spacer(1, 3 * mm), _index_chart(res)]))
     s.append(KeepTogether([Spacer(1, 3 * mm), _ion_composition_chart(res)]))
     if res["design"]["engineOk"]:
+        s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
         head, rows = element_detail_table(project, res)
         s += [CondPageBreak(30 * mm), Paragraph("Element detail", H3), _table(head, rows, [w * mm for w in ELEMENT_DETAIL_MM], 6)]
-        s += [KeepTogether([Spacer(1, 3 * mm), chart]) for chart in _profile_charts(project, res)]
     s.append(_FitDisclaimer())
     return s
 

@@ -296,10 +296,14 @@ export default function Report() {
               <div className="grid gap-4 lg:grid-cols-2">
                 <SaturationChart scaling={r.scaling} />
                 <IndexChart scaling={r.scaling} />
-                <IonCompositionChart feed={r.water?.ionsMgL ?? null}
-                  concentrate={r.design?.engineOk ? r.design.system.concentrateIons : r.scaling?.columns.concentrate.ions ?? null}
-                  permeate={r.design?.engineOk ? r.design.system.permeateIons : null} />
-                <ElementProfileCharts design={r.design} units={U} unitSet={project.design.unitSet} />
+                <div className="lg:col-span-2">
+                  <IonCompositionChart feed={r.water?.ionsMgL ?? null}
+                    concentrate={r.design?.engineOk ? r.design.system.concentrateIons : r.scaling?.columns.concentrate.ions ?? null}
+                    permeate={r.design?.engineOk ? r.design.system.permeateIons : null} />
+                </div>
+                <div className="lg:col-span-2">
+                  <ElementProfileCharts design={r.design} units={U} unitSet={project.design.unitSet} />
+                </div>
               </div>
             </Block>
 
