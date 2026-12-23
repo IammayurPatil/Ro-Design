@@ -103,7 +103,6 @@ class PdfRequest(Project):
     local date and time of the download (ISO format). Both are optional."""
     diagramPng: Optional[str] = None
     downloadedAt: Optional[str] = None
-    password: Optional[str] = None  # the PDF password the user typed
 
 
 class WaterScalingRequest(_Base):

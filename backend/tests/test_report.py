@@ -197,7 +197,7 @@ def test_pdf_ignores_a_bad_picture(bad):
 
 def test_pdf_route_accepts_the_picture():
     import base64
-    body = {**project_from_case(), "password": PDF_PASSWORD, "diagramPng": base64.b64encode(_png()).decode()}
+    body = {**project_from_case(), "diagramPng": base64.b64encode(_png()).decode()}
     r = TestClient(app).post("/api/report/pdf", json=body)
     assert r.status_code == 200 and r.content[:5] == b"%PDF-"
 
@@ -233,10 +233,12 @@ def test_reports_carry_the_closing_notes_and_never_name_the_reference_software()
 
 def test_every_page_has_the_footer_and_the_watermark():
     fitz = pytest.importorskip("fitz")
-    body = {**project_from_case(), "password": PDF_PASSWORD, "downloadedAt": "2026-03-09T14:05:07"}
+    body = {**project_from_case(), "downloadedAt": "2026-03-09T14:05:07"}
     r = client.post("/api/report/pdf", json=body)
     assert r.status_code == 200
-    pages = list(fitz.open(stream=r.content, filetype="pdf"))
+    doc = fitz.open(stream=r.content, filetype="pdf")
+    assert doc.authenticate(PDF_PASSWORD)  # the downloaded file is locked
+    pages = list(doc)
     for number, page in enumerate(pages, 1):
         text = page.get_text()
         for part in ("Downloaded: 09-03-2026 14:05:07", "Confidential report", f"Page {number}", "LX-Lexcru"):
@@ -305,3 +307,31 @@ def test_no_disclaimer_names_the_company_as_a_bare_LX():
     from app.reports.common import PDF_DISCLAIMER, REPORT_NOTE, REPORT_NOTES
     for text in [PDF_DISCLAIMER, *REPORT_NOTE, *REPORT_NOTES]:
         assert not re.search(r"\bLX\b(?!-)", text), text
+
+
+def test_disclaimer_stays_on_the_last_page_when_little_room_is_left():
+    """With ~45 mm free the disclaimer is set a little smaller on that page instead of starting a new page."""
+    import io
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Spacer
+    fitz = pytest.importorskip("fitz")
+
+    def pages(free_mm):
+        buf = io.BytesIO()
+        frame_h = A4[1] - 29 * mm - 18 * mm - 12  # minus the frame's own 6 pt padding top and bottom
+        story = [Spacer(1, frame_h - free_mm * mm), pdf_report._FitDisclaimer()]
+        SimpleDocTemplate(buf, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=29 * mm,
+                          bottomMargin=18 * mm).build(story)
+        return list(fitz.open(stream=buf.getvalue(), filetype="pdf"))
+
+    def needed_mm(size):  # the height of the block at a font size, from the block itself
+        block = pdf_report._FitDisclaimer()
+        block.MAX_SIZE = block.MIN_SIZE = size
+        return block.wrap(A4[0] - 30 * mm, 1000)[1] / mm
+
+    big, small = needed_mm(pdf_report._FitDisclaimer.MAX_SIZE), needed_mm(pdf_report._FitDisclaimer.MIN_SIZE)
+    assert small < big
+    assert len(pages((big + small) / 2)) == 1  # not room at full size, room when set smaller: stays on the page
+    assert len(pages(small - 5)) == 2  # too little room even when small: the whole block moves, at full size
+    assert "Disclaimer" in pages(small - 5)[1].get_text()

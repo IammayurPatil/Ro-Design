@@ -1,8 +1,7 @@
 """HTTP API (prompt section 9). Stateless: every request carries the data it needs."""
-import hmac
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from fastapi.responses import Response
 
 from app.calc import design as design_calc
@@ -12,7 +11,7 @@ from app.config import load, strip_notes
 from app.models.project import PdfRequest, Project, Water, WaterScalingRequest
 from app.reports import pdf as pdf_report
 from app.reports import xlsx as xlsx_report
-from app.reports.common import PDF_PASSWORD, calculate_all, report_model
+from app.reports.common import calculate_all, report_model
 
 router = APIRouter(prefix="/api")
 
@@ -57,10 +56,9 @@ def report_data(project: Project):
 
 @router.post("/report/pdf")
 def report_pdf(project: PdfRequest):
-    if not hmac.compare_digest((project.password or "").encode("utf-8"), PDF_PASSWORD.encode("utf-8")):
-        raise HTTPException(status_code=403, detail="Incorrect Password")
-    data = pdf_report.build(project.model_dump(exclude={"diagramPng", "downloadedAt", "password"}), project.diagramPng,
-                            project.downloadedAt)
+    # the PDF is handed out password-protected (see PDF_PASSWORD)
+    data = pdf_report.build(project.model_dump(exclude={"diagramPng", "downloadedAt"}), project.diagramPng,
+                            project.downloadedAt, protect=True)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{_filename(project, "pdf")}"'})
 

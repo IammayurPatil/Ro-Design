@@ -7,11 +7,6 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
 export class ApiError extends Error {}
 
-/** The PDF password was not accepted. */
-export class WrongPasswordError extends ApiError {
-  constructor() { super('Incorrect Password') }
-}
-
 async function request<T>(path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
@@ -41,7 +36,6 @@ async function download(path: string, body: unknown): Promise<Blob> {
   } catch {
     throw new ApiError('Cannot reach the calculation server. Is the backend running?')
   }
-  if (res.status === 403) throw new WrongPasswordError()
   if (!res.ok) throw new ApiError(`Report failed: ${res.status} ${res.statusText}`)
   return res.blob()
 }
@@ -55,8 +49,8 @@ export const api = {
   calculateDesign: (project: Project) => request<DesignResult>('/api/design/calculate', stripResults(project)),
   calculateAll: (project: Project) => request<AllResults>('/api/calculate-all', stripResults(project)),
   reportData: (project: Project) => request<ReportModel>('/api/report/data', stripResults(project)),
-  /** `password`: the PDF password (the server refuses the PDF without it). `diagramPng`: the System configuration picture (PNG data URL) to print in the report; optional. */
-  reportPdf: (project: Project, password: string, diagramPng?: string) => download('/api/report/pdf', { ...stripResults(project), password, downloadedAt: localTimestamp(), ...(diagramPng ? { diagramPng } : {}) }),
+  /** The PDF comes back password-protected. `diagramPng`: the System configuration picture (PNG data URL) to print in the report; optional. */
+  reportPdf: (project: Project, diagramPng?: string) => download('/api/report/pdf', { ...stripResults(project), downloadedAt: localTimestamp(), ...(diagramPng ? { diagramPng } : {}) }),
   async constants(): Promise<Constants> {
     const [ions, units, elements, waterTypes] = await Promise.all([
       request<IonConstants>('/api/config/ions'),
