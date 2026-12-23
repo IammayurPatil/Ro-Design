@@ -205,7 +205,6 @@ export default function Report() {
             <span className="brand-plate shrink-0" style={{ background: '#ffffff' }}>
               <img src={logoUrl} alt="LEXCRU Industrial" className="h-10 w-auto sm:h-11" />
             </span>
-            <div className="whitespace-nowrap text-xl font-semibold tracking-wide sm:text-2xl">LX-Lexcru</div>
             <div className="ml-auto text-right leading-tight">
               <h1 className="text-xl font-semibold tracking-wide sm:text-2xl">RO System Design Report</h1>
               <p className="mt-1 text-xs text-white/75">Reverse osmosis system design</p>
